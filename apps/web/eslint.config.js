@@ -15,13 +15,9 @@ const DEPENDENCIES = {
 }
 
 // The composition root knows every module: the shared props (Inertia
-// middleware), the navigation, the policy registry and the frontend
-// entrypoints. Nothing imports it back.
-const COMPOSITION_FILES = [
-  'app/core/middleware/inertia_middleware.ts',
-  'app/core/policies/main.ts',
-  'app/core/ui/app/**',
-]
+// middleware), the navigation and the frontend entrypoints. Nothing imports it
+// back.
+const COMPOSITION_FILES = ['app/core/middleware/inertia_middleware.ts', 'app/core/ui/app/**']
 
 // A use case does not orchestrate another: what two share goes down to the
 // model, and an effect in another module goes through an event. Named
@@ -95,9 +91,8 @@ export default configApp(
   },
   {
     // Dispatched steps live in app/<module>/steps/, the folder the stepsPath of
-    // config/durable.ts and the stepsHook of adonisrc.ts look in; the rule only
-    // knows workflows/. Pending upstream: accept steps next to workflows, then
-    // drop this block.
+    // config/durable.ts looks in; the rule only knows workflows/. Pending
+    // upstream: accept steps next to workflows, then drop this block.
     name: 'Dispatched steps live in steps/',
     files: ['app/*/steps/**'],
     rules: { 'adonis/module-allowed-dirs': 'off' },

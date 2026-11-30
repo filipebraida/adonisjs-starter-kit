@@ -1,13 +1,9 @@
-import { fileURLToPath } from 'node:url'
-
 import { indexAppUiPages } from '#core/hooks/index_pages_hook'
 import { indexTranslations } from '#core/hooks/index_translations_hook'
-import { moduleDirs } from '#core/utils/module_dirs'
-import { indexEntities } from '@adonisjs/core'
+import { indexPolicies } from '@adonisjs/bouncer'
 import { defineConfig } from '@adonisjs/core/app'
+import { indexEntities } from '@adonisjs/core/generators'
 import { generateRegistry } from '@tuyau/core/hooks'
-import { stepsHook } from '@adonis-agora/durable/hooks/steps'
-import { workflowsHook } from '@adonis-agora/durable/hooks/workflows'
 
 export default defineConfig({
   /*
@@ -165,6 +161,18 @@ export default defineConfig({
   hooks: {
     init: [
       indexEntities({
+        events: {
+          enabled: true,
+          source: './app',
+          glob: ['**/events/*_event.ts'],
+          importAlias: '#app',
+        },
+        listeners: {
+          enabled: true,
+          source: './app',
+          glob: ['**/*_listener.ts'],
+          importAlias: '#app',
+        },
         transformers: {
           enabled: true,
           source: './app',
@@ -183,23 +191,11 @@ export default defineConfig({
       indexAppUiPages(),
       indexTranslations(),
       generateRegistry(),
-      async () => ({
-        default: workflowsHook({
-          source: moduleDirs(fileURLToPath(new URL('./', import.meta.url)), 'workflows'),
-        }),
+      indexPolicies({
+        source: './app',
+        glob: ['**/*_policy.ts'],
+        importAlias: '#app',
       }),
-      async () => {
-        const source = moduleDirs(fileURLToPath(new URL('./', import.meta.url)), 'steps')
-        // The library refuses a hook without a folder: until a module has a
-        // steps/ folder there is no barrel to write.
-        if (source.length === 0) return { default: () => {} }
-        // With one folder the barrel imports through an alias, and the default
-        // one (`#steps`) does not exist; with several it imports by relative
-        // path and refuses an alias.
-        const importAlias = source.length === 1 ? `#${source[0].split('/')[1]}/steps` : undefined
-
-        return { default: stepsHook({ source, importAlias }) }
-      },
     ],
     buildStarting: [() => import('@adonisjs/vite/build_hook')],
   },

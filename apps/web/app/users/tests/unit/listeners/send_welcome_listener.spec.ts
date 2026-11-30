@@ -6,7 +6,7 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
 
 import { UserFactory } from '#auth/database/factories/user'
-import SendWelcome from '#users/listeners/send_welcome'
+import SendWelcome from '#users/listeners/send_welcome_listener'
 import WelcomeNotification from '#users/mails/welcome_notification'
 import SendWelcomeWorkflow, { type SendWelcomeInput } from '#users/workflows/send_welcome_workflow'
 

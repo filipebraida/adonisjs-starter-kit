@@ -64,7 +64,7 @@ using fake = emitter.fake(['user:registered']) // ✅
 
 ## Rules
 
-- **Location**: a unit spec mirrors the folder of its source — `app/users/listeners/send_welcome.ts` → `app/users/tests/unit/listeners/send_welcome.spec.ts` (`actions/`, `queries/`, `policies/`, `listeners/`, `workflows/`, …); a functional spec lives in a resource folder — `app/<mod>/tests/functional/<area>/<resource>.spec.ts`. The lint enforces both.
+- **Location**: a unit spec mirrors the folder of its source — `app/users/listeners/send_welcome_listener.ts` → `app/users/tests/unit/listeners/send_welcome_listener.spec.ts` (`actions/`, `queries/`, `policies/`, `listeners/`, `workflows/`, …); a functional spec lives in a resource folder — `app/<mod>/tests/functional/<area>/<resource>.spec.ts`. The lint enforces both.
 - **Group setup**: every group opens with `group.each.setup(() => testUtils.db().wrapInGlobalTransaction())` when the code under test touches DB (nearly always).
 - **RBAC helper**: assign a role per user with `withRole(user, ROLES.X)` (`tests/helpers/rbac.ts`). What the role grants comes from `roleGrants` in `config/capabilities.ts` — nothing to seed.
 - **Emitter fake**: to isolate an action or endpoint from its listeners, `using fake = emitter.fake(['event:name'])` in the test. Assert with `fake.assertEmitted('event:name')` / `fake.assertNoneEmitted()`.
@@ -82,7 +82,7 @@ using fake = emitter.fake(['user:registered']) // ✅
 
 - Functional spec (per-test transaction via `client`): `app/users/tests/functional/users/users.spec.ts`.
 - Unit spec (sinon, action in isolation): `app/users/tests/unit/actions/create_user.spec.ts`. Action + emitter fake: `app/users/tests/unit/actions/invite_user.spec.ts`.
-- Listener spec (the test engine in place of the app's): `app/users/tests/unit/listeners/send_welcome.spec.ts`. Workflow spec (test engine + mail fake): `app/users/tests/unit/workflows/send_welcome_workflow.spec.ts`.
+- Listener spec (the test engine in place of the app's): `app/users/tests/unit/listeners/send_welcome_listener.spec.ts`. Workflow spec (test engine + mail fake): `app/users/tests/unit/workflows/send_welcome_workflow.spec.ts`.
 - `using` drive fake, asserted and `_`-prefixed: `app/users/tests/functional/settings/profile.spec.ts`.
 - RBAC helper: `tests/helpers/rbac.ts`. Unique markers: `tests/helpers/marker.ts`. Forbidden-redirect assertion: `tests/helpers/http.ts`.
 - Test database: `commands/prepare_test_database.ts`, `.env.test`.

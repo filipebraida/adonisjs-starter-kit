@@ -4,8 +4,6 @@ import type { PostgreConfig } from '@adonisjs/lucid/types/database'
 
 import { isPreparableTestDatabase } from '#core/utils/test_database'
 
-const MAINTENANCE = 'test_maintenance'
-
 /**
  * Gives the Japa suite its own, freshly migrated database (`DB_DATABASE` from
  * `.env.test`), so tests never read or write the dev data. Creates the
@@ -37,20 +35,8 @@ export default class PrepareTestDatabase extends BaseCommand {
       return
     }
 
-    // CREATE DATABASE has to run from another database; `postgres` always exists.
-    db.manager.add(MAINTENANCE, { ...config, connection: { ...connection, database: 'postgres' } })
-    try {
-      const maintenance = db.connection(MAINTENANCE)
-      const found = await maintenance.from('pg_database').where('datname', database).first()
-      if (!found) {
-        await maintenance.rawQuery('create database ??', [database])
-        this.logger.info(`created database ${database}`)
-      }
-    } finally {
-      await db.manager.close(MAINTENANCE, true)
-    }
-
     for (const [command, args] of [
+      ['db:create', []],
       ['db:wipe', []],
       ['migration:run', ['--compact-output', '--no-schema-generate']],
     ] as const) {

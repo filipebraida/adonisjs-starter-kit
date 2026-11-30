@@ -30,10 +30,10 @@ Business logic lives in **actions**; cross-cutting effects run through **events*
   | External HTTP            | `fetch('https://api.stripe.com/...')`                                 |
   | Audit log write          | any write to an `audits` / `activity_logs` table that's cross-cutting |
 
-- **Bindings** live in `app/<mod>/start/events.ts`, and only there: `emitter.on('event:name', [() => import('#<mod>/listeners/<name>')])` — a lazy import of a listener class, never an inline closure. Preload the file from `adonisrc.ts` so it wires at boot (see [[module-scaffolding]]).
-- **Listeners only schedule.** `app/<mod>/listeners/<verb_object>.ts` default-exports a class whose `handle(event)` calls `XWorkflow.dispatch({...})` with plain, serializable data (ids, tokens, already-translated strings), never a Lucid model. No `mail.send`, no `facteur`, no `transmit`, no DB read or write in the listener.
-- **Workflows do the effect.** `app/<mod>/workflows/<verb_object>_workflow.ts` extends `BaseWorkflow` with `static workflow = { name: '<mod>.<verb-object>', version: '1' }` and a `run(ctx, input)` whose every side effect sits in its own `ctx.localStep('<name>', fn, { retries, backoff })`. Each step is checkpointed, so a retry of a failed step does not repeat the steps that already succeeded. Reload models by id inside the step. The folder is found on its own (`moduleDirs` in `config/durable.ts` and the `workflowsHook`); run `pnpm ace codegen` after adding the module's first workflow.
-- **Dispatched steps** (`ctx.step`), for work that must run as its own unit (its own retries, its own queue, another process), are `@Step` classes in `app/<mod>/steps/`. That folder is found like `workflows/` (`stepsPath` in `config/durable.ts`, the `stepsHook` in `adonisrc.ts`, a named block in `eslint.config.js`); run `pnpm ace codegen` after the first one. A mail or a notification stays a `ctx.localStep`.
+- **Bindings** live in `app/<mod>/start/events.ts`, and only there: `emitter.on('event:name', [listeners.<mod>.<Name>Listener])` from `#generated/listeners` (a lazy import of the listener class), never an inline closure. Preload the file from `adonisrc.ts` so it wires at boot (see [[module-scaffolding]]).
+- **Listeners only schedule.** `app/<mod>/listeners/<verb_object>_listener.ts` default-exports a class whose `handle(event)` calls `XWorkflow.dispatch({...})` with plain, serializable data (ids, tokens, already-translated strings), never a Lucid model. No `mail.send`, no `facteur`, no `transmit`, no DB read or write in the listener.
+- **Workflows do the effect.** `app/<mod>/workflows/<verb_object>_workflow.ts` extends `BaseWorkflow` with `static workflow = { name: '<mod>.<verb-object>', version: '1' }` and a `run(ctx, input)` whose every side effect sits in its own `ctx.localStep('<name>', fn, { retries, backoff })`. Each step is checkpointed, so a retry of a failed step does not repeat the steps that already succeeded. Reload models by id inside the step. The folder is found on its own: `moduleDirs` in `config/durable.ts`, scanned by the engine at boot.
+- **Dispatched steps** (`ctx.step`), for work that must run as its own unit (its own retries, its own queue, another process), are `@Step` classes in `app/<mod>/steps/`. That folder is found like `workflows/` (`stepsPath` in `config/durable.ts`, a named block in `eslint.config.js`). A mail or a notification stays a `ctx.localStep`.
 - **Guards as helper functions** at the top of the action file — e.g. `requireManageRolesIfEscalating(executor, roles)` throws if not permitted. Keeps the action body short and the guard reusable across actions.
 - **Controllers call actions**: `await new Action().handle(input)`. An action never calls another action (the lint enforces it; `sync_user_roles` is the one named exception in `apps/web/eslint.config.js`); if two actions need shared work, extract a service (behavior with side effects), a model method, or a query (read-only).
 
@@ -42,8 +42,8 @@ Business logic lives in **actions**; cross-cutting effects run through **events*
 - Action shape (`.handle`, no `HttpContext`): `app/users/actions/create_user.ts`.
 - Reusable defense-in-depth guards: `app/auth/actions/sync_user_roles.ts`.
 - Event typing (declaration merge): `app/users/types/events.ts`; binding: `app/users/start/events.ts`.
-- Listener that only schedules: `app/users/listeners/send_welcome.ts`. Workflow with two steps (mail + in-app notification): `app/users/workflows/send_welcome_workflow.ts`. Single-step workflow: `app/auth/workflows/send_password_reset_workflow.ts`.
-- Durable config (Postgres transport + store, embedded worker, retention of mail runs): `config/durable.ts`; codegen hook: `adonisrc.ts` → `workflowsHook`.
+- Listener that only schedules: `app/users/listeners/send_welcome_listener.ts`. Workflow with two steps (mail + in-app notification): `app/users/workflows/send_welcome_workflow.ts`. Single-step workflow: `app/auth/workflows/send_password_reset_workflow.ts`.
+- Durable config (Postgres transport + store, embedded worker, retention of mail runs): `config/durable.ts`.
 
 ## Doc refs
 
@@ -109,8 +109,8 @@ Payload: plain, serializable. Include the primary entity + whatever the listener
    }
    ```
    One `ctx.localStep` per effect (mail, notification, webhook), each with a stable name. Nothing with I/O outside a step: the body replays on every turn. Changing the steps of a live workflow means bumping `version` (see the `durable-determinism` skill).
-2. **First workflow of the module?** Nothing to list; run `pnpm ace codegen` so the generated barrel includes it. Names are unique across folders — prefix them with the module.
-3. **Listener** at `app/<mod>/listeners/<verb_object>.ts`:
+2. **First workflow of the module?** Nothing to list: the engine finds the folder at boot. Names are unique across folders — prefix them with the module.
+3. **Listener** at `app/<mod>/listeners/<verb_object>_listener.ts`:
    ```ts
    import type { EventsList } from '@adonisjs/core/types'
 
@@ -126,7 +126,7 @@ Payload: plain, serializable. Include the primary entity + whatever the listener
      }
    }
    ```
-4. **Bind** it in `app/<mod>/start/events.ts`: `emitter.on('invoice:issued', [() => import('#billing/listeners/send_invoice')])`, and make sure `() => import('#<mod>/start/events')` is in `adonisrc.ts` preloads.
+4. Run `pnpm ace codegen`, then **bind** it in `app/<mod>/start/events.ts`: `emitter.on('invoice:issued', [listeners.billing.SendInvoiceListener])` (`import { listeners } from '#generated/listeners'`), and make sure `() => import('#<mod>/start/events')` is in `adonisrc.ts` preloads.
 5. Several listeners on the same event are fine — one per independent effect. Effects that belong together (a mail and its in-app notification) are two steps of one workflow.
 
 ### Concurrency — actions that read-then-write a sequence
@@ -172,7 +172,7 @@ Do heavy I/O (file upload, external HTTP) **outside** the transaction so the loc
 One spec per layer, each in the folder that mirrors its source — see [[testing]]:
 
 - **Action** (`tests/unit/actions/`): `using fake = emitter.fake(['user:registered'])`, call the action, `fake.assertEmitted('user:registered')`.
-- **Listener** (`tests/unit/listeners/`): point the workflows at a test engine (`setWorkflowEngineResolver(() => t.engine)`), call `new Listener().handle(payload)`, wait for the run it scheduled and assert its effect. Canonical: `app/users/tests/unit/listeners/send_welcome.spec.ts`.
+- **Listener** (`tests/unit/listeners/`): point the workflows at a test engine (`setWorkflowEngineResolver(() => t.engine)`), call `new Listener().handle(payload)`, wait for the run it scheduled and assert its effect. Canonical: `app/users/tests/unit/listeners/send_welcome_listener.spec.ts`.
 - **Workflow** (`tests/unit/workflows/`): run it on `createTestEngine()` from `@adonis-agora/durable/testing`, `assertRunStatus(t.store, runId, 'completed')`, then assert the effect (`using mails = mail.fake()`, notification row). Canonical: `app/users/tests/unit/workflows/send_welcome_workflow.spec.ts`.
 
 ## Anti-patterns
@@ -180,7 +180,7 @@ One spec per layer, each in the folder that mirrors its source — see [[testing
 - ❌ Action takes `HttpContext` — extract the pieces it needs and pass those as plain fields.
 - ❌ Action calls `mail.send(...)` / `facteur.notification(...).send()` / `transmit.broadcast(...)` directly — emit an event; the listener schedules a workflow that does it.
 - ❌ Listener that sends the mail or notification itself, or reads/writes the DB — it has no retry; dispatch a workflow.
-- ❌ Inline closure in `emitter.on(...)` — bind a listener class by lazy import.
+- ❌ Inline closure in `emitter.on(...)` — bind a listener class from `#generated/listeners`.
 - ❌ A Lucid model in `dispatch(...)` input — the run stores JSON; pass the id and reload inside the step.
 - ❌ I/O in a workflow's `run` outside `ctx.localStep` — it re-executes on every replay and is never checkpointed.
 - ❌ Read-then-write on a computed column (next position, next sequence number) without `.forUpdate()` on the parent + `unique(...)` on the schema — the race produces duplicates.

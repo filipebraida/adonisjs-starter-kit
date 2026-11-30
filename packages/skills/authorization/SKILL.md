@@ -42,7 +42,7 @@ On the frontend the shared `authz` prop (`{ roles, permissions }`, built by `bui
 - Escalation guards: `app/auth/actions/sync_user_roles.ts`.
 - Shared `authz` prop: `app/core/middleware/inertia_middleware.ts`. Nav filtering: `app/core/ui/hooks/use_allows.ts`.
 - Roles relation: `app/auth/models/user.ts` (`roles`), `app/auth/models/authz_role.ts`.
-- Central registries: `app/core/policies/main.ts`, `app/core/abilities/main.ts` (`can` / `hasRole` Bouncer abilities).
+- Registries: `#generated/policies` (every `*_policy.ts`, by `indexPolicies` in `adonisrc.ts`), `app/core/abilities/main.ts` (`can` / `hasRole` Bouncer abilities).
 
 ## Doc refs
 

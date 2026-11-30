@@ -82,7 +82,7 @@ In-app notifications persist as rows in the `notifications` table and stream to 
    ```ts
    emitter.emit('order:shipped', { user, orderId, trackingUrl })
    ```
-3. **Listener + workflow** — the listener (`app/<mod>/listeners/notify_order_shipped.ts`, bound in `<mod>/start/events.ts`) only calls `NotifyOrderShippedWorkflow.dispatch({ userId: user.id, orderId, trackingUrl })`; the workflow sends:
+3. **Listener + workflow** — the listener (`app/<mod>/listeners/notify_order_shipped_listener.ts`, bound in `<mod>/start/events.ts`) only calls `NotifyOrderShippedWorkflow.dispatch({ userId: user.id, orderId, trackingUrl })`; the workflow sends:
    ```ts
    async run(ctx: WorkflowCtx, input: NotifyOrderShippedInput) {
      await ctx.localStep('notification', async () => {

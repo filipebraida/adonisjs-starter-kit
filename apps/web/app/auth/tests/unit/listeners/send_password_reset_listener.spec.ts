@@ -6,7 +6,7 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
 
 import { UserFactory } from '#auth/database/factories/user'
-import SendPasswordReset from '#auth/listeners/send_password_reset'
+import SendPasswordReset from '#auth/listeners/send_password_reset_listener'
 import ResetPasswordNotification from '#auth/mails/reset_password_notification'
 import SendPasswordResetWorkflow, {
   type SendPasswordResetInput,

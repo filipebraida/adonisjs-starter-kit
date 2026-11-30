@@ -3,4 +3,11 @@
  * DO NOT EDIT manually
  */
 
-export const listeners = {}
+export const listeners = {
+  auth: {
+    SendPasswordResetListener: () => import('#app/auth/listeners/send_password_reset_listener'),
+  },
+  users: {
+    SendWelcomeListener: () => import('#app/users/listeners/send_welcome_listener'),
+  },
+}

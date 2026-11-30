@@ -1,4 +1,4 @@
-import { policies } from '#core/policies/main'
+import { policies } from '#generated/policies'
 import * as abilities from '#core/abilities/main'
 
 import { Bouncer } from '@adonisjs/bouncer'

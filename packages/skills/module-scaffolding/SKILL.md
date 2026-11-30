@@ -21,7 +21,7 @@ node ace make:module <mod> --db --i18n --events
 
 - `--db` — adds `database/migrations/` and registers its path in `config/database.ts`.
 - `--i18n` — adds `resources/lang/{en,pt}/<mod>.json`; the server and the frontend find the folder on their own.
-- `--events` — adds `start/events.ts` + `types/events.ts`, preloads events, **and** adds the `types/**` glob to the core tsconfig (skip that and the `EventsList` merge breaks the client typecheck). The stub's commented example shows an inline closure; replace it with a lazy listener-class binding (`emitter.on('<mod>:created', [() => import('#<mod>/listeners/...')])`) — see [[actions-events]].
+- `--events` — adds `start/events.ts` + `types/events.ts`, preloads events, **and** adds the `types/**` glob to the core tsconfig (skip that and the `EventsList` merge breaks the client typecheck). The stub's commented example shows an inline closure; replace it with a listener-class binding (`emitter.on('<mod>:created', [listeners.<mod>.<Name>Listener])`, from `#generated/listeners`) — see [[actions-events]].
 
 Always wired: the `#<mod>/*` alias, the `#<mod>/routes` line in `start/routes.ts`, and the `ui/**` tsconfig include. After running it, `pnpm ace codegen` regenerates route/page types, then `pnpm typecheck`. The rest of this skill is what the command does under the hood — use it to add a piece later or to wire a module by hand.
 
@@ -33,7 +33,7 @@ Always wired: the `#<mod>/*` alias, the `#<mod>/routes` line in `start/routes.ts
 - **Preloads go in** `apps/web/adonisrc.ts` → `preloads`. Add `#<mod>/start/events` if the module binds listeners, `#<mod>/start/view` if it mounts edge templates.
 - **Migrations/seeders** paths append to `apps/web/config/database.ts` → `connections.postgres.migrations.paths` and `seeders.paths`.
 - **tsconfig include** — when the module has `ui/`, add `../../<mod>/ui/**/*.ts` and `../../<mod>/ui/**/*.tsx` to `apps/web/app/core/ui/tsconfig.json` → `include`. Add `../../<mod>/types/**/*.ts` when it has `types/events.ts`, or the `EventsList` merge is invisible to the client tsc and event typechecks break.
-- **Durable workflows** — a module's `workflows/` folder is found on its own: `config/durable.ts` (`workflowsPath`) and the `workflowsHook` in `adonisrc.ts` both read `moduleDirs(root, 'workflows')` (`#core/utils/module_dirs`). Restart the dev server (or run `pnpm ace codegen`) after creating the first one, so the generated `.adonisjs/durable/workflows.ts` picks it up.
+- **Durable workflows** — a module's `workflows/` folder is found on its own: `config/durable.ts` (`workflowsPath`) reads `moduleDirs(app.makePath(), 'workflows')` (`#core/utils/module_dirs`), and the engine scans those folders at boot.
 - **Lint** — `apps/web/eslint.config.js` → `DEPENDENCIES` declares which modules a new module may import; add it there. Folder placement is governed by the `@filipebraida/eslint-config-adonis` preset; an exception is a named block in that file, never an `eslint-disable`.
 - **i18n** — if the module has UI strings, drop JSON in `resources/lang/{en,pt}/<mod>.json`. Two locales are canonical; both must exist.
 
@@ -46,8 +46,8 @@ Always wired: the `#<mod>/*` alias, the `#<mod>/routes` line in `start/routes.ts
 - Generator: `apps/web/commands/make_module.ts`.
 - Smallest module — just `routes.ts` + a controller; add other layers only as the module needs them.
 - Full-featured module (actions, policies, transformers, migrations, seeders, tests): `apps/web/app/users/`.
-- Module with events + workflows + notifications: `apps/web/app/users/start/events.ts` → `apps/web/app/users/listeners/send_welcome.ts` → `apps/web/app/users/workflows/send_welcome_workflow.ts` + `apps/web/app/users/notifications/user_welcome_notification.ts`.
-- Folder discovery: `apps/web/app/core/utils/module_dirs.ts`, used by `config/durable.ts`, `config/i18n.ts` and the `workflowsHook` in `adonisrc.ts`.
+- Module with events + workflows + notifications: `apps/web/app/users/start/events.ts` → `apps/web/app/users/listeners/send_welcome_listener.ts` → `apps/web/app/users/workflows/send_welcome_workflow.ts` + `apps/web/app/users/notifications/user_welcome_notification.ts`.
+- Folder discovery: `apps/web/app/core/utils/module_dirs.ts`, used by `config/durable.ts` and `config/i18n.ts`.
 
 ## Workflow
 

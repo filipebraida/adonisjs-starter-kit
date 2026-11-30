@@ -162,7 +162,8 @@ export default class MakeModule extends BaseCommand {
         `// Bind each domain event to a listener class that only schedules a\n` +
           `// durable workflow (see the actions-events skill), e.g.:\n` +
           `//   import emitter from '@adonisjs/core/services/emitter'\n` +
-          `//   emitter.on('${name}:created', [() => import('#${name}/listeners/notify_created')])\n\n` +
+          `//   import { listeners } from '#generated/listeners'\n` +
+          `//   emitter.on('${name}:created', [listeners.${name}.NotifyCreatedListener])\n\n` +
           `export {}\n`
       )
     }
