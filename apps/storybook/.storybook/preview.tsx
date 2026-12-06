@@ -4,18 +4,24 @@ import { mswLoader } from "msw-storybook-addon/csf3";
 import { TuyauProvider } from "@adonisjs/inertia/react";
 import { router } from "@inertiajs/react";
 import { ModalStackProvider } from "adonis-inertia-modal/react";
+import { Toaster, toast } from "adonis-inertia-notifications/react";
 import i18next from "i18next";
 import ICU from "i18next-icu";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 
 import { TooltipProvider } from "@workspace/ui/components/tooltip";
-import { toast } from "@workspace/ui/hooks/use-toast";
 
 import "adonis-inertia-modal/styles.css";
 import "./preview.css";
 
 import { client } from "@web/app/core/ui/app/client";
 import { buildResources } from "@web/app/core/ui/app/i18n";
+import {
+  NotificationsRoot,
+  drawLucideIcons,
+  startNotifications,
+  translateNotifications,
+} from "@web/app/core/ui/app/notifications";
 
 // Every locale up front: a story switches language from the toolbar without a fetch.
 const resources = buildResources(
@@ -51,8 +57,19 @@ void i18n.init({
 // The iframe keeps the story's address; Inertia keeps its page in the state.
 let storyHref = window.location.href;
 const keepStoryHref = () => {
-  if (window.location.href !== storyHref) {
-    window.history.replaceState(window.history.state, "", storyHref);
+  const story = new URL(storyHref);
+  // The notifications list writes its tab into the query of the address it
+  // is on, here the story's own: that address reloads fine, so it stays.
+  if (window.location.pathname === story.pathname) return;
+  // A page's tab (`?filter=unread`) is read from the address: it is carried over.
+  const here = new URL(window.location.href);
+  for (const key of ["filter", "tab", "category"]) {
+    const value = here.searchParams.get(key);
+    if (value === null) story.searchParams.delete(key);
+    else story.searchParams.set(key, value);
+  }
+  if (window.location.href !== story.href) {
+    window.history.replaceState(window.history.state, "", story);
   }
 };
 router.on("navigate", keepStoryHref);
@@ -76,9 +93,18 @@ window.addEventListener("click", (event) => {
   router.visit(link.pathname + link.search + link.hash);
 });
 
+// The bell and the toasts read the app's notifications client, started as
+// the app starts it. Each story gets a fresh one (see beforeEach), the way a
+// page load does: no list or toast carries over from the previous story.
+let notifications = startNotifications();
+// The app's texts and icons, as app.tsx sets them.
+translateNotifications(i18n);
+drawLucideIcons();
+
 router.on("httpException", (event) => {
+  if (event.detail.response.status !== 404) return;
   event.preventDefault();
-  toast("Not on the board", {
+  toast.default("Not on the board", {
     description: "No story answers this screen yet.",
   });
 });
@@ -112,6 +138,14 @@ const preview: Preview = {
     msw.use(
       http.get("/__transmit/*", () => new HttpResponse(null, { status: 204 })),
     );
+    notifications.destroy();
+    notifications = startNotifications();
+    // A tab the previous story's list wrote into the address is not this story's.
+    const address = new URL(window.location.href);
+    for (const key of ["filter", "tab", "category"]) {
+      address.searchParams.delete(key);
+    }
+    window.history.replaceState(window.history.state, "", address);
   },
   decorators: [
     (Story, context) => {
@@ -131,9 +165,14 @@ const preview: Preview = {
           <TooltipProvider>
             <TuyauProvider client={client}>
               <ModalStackProvider>
-                <div className="min-h-svh bg-background text-foreground">
-                  <Story />
-                </div>
+                {/* The app's texts for the bell, the list and the toasts, as
+                    app.tsx gives them; a story has no first page to render from. */}
+                <NotificationsRoot page={null}>
+                  <div className="min-h-svh bg-background text-foreground">
+                    <Story />
+                  </div>
+                  <Toaster />
+                </NotificationsRoot>
               </ModalStackProvider>
             </TuyauProvider>
           </TooltipProvider>

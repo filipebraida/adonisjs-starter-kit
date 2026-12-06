@@ -11,13 +11,13 @@ export default class RoleNotFoundException extends Exception {
   }
 
   async handle(error: this, ctx: HttpContext) {
-    const message = ctx.i18n.t('errors.E_ROLE_NOT_FOUND', { role: error.role })
-
     if (ctx.request.accepts(['html', 'json']) === 'json') {
+      const message = ctx.i18n.t('errors.E_ROLE_NOT_FOUND', { role: error.role })
       return ctx.response.status(error.status).send({ errors: [{ message }] })
     }
 
-    ctx.session.flash('error', message)
+    // The key: the toast is translated when it is delivered, in that request's locale.
+    ctx.toast.error('errors.E_ROLE_NOT_FOUND').values({ role: error.role })
     ctx.response.redirect().back()
   }
 }

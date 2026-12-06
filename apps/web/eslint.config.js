@@ -9,7 +9,7 @@ const DEPENDENCIES = {
   auth: ['core'],
   notifications: ['core', 'auth'],
   help: ['core', 'auth'],
-  users: ['core', 'auth', 'notifications', 'help'],
+  users: ['core', 'auth', 'help'],
   analytics: ['core', 'auth'],
   marketing: ['core', 'auth'],
 }

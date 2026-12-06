@@ -28,7 +28,7 @@ const dbConfig = defineConfig({
       },
       schemaGeneration: {
         outputPath: './app/core/database/schema.ts',
-        // Tables owned by libraries (authz, auditing, durable) that their own
+        // Tables owned by libraries (authz, auditing, durable, inbox) that their own
         // stores read: no model of ours extends a generated schema for them.
         excludeTables: [
           'adonis_attachment_links',
@@ -53,6 +53,13 @@ const dbConfig = defineConfig({
           'durable_transport_tasks',
           'durable_transport_worker_keys',
           'durable_workflow_runs',
+          'inbox_announcement_states',
+          'inbox_announcements',
+          'inbox_digest_items',
+          'inbox_mutes',
+          'inbox_notifications',
+          'inbox_preferences',
+          'inbox_push_subscriptions',
         ],
       },
       debug: app.inDev,

@@ -11,7 +11,7 @@ import { Button } from '@workspace/ui/components/button'
 import { FieldSet, FieldGroup, Field, FieldLabel } from '@workspace/ui/components/field'
 import { FieldErrorBag } from '@workspace/ui/components/field-error-bag'
 
-import { toast } from '@workspace/ui/hooks/use-toast'
+import { toast } from '#core/ui/app/toast'
 
 /** `onClose` closes the form back to reading: after a save, and on Cancel. */
 export function PasswordForm({ onClose }: { onClose?: () => void }) {
@@ -31,7 +31,7 @@ export function PasswordForm({ onClose }: { onClose?: () => void }) {
         reset()
         onClose?.()
 
-        toast(t('users.action.toast.type_success'), {
+        toast.success(t('users.action.toast.type_success'), {
           description: t('users.action.toast.settings_updated', {
             setting: t('users.layout.password'),
           }),

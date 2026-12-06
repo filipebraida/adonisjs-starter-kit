@@ -25,6 +25,7 @@ export default defineConfig({
       "@inertiajs/react",
       "@adonisjs/inertia",
       "adonis-inertia-modal",
+      "adonis-inertia-notifications",
     ],
   },
 });

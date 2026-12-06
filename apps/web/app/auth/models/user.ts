@@ -9,6 +9,7 @@ import { authzRolesRelation } from '@adonis-agora/authz'
 import { Auditable } from '@filipebraida/adonis-auditing'
 import { hasPermissions } from '@adonis-agora/authz/mixins'
 import { attachment, type AttachmentRelation } from '@jrmc/adonis-attachment/lucid'
+import { withInbox } from 'adonis-inertia-notifications'
 
 import BaseModel from '#core/models/base_model'
 
@@ -21,7 +22,13 @@ const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
   passwordColumnName: 'password',
 })
 
-export default class User extends compose(BaseModel, AuthFinder, hasPermissions(), Auditable) {
+export default class User extends compose(
+  BaseModel,
+  AuthFinder,
+  hasPermissions(),
+  Auditable,
+  withInbox()
+) {
   static auditableName = AUDITABLE_TYPES.USER
   static auditMask = ['password']
   // The avatar JSON and its derived URL change with every upload; the upload itself is not a security event.
@@ -66,15 +73,22 @@ export default class User extends compose(BaseModel, AuthFinder, hasPermissions(
     }
   }
 
-  /**
-   * Delivery targets used by facteur per channel. `database` persists
-   * the notification row; `transmit` pushes the SSE event on the user's
-   * personal channel (`notifications/users/<id>`).
-   */
+  /** Facteur's target per channel; the inbox channel also pushes the SSE event itself. */
   notificationTargets() {
+    return { inbox: { notifiableId: String(this.id) }, mail: { email: this.email } }
+  }
+
+  /**
+   * The person an inbox item is about (`InboxMessage.actor(user)`): the
+   * avatar and the name of its actors line, such as each person invited to
+   * the team. Keyed by id, so two people with the same name stay two actors
+   * when items collapse. The thumbnail is there only after `preComputeUrls`.
+   */
+  toInboxActor() {
     return {
-      database: { notifiableId: String(this.id) },
-      transmit: { channel: `notifications/users/${this.id}` },
+      key: String(this.id),
+      name: this.fullName ?? this.email,
+      avatar: this.avatarThumbnailUrl ?? this.avatarUrl,
     }
   }
 

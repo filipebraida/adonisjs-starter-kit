@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from '@workspace/ui/components/select'
 import { Textarea } from '@workspace/ui/components/textarea'
-import { toast } from '@workspace/ui/hooks/use-toast'
+import { toast } from '#core/ui/app/toast'
 
 import { Field, FieldError, Form } from '#core/ui/components/form'
 import { useTranslation } from '#core/ui/hooks/use_translation'
@@ -49,7 +49,7 @@ export default function InviteUserPage({ institutionalRoles, canManageRoles }: P
             onSuccess={() => {
               const { email } = formRef.current?.getData() ?? {}
               close()
-              toast(t('users.invite.toast.title'), { description: email })
+              toast.success(t('users.invite.toast.title'), { description: email })
             }}
             className="space-y-4"
           >

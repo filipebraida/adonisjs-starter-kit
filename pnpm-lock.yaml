@@ -35,6 +35,9 @@ importers:
       adonis-inertia-modal:
         specifier: ^1.0.0
         version: 1.0.0(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/inertia@5.0.6(77b6df1d78e5dbaeb3590c3018944046))(@inertiajs/react@3.11.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(axios@1.21.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      adonis-inertia-notifications:
+        specifier: ^0.2.0
+        version: 0.2.0(268921ee53623f156ff01628e1234e99)
       i18next:
         specifier: ^26.7.2
         version: 26.7.2(typescript@6.0.3)
@@ -146,7 +149,7 @@ importers:
         version: 5.0.6(77b6df1d78e5dbaeb3590c3018944046)
       '@adonisjs/limiter':
         specifier: ^3.1.0
-        version: 3.1.0(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/i18n@3.0.2(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(yaml@2.9.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1))(@adonisjs/redis@11.0.0(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1)))
+        version: 3.1.0(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/i18n@3.0.2(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(yaml@2.9.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2))(@adonisjs/redis@11.0.0(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1)))
       '@adonisjs/lucid':
         specifier: ^22.5.1
         version: 22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1)
@@ -207,6 +210,9 @@ importers:
       adonis-inertia-modal:
         specifier: ^1.0.0
         version: 1.0.0(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/inertia@5.0.6(77b6df1d78e5dbaeb3590c3018944046))(@inertiajs/react@3.11.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(axios@1.21.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      adonis-inertia-notifications:
+        specifier: ^0.2.0
+        version: 0.2.0(268921ee53623f156ff01628e1234e99)
       axios:
         specifier: ^1.21.1
         version: 1.21.1
@@ -411,9 +417,6 @@ importers:
       motion:
         specifier: ^14.14.0
         version: 14.14.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      next-themes:
-        specifier: ^0.4.6
-        version: 0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       radix-ui:
         specifier: ^1.8.1
         version: 1.8.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -429,9 +432,6 @@ importers:
       shadcn:
         specifier: ^4.23.1
         version: 4.23.1
-      sonner:
-        specifier: ^2.0.8
-        version: 2.0.8(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       tailwind-merge:
         specifier: ^3.7.1
         version: 3.7.1
@@ -1981,6 +1981,9 @@ packages:
         optional: true
       '@types/react-dom':
         optional: true
+
+  '@inertiaui/vanilla@1.9.1':
+    resolution: {integrity: sha512-DVdxe1XD0ksY7hj+CaltsRBdw7wv8t7Qcn675K2PzUxX331juKQDgupdi+BCNXSjPfjkq7KkuMqQeQTjpt2Gnw==}
 
   '@inquirer/ansi@2.1.1':
     resolution: {integrity: sha512-WwCc5T9554vU/M3W6mztOJvZK/5RgMwQsGlSZSZpKA/H2IfsTWIPdn1WiS8+HHjhe3H0IsmQCXUlDbvGM6vvuA==}
@@ -4406,6 +4409,55 @@ packages:
       '@inertiajs/react':
         optional: true
       '@inertiajs/vue3':
+        optional: true
+      react:
+        optional: true
+      react-dom:
+        optional: true
+      vue:
+        optional: true
+
+  adonis-inertia-notifications@0.2.0:
+    resolution: {integrity: sha512-BQgXI03dLNYsgouzefxJVdTcTgiZ8OIl5kGhrJMnp4P0A1Wr3hT4/XfGg4vOi7wTnI6Rpe4XM0UxCC/LBJ/uig==}
+    engines: {node: '>=24.0.0'}
+    peerDependencies:
+      '@adonisjs/assembler': ^8.0.0
+      '@adonisjs/core': ^7.0.0
+      '@adonisjs/i18n': ^3.0.0
+      '@adonisjs/inertia': ^5.0.0
+      '@adonisjs/limiter': ^3.1.0
+      '@adonisjs/lucid': ^22.0.0
+      '@adonisjs/session': ^8.0.0
+      '@adonisjs/transmit': ^3.0.0
+      '@adonisjs/transmit-client': ^1.1.0
+      '@facteurjs/adonisjs': ^2.1.0
+      '@facteurjs/core': ^2.3.0
+      '@inertiajs/core': ^3.11.0
+      '@inertiajs/react': ^3.11.0
+      '@inertiajs/vue3': ^3.11.0
+      '@vinejs/vine': ^4.0.0
+      luxon: ^3.0.0
+      react: ^19.0.0
+      react-dom: ^19.0.0
+      vue: ^3.5.0
+    peerDependenciesMeta:
+      '@adonisjs/assembler':
+        optional: true
+      '@adonisjs/i18n':
+        optional: true
+      '@adonisjs/limiter':
+        optional: true
+      '@adonisjs/transmit':
+        optional: true
+      '@adonisjs/transmit-client':
+        optional: true
+      '@inertiajs/core':
+        optional: true
+      '@inertiajs/react':
+        optional: true
+      '@inertiajs/vue3':
+        optional: true
+      luxon:
         optional: true
       react:
         optional: true
@@ -7332,12 +7384,6 @@ packages:
     resolution: {integrity: sha512-NMPBRMJgiQHjbd8phG3Vebdx4kZ1H121rbl5IkMqeOsahptB9BKo/d7oJ3zTXqTgagn2bWlNSXkh0QUGM31RYg==}
     engines: {node: '>=18'}
 
-  next-themes@0.4.6:
-    resolution: {integrity: sha512-pZvgD5L0IEvX5/9GWyHMf3m8BKiVQwsCMHfoFosXtXBMnaS0ZnIJ9ST4b4NqLVKDEm8QBxoNNGNaBv2JNF6XNA==}
-    peerDependencies:
-      react: ^16.8 || ^17 || ^18 || ^19 || ^19.0.0-rc
-      react-dom: ^16.8 || ^17 || ^18 || ^19 || ^19.0.0-rc
-
   node-abort-controller@3.1.1:
     resolution: {integrity: sha512-AGK2yQKIjRuqnc6VkX2Xj5d+QW8xZ87pa1UK6yA6ouUyuxfHuMP6umE5QK7UmTeOAymo+Zx1Fxiuw9rVx8taHQ==}
     deprecated: This package is no longer needed on supported Node.js versions. Node.js 16+ includes AbortController and AbortSignal as built-in globals. All Node.js versions requiring this polyfill are end-of-life. Use the built-in globals instead.
@@ -8406,16 +8452,6 @@ packages:
   sonic-boom@5.0.2:
     resolution: {integrity: sha512-/JEruzo6yhNVhsLblTRchgTQHIt7SsdJP0YyrfWaNKjIOQDfrdZv9gwYraYCAsmKV39/LAdV31FLL5NCDpoL/A==}
 
-  sonner@2.0.8:
-    resolution: {integrity: sha512-UM/ByIoFra8yzV75n1o0Puu0bw5U/9UNnDacrJNspekBewIfsQ3D6ez1nvlWpt7aTsO6rujQtifBpycwIivqlg==}
-    peerDependencies:
-      '@types/react': ^18.0.0 || ^19.0.0
-      react: ^18.0.0 || ^19.0.0 || ^19.0.0-rc
-      react-dom: ^18.0.0 || ^19.0.0 || ^19.0.0-rc
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
-
   source-map-js@1.2.4:
     resolution: {integrity: sha512-J7ZjMvHd9O1fcT/5V09QWaaSl2BbWx3F6O08spde82Namf9UB0GxRVIPiNbVsdKkoizHiSpTodo3vp2bAy91MA==}
     engines: {node: '>=6.0.0'}
@@ -8915,6 +8951,10 @@ packages:
 
   util-deprecate@1.0.2:
     resolution: {integrity: sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw==}
+
+  uuid@14.0.3:
+    resolution: {integrity: sha512-Sc5u1VVln93y1Xnz4R+CunOZc7R9LUcTmhj7Rc7Eg3HVcf7rVn2FOoa812fe0W8p3jD7xeoGSYbfqCGGH2B6xw==}
+    hasBin: true
 
   v8-to-istanbul@9.3.0:
     resolution: {integrity: sha512-kiGUalWN+rgBJ/1OHZsBtU4rXZOfj/7rKQxULKlIzwzQSvMJUUNgPwJEEh7gU6xEVxC0ahoOBvN2YI8GH6FNgA==}
@@ -9527,7 +9567,7 @@ snapshots:
       '@tuyau/core': 1.3.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))
       react: 19.3.1
 
-  '@adonisjs/limiter@3.1.0(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/i18n@3.0.2(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(yaml@2.9.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1))(@adonisjs/redis@11.0.0(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1)))':
+  '@adonisjs/limiter@3.1.0(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/i18n@3.0.2(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(yaml@2.9.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2))(@adonisjs/redis@11.0.0(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1)))':
     dependencies:
       '@adonisjs/core': 7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1)
       rate-limiter-flexible: 9.1.1
@@ -10314,7 +10354,7 @@ snapshots:
   '@facteurjs/adonisjs@2.1.1(c4201cd8b5ed9110a9b24267cdf0efd5)':
     dependencies:
       '@adonisjs/core': 7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1)
-      '@facteurjs/core': 2.3.0(@boringnode/transmit@0.4.4(ioredis@6.1.0))(knex@3.3.0(pg@8.23.1))
+      '@facteurjs/core': 2.3.0(@boringnode/transmit@0.4.4(ioredis@6.1.0))(knex@3.3.0)
       '@julr/utils': 1.9.0
       '@poppinss/exception': 1.2.3
     optionalDependencies:
@@ -10333,7 +10373,7 @@ snapshots:
       - twilio
       - web-push
 
-  '@facteurjs/core@2.3.0(@boringnode/transmit@0.4.4(ioredis@6.1.0))(knex@3.3.0(pg@8.23.1))':
+  '@facteurjs/core@2.3.0(@boringnode/transmit@0.4.4(ioredis@6.1.0))(knex@3.3.0)':
     dependencies:
       '@julr/tenace': 2.0.1
       '@julr/utils': 1.9.0
@@ -10551,6 +10591,8 @@ snapshots:
       '@types/react-dom': 19.3.0(@types/react@19.3.3)
     transitivePeerDependencies:
       - axios
+
+  '@inertiaui/vanilla@1.9.1': {}
 
   '@inquirer/ansi@2.1.1': {}
 
@@ -12911,6 +12953,30 @@ snapshots:
     optionalDependencies:
       '@adonisjs/assembler': 8.6.1(typescript@6.0.3)
       '@inertiajs/react': 3.11.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(axios@1.21.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+
+  adonis-inertia-notifications@0.2.0(268921ee53623f156ff01628e1234e99):
+    dependencies:
+      '@adonisjs/core': 7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1)
+      '@adonisjs/inertia': 5.0.6(77b6df1d78e5dbaeb3590c3018944046)
+      '@adonisjs/lucid': 22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1)
+      '@adonisjs/session': 8.4.0(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2))(@adonisjs/redis@11.0.0(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1)))(@japa/api-client@3.2.1(@japa/assert@4.2.0(@japa/runner@5.4.0))(@japa/runner@5.4.0))(@japa/plugin-adonisjs@5.2.0(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@japa/api-client@3.2.1(@japa/assert@4.2.0(@japa/runner@5.4.0))(@japa/runner@5.4.0))(@japa/runner@5.4.0)(playwright@1.64.1))(edge.js@6.5.1)
+      '@facteurjs/adonisjs': 2.1.1(c4201cd8b5ed9110a9b24267cdf0efd5)
+      '@facteurjs/core': 2.3.0(@boringnode/transmit@0.4.4(ioredis@6.1.0))(knex@3.3.0)
+      '@inertiaui/vanilla': 1.9.1
+      '@vinejs/vine': 4.4.0
+      tailwind-merge: 3.7.1
+      uuid: 14.0.3
+    optionalDependencies:
+      '@adonisjs/assembler': 8.6.1(typescript@6.0.3)
+      '@adonisjs/i18n': 3.0.2(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(yaml@2.9.1)
+      '@adonisjs/limiter': 3.1.0(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/i18n@3.0.2(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(yaml@2.9.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2))(@adonisjs/redis@11.0.0(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1)))
+      '@adonisjs/transmit': 3.0.3(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(ioredis@6.1.0)
+      '@adonisjs/transmit-client': 1.1.0
+      '@inertiajs/core': 3.11.0(axios@1.21.1)
+      '@inertiajs/react': 3.11.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(axios@1.21.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      luxon: 3.7.2
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
@@ -16481,11 +16547,6 @@ snapshots:
     dependencies:
       content-type: 2.1.0
 
-  next-themes@0.4.6(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
-    dependencies:
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-
   node-abort-controller@3.1.1: {}
 
   node-exports-info@1.6.2:
@@ -17812,13 +17873,6 @@ snapshots:
     dependencies:
       atomic-sleep: 1.0.0
 
-  sonner@2.0.8(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
-    dependencies:
-      react: 19.3.1
-      react-dom: 19.3.1(react@19.3.1)
-    optionalDependencies:
-      '@types/react': 19.3.3
-
   source-map-js@1.2.4: {}
 
   source-map@0.6.1: {}
@@ -18337,6 +18391,8 @@ snapshots:
       react: 19.3.1
 
   util-deprecate@1.0.2: {}
+
+  uuid@14.0.3: {}
 
   v8-to-istanbul@9.3.0:
     dependencies:

@@ -35,6 +35,7 @@ export const SIGNED_IN: Record<
       "account/profile",
       "account/password",
       "account/appearance",
+      "account/notifications",
       "account/api-tokens",
       "administration/users",
       "administration/roles",
@@ -60,6 +61,7 @@ export const SIGNED_IN: Record<
       "account/profile",
       "account/password",
       "account/appearance",
+      "account/notifications",
       "administration/users",
     ],
   },
@@ -71,7 +73,12 @@ export const SIGNED_IN: Record<
       avatarUrl: null,
     },
     authz: { roles: [ROLES.USER], permissions: [] },
-    helpArticles: ["account/profile", "account/password", "account/appearance"],
+    helpArticles: [
+      "account/profile",
+      "account/password",
+      "account/appearance",
+      "account/notifications",
+    ],
   },
 };
 
@@ -92,6 +99,8 @@ type PageOptions<P> = {
   locale?: "en" | "pt";
   /** A page-modal open over this page, as `inertia.modal(...)` sends it. */
   modal?: ModalOptions;
+  /** The inbox shared prop, in place of the default (two unread, three unseen). */
+  inbox?: Data.SharedProps["inbox"];
 };
 
 type ModalOptions = {
@@ -108,7 +117,21 @@ function sharedProps(options: PageOptions<unknown>): Data.SharedProps {
     csrf: "storybook",
     locale: options.locale ?? "en",
     fallbackLocale: "en",
-    unseenNotifications: 3,
+    inbox: options.inbox ?? {
+      url: "/_notifications",
+      channel: null,
+      identity: "storybook",
+      allowedActions: ["read", "seen"],
+      counts: { unread: 2, unseen: 3, at: Date.now() },
+      latestIds: [],
+      revision: null,
+      categories: [],
+      categoryFilter: false,
+      filterCategories: [],
+      tabs: [],
+      selectable: false,
+    },
+    tz: null,
     impersonation: options.impersonation ?? null,
     ...SIGNED_IN[options.as ?? "admin"],
   };

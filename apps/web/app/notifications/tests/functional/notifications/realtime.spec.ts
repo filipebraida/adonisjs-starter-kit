@@ -23,4 +23,15 @@ test.group('Realtime notifications channel', (group) => {
     assert.isTrue(await manager.verifyAccess(`notifications/users/${user.id}`, ctx))
     assert.isFalse(await manager.verifyAccess(`notifications/users/${other.id}`, ctx))
   })
+
+  test('nobody subscribes to the channel of another tenant or notifiable type', async ({
+    assert,
+  }) => {
+    const user = await UserFactory.create()
+    const ctx = { auth: { user } } as unknown as HttpContext
+    const manager = transmit.getManager()
+
+    assert.isFalse(await manager.verifyAccess(`notifications/admins/${user.id}`, ctx))
+    assert.isFalse(await manager.verifyAccess(`notifications/tenants/9/users/${user.id}`, ctx))
+  })
 })

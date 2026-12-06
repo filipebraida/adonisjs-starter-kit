@@ -32,9 +32,6 @@ export const controllers = {
     Marketing: () => import('#app/marketing/controllers/marketing_controller'),
   },
   notifications: {
-    MarkAllNotificationsRead: () => import('#app/notifications/controllers/mark_all_notifications_read_controller'),
-    MarkAllNotificationsSeen: () => import('#app/notifications/controllers/mark_all_notifications_seen_controller'),
-    MarkNotificationRead: () => import('#app/notifications/controllers/mark_notification_read_controller'),
     Notifications: () => import('#app/notifications/controllers/notifications_controller'),
   },
   users: {

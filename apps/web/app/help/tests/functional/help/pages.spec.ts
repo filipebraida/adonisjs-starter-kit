@@ -1,6 +1,7 @@
 import app from '@adonisjs/core/services/app'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
+import { assertToast } from 'adonis-inertia-notifications/testing'
 
 import { UserFactory } from '#auth/database/factories/user'
 import { ROLES } from '#auth/enums/role'
@@ -133,8 +134,10 @@ test.group('Help pages', (group) => {
     hidden.assertStatus(302)
     missing.assertStatus(302)
     assert.equal(hidden.header('location'), missing.header('location'))
-    hidden.assertFlashMessage('error', 'This help article does not exist.')
-    missing.assertFlashMessage('error', 'This help article does not exist.')
+    for (const response of [hidden, missing]) {
+      assertToast(assert, response, { type: 'error', title: 'This help article does not exist.' })
+      assert.notProperty(response.flashMessages(), 'error')
+    }
   })
 
   test('a missing space or article is a 404 to a JSON request', async ({ client }) => {

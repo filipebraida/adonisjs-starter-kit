@@ -1,21 +1,20 @@
 import React from 'react'
 
+import { NotificationCenter, useNotifications } from 'adonis-inertia-notifications/react'
 import { ModalRoot } from 'adonis-inertia-modal/react'
 import { useAuthz } from '@adonis-agora/authz-react'
-import { Toaster } from '@workspace/ui/components/sonner'
 
 import { AppLogo } from '#core/ui/components/app_logo'
 import Breadcrumb from '#core/ui/components/breadcrumbs'
 import { NavHeaderMain } from '#core/ui/components/nav_header_main'
 import { NavUser } from '#core/ui/components/nav_user'
-import { NotificationBell } from '#core/ui/components/notification_bell'
 import { TabBar } from '#core/ui/components/tab_bar'
 
-import usePageProps from '#core/ui/hooks/use_page_props'
-import useUser from '#core/ui/hooks/use_user'
 import useFlashToasts from '#core/ui/hooks/use_flash_toasts'
+import useUser from '#core/ui/hooks/use_user'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 
+import { urlFor } from '#core/ui/app/client'
 import { getMainNav, getNavUser, getTabs, userRoleLabel } from '#core/ui/app/navigation'
 import { ImpersonationBanner } from '#core/ui/components/impersonation_banner'
 
@@ -35,13 +34,12 @@ export default function AuthenticatedLayout({
   breadcrumbs = EMPTY_BREADCRUMBS,
 }: AuthenticatedLayoutProps) {
   const user = useUser()
-  const { unseenNotifications } = usePageProps<{ unseenNotifications: number }>()
+  useFlashToasts()
+  const { counts } = useNotifications()
   const { t } = useTranslation()
   const navMain = getMainNav(t)
   const navUser = getNavUser(t, 'app')
   const { roles } = useAuthz()
-
-  useFlashToasts()
 
   if (!user) {
     return null
@@ -49,7 +47,6 @@ export default function AuthenticatedLayout({
 
   return (
     <>
-      <Toaster />
       <div className="h-svh flex flex-col overflow-hidden">
         <ImpersonationBanner />
         <div className="border-sidebar-border/80 border-b shrink-0">
@@ -62,7 +59,7 @@ export default function AuthenticatedLayout({
 
             <div className="ml-auto flex items-center space-x-2">
               <div className="relative flex items-center space-x-1">
-                <NotificationBell />
+                <NotificationCenter href={urlFor('notifications.index')} />
                 <NavUser user={user} role={userRoleLabel(t, roles)} options={navUser} />
               </div>
             </div>
@@ -82,7 +79,7 @@ export default function AuthenticatedLayout({
           </main>
         </div>
         <div className="lg:hidden">
-          <TabBar items={getTabs(t, 'app', { unseenNotifications })} area="app" />
+          <TabBar items={getTabs(t, 'app', { unseenNotifications: counts.unseen })} area="app" />
         </div>
       </div>
       <ModalRoot />

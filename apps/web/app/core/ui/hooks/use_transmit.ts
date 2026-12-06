@@ -21,10 +21,23 @@ export async function getTransmitSingleton(): Promise<Transmit> {
   if (!transmitPromise) {
     transmitPromise = (async () => {
       const { Transmit } = await import('@adonisjs/transmit-client')
-      const instance = new Transmit({ baseUrl: window.location.origin, uidGenerator: clientUid })
+      const instance = new Transmit({
+        baseUrl: window.location.origin,
+        uidGenerator: clientUid,
+        // The client closes the stream for good after 5 failed attempts (~15 s, one every 3 s),
+        // and an Inertia tab never reloads: an outage longer than that left every open tab
+        // without realtime. EventSource keeps retrying every 3 s instead, while the server is
+        // unreachable; an HTTP error from a proxy (502/503) still closes the stream for good.
+        maxReconnectAttempts: Number.POSITIVE_INFINITY,
+      })
       transmitSingleton = instance
       return instance
-    })()
+    })().catch((error) => {
+      // A chunk that failed to download must not be remembered: the notifications client asks
+      // again after a while, and would get the same rejection back forever.
+      transmitPromise = null
+      throw error
+    })
   }
 
   return transmitPromise

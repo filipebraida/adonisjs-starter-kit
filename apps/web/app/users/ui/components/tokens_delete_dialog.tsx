@@ -5,7 +5,7 @@ import { Trans } from 'react-i18next'
 import { ConfirmDialog } from '#core/ui/components/confirm_dialog'
 import { Alert, AlertDescription, AlertTitle } from '@workspace/ui/components/alert'
 import { Input } from '@workspace/ui/components/input'
-import { toast } from '@workspace/ui/hooks/use-toast'
+import { toast } from '#core/ui/app/toast'
 import { AlertTriangleIcon } from 'lucide-react'
 
 import { useTranslation } from '#core/ui/hooks/use_translation'
@@ -30,7 +30,7 @@ export function TokensDeleteDialog({ open, onOpenChange, currentRow }: Props) {
       preserveScroll: true,
       onSuccess: () => {
         onOpenChange(false)
-        toast(t('users.delete_token.toast.title'), {
+        toast.success(t('users.delete_token.toast.title'), {
           description: currentRow.name,
         })
       },

@@ -1,5 +1,6 @@
 import { errors as authErrors } from '@adonisjs/auth'
 import { errors } from '@adonisjs/bouncer'
+import { errors as limiterErrors } from '@adonisjs/limiter'
 import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 import app from '@adonisjs/core/services/app'
 import type { StatusPageRange, StatusPageRenderer } from '@adonisjs/core/types/http'
@@ -18,11 +19,27 @@ export default class HttpExceptionHandler extends ExceptionHandler {
 
   async handle(error: unknown, ctx: HttpContext) {
     if (error instanceof errors.E_AUTHORIZATION_FAILURE) {
-      const message = ctx.i18n?.t('errors.E_AUTHORIZATION_FAILURE') ?? error.message
       if (ctx.request.accepts(['html', 'json']) === 'json') {
+        const message = ctx.i18n?.t('errors.E_AUTHORIZATION_FAILURE') ?? error.message
         return ctx.response.status(403).send({ message })
       }
-      ctx.session?.flash('error', message)
+      // Server toasts go through ctx.toast, translated when delivered. Without
+      // i18n (an error raised before its middleware) the key would show as is.
+      ctx.toast.error(ctx.i18n ? 'errors.E_AUTHORIZATION_FAILURE' : error.message)
+      return ctx.response.redirect().back()
+    }
+
+    // A throttled page request (the `throttle` middleware of start/limiter.ts):
+    // the limiter would answer a bare 429 text page. Back where the user was,
+    // with the limit headers and the reason as a toast. JSON keeps its answer.
+    if (
+      error instanceof limiterErrors.E_TOO_MANY_REQUESTS &&
+      ctx.request.accepts(['html', 'json']) === 'html'
+    ) {
+      const headers = error.headers ?? error.getDefaultHeaders()
+      for (const [name, value] of Object.entries(headers)) ctx.response.header(name, value)
+      const key = error.translation?.identifier ?? error.identifier
+      ctx.toast.error(ctx.i18n ? key : error.message).values(error.translation?.data ?? {})
       return ctx.response.redirect().back()
     }
 

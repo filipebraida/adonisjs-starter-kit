@@ -14,13 +14,12 @@ export default class HelpArticleNotFoundException extends Exception {
   }
 
   async handle(error: this, ctx: HttpContext) {
-    const message = ctx.i18n.t('help.errors.not_found')
-
     if (ctx.request.accepts(['html', 'json']) === 'json') {
+      const message = ctx.i18n.t('help.errors.not_found')
       return ctx.response.status(error.status).send({ errors: [{ message }] })
     }
 
-    ctx.session.flash('error', message)
+    ctx.toast.error('help.errors.not_found')
     ctx.response.redirect().withQs().back()
   }
 }

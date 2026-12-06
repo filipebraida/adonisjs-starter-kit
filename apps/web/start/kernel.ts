@@ -18,6 +18,7 @@ router.use([
   () => import('@adonisjs/auth/initialize_auth_middleware'),
   () => import('#core/middleware/initialize_bouncer_middleware'),
   () => import('#core/middleware/detect_user_locale_middleware'),
+  () => import('adonis-inertia-notifications/toast_middleware'),
 ])
 
 export const middleware = router.named({

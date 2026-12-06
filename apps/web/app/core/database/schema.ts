@@ -51,33 +51,6 @@ export class NotificationPreferenceSchema extends BaseModel {
   declare userId: string
 }
 
-export class NotificationSchema extends BaseModel {
-  static $columns = ['content', 'createdAt', 'id', 'notifiableId', 'readAt', 'seenAt', 'status', 'tags', 'tenantId', 'type', 'updatedAt'] as const
-  $columns = NotificationSchema.$columns
-  @column()
-  declare content: any
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
-  @column({ isPrimary: true })
-  declare id: number
-  @column()
-  declare notifiableId: string
-  @column.dateTime()
-  declare readAt: DateTime | null
-  @column.dateTime()
-  declare seenAt: DateTime | null
-  @column()
-  declare status: string
-  @column()
-  declare tags: any | null
-  @column()
-  declare tenantId: string | null
-  @column()
-  declare type: string
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare updatedAt: DateTime | null
-}
-
 export class RateLimitSchema extends BaseModel {
   static $columns = ['expire', 'key', 'points'] as const
   $columns = RateLimitSchema.$columns

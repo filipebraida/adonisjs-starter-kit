@@ -22,6 +22,26 @@ export function formatDateTime(
   return toDate(value).toLocaleString(locale, options)
 }
 
-export function formatRelativeTime(value: DateInput, locale: string): string {
-  return DateTime.fromJSDate(toDate(value)).setLocale(locale).toRelative() ?? ''
+// Luxon says "0 seconds ago"; under this, a caller's `justNow` reads better.
+const JUST_NOW_MS = 10_000
+
+export function formatRelativeTime(
+  value: DateInput,
+  locale: string,
+  { justNow, now = new Date() }: { justNow?: string; now?: Date } = {}
+): string {
+  const date = toDate(value)
+  if (justNow !== undefined && Math.abs(now.getTime() - date.getTime()) < JUST_NOW_MS) {
+    return justNow
+  }
+  return (
+    DateTime.fromJSDate(date)
+      .setLocale(locale)
+      .toRelative({ base: DateTime.fromJSDate(now) }) ?? ''
+  )
+}
+
+/** The browser's time zone, such as `America/Sao_Paulo`. */
+export function browserTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone
 }

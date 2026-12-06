@@ -11,7 +11,7 @@ import { Button } from '@workspace/ui/components/button'
 import { CopyButton } from '@workspace/ui/components/copy-button'
 import { Input } from '@workspace/ui/components/input'
 import { cn } from '@workspace/ui/lib/utils'
-import { toast } from '@workspace/ui/hooks/use-toast'
+import { toast } from '#core/ui/app/toast'
 
 import type { Data } from '@generated/data'
 
@@ -66,7 +66,7 @@ export function TokensSection({ tokens, newToken }: Props) {
             <CopyButton
               content={revealed.value}
               onCopy={() =>
-                toast(t('users.action.toast.type_success'), {
+                toast.success(t('users.action.toast.type_success'), {
                   description: t('users.tokens.copied'),
                 })
               }
@@ -139,7 +139,9 @@ function formatTokenMeta(token: Data.Users.Token, t: TFunction, locale: string) 
   const parts = [t('users.tokens.created_word', { date: created })]
 
   if (token.lastUsedAt) {
-    const lastUsed = formatRelativeTime(token.lastUsedAt, locale)
+    const lastUsed = formatRelativeTime(token.lastUsedAt, locale, {
+      justNow: t('core.time.justNow'),
+    })
     parts.push(t('users.tokens.last_used_word', { time: lastUsed }))
   }
 

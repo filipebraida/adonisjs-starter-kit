@@ -37,6 +37,7 @@ export default defineConfig({
     () => import('@adonis-agora/authz/commands'),
     () => import('@adonis-agora/durable/commands'),
     () => import('@filipebraida/adonis-auditing/commands'),
+    () => import('adonis-inertia-notifications/commands'),
   ],
 
   /*
@@ -81,6 +82,7 @@ export default defineConfig({
     () => import('@adonis-agora/durable/dashboard_provider'),
     () => import('@filipebraida/adonis-auditing/auditing_provider'),
     () => import('@adonisjs/content/content_provider'),
+    () => import('adonis-inertia-notifications/notifications_provider'),
   ],
 
   /*
@@ -141,6 +143,12 @@ export default defineConfig({
   metaFiles: [
     {
       pattern: 'resources/views/**/*.edge',
+      reloadServer: false,
+    },
+    // The modules' mail templates (edge.mount('<module>', 'ui')): without them a
+    // production build fails every mail.
+    {
+      pattern: 'app/*/ui/emails/**/*.edge',
       reloadServer: false,
     },
     {

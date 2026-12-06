@@ -1,0 +1,5 @@
+{
+  "actors_one": "{name}",
+  "actors_two": "{name} e {other}",
+  "actors_many": "{name} e mais {count}"
+}

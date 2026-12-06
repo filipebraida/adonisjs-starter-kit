@@ -3,7 +3,7 @@ import { type FormRef } from '@adonisjs/inertia/react'
 import { Modal } from 'adonis-inertia-modal/react'
 
 import { Button } from '@workspace/ui/components/button'
-import { toast } from '@workspace/ui/hooks/use-toast'
+import { toast } from '#core/ui/app/toast'
 
 import { Form } from '#core/ui/components/form'
 import { useTranslation } from '#core/ui/hooks/use_translation'
@@ -47,7 +47,7 @@ export default function EditUserPage({ user, institutionalRoles, canManageRoles 
             onSuccess={() => {
               const { email } = formRef.current?.getData() ?? {}
               close()
-              toast(t('users.action.toast.title'), { description: email })
+              toast.success(t('users.action.toast.title'), { description: email })
             }}
           >
             {({ errors, processing }) => (

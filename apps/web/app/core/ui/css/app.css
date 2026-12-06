@@ -1,5 +1,10 @@
 @import 'tailwindcss';
 @import '@workspace/ui/globals.css';
+@import 'adonis-inertia-notifications/theme.css';
+@import 'adonis-inertia-notifications/shadcn.css';
+
+/* The Toaster's classes live in the package's built client, in this app's node_modules. */
+@source '../../../../node_modules/adonis-inertia-notifications/build/src/client';
 
 /*
  * A help article from the `xl` breakpoint, as documentation pages lay out: its

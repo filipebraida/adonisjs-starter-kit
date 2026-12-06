@@ -1,21 +1,21 @@
 import React from 'react'
 
 import { ModalRoot } from 'adonis-inertia-modal/react'
+import { NotificationCenter } from 'adonis-inertia-notifications/react'
 import { useAuthz } from '@adonis-agora/authz-react'
-import { Toaster } from '@workspace/ui/components/sonner'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@workspace/ui/components/sidebar'
 
 import { AppSidebar } from '#core/ui/components/app_sidebar'
 import Breadcrumb from '#core/ui/components/breadcrumbs'
 import { NavUser } from '#core/ui/components/nav_user'
-import { NotificationBell } from '#core/ui/components/notification_bell'
 import { TabBar } from '#core/ui/components/tab_bar'
 import { getCookie } from '#core/ui/hooks/cookie'
 
-import useUser from '#core/ui/hooks/use_user'
 import useFlashToasts from '#core/ui/hooks/use_flash_toasts'
+import useUser from '#core/ui/hooks/use_user'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 
+import { urlFor } from '#core/ui/app/client'
 import { getAdminNav, getNavUser, getTabs, userRoleLabel } from '#core/ui/app/navigation'
 import { ImpersonationBanner } from '#core/ui/components/impersonation_banner'
 
@@ -35,13 +35,12 @@ export default function AdminLayout({
   breadcrumbs = EMPTY_BREADCRUMBS,
 }: AdminLayoutProps) {
   const user = useUser()
+  useFlashToasts()
   const { t } = useTranslation()
   const navMain = getAdminNav(t)
   const navUser = getNavUser(t, 'admin')
   const { roles } = useAuthz()
   const defaultOpen = getCookie('sidebar_state') !== 'false'
-
-  useFlashToasts()
 
   if (!user) {
     return null
@@ -49,7 +48,6 @@ export default function AdminLayout({
 
   return (
     <>
-      <Toaster />
       <div className="flex h-svh flex-col">
         <ImpersonationBanner />
         {/* contain-layout makes the provider the containing block of the fixed sidebar, which would otherwise cover the banner. */}
@@ -71,7 +69,7 @@ export default function AdminLayout({
               </div>
 
               <div className="flex flex-row items-center gap-2 ml-auto">
-                <NotificationBell />
+                <NotificationCenter href={urlFor('notifications.index')} />
                 <NavUser user={user} role={userRoleLabel(t, roles)} options={navUser} />
               </div>
             </header>

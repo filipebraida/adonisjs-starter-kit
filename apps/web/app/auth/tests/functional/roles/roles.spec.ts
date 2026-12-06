@@ -1,5 +1,6 @@
 import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
+import { assertToast } from 'adonis-inertia-notifications/testing'
 
 import authz from '@adonis-agora/authz/services/main'
 
@@ -53,7 +54,7 @@ test.group('Endpoint /roles', (group) => {
     ])
   })
 
-  test('deleting a role somebody holds flashes the reason and keeps it', async ({
+  test('deleting a role somebody holds shows the reason in a toast and keeps it', async ({
     client,
     assert,
   }) => {
@@ -64,16 +65,83 @@ test.group('Endpoint /roles', (group) => {
 
     const response = await client
       .delete('/roles/reviewer')
+      .header('referer', '/roles')
       .loginAs(admin)
       .withCsrfToken()
       .redirects(0)
 
     response.assertStatus(302)
-    response.assertFlashMessage(
-      'error',
-      '1 user still has this role. Remove it from them before deleting it.'
-    )
+    response.assertHeader('location', '/roles')
+    assertToast(assert, response, {
+      type: 'error',
+      title: '1 user still has this role. Remove it from them before deleting it.',
+    })
     assert.include(await authz.store.listRoles(), 'reviewer')
+  })
+
+  test('a role defined in code cannot be deleted: the reason shows in a toast', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await UserFactory.create()
+    await withRole(admin, ROLES.ADMIN)
+
+    const response = await client
+      .delete(`/roles/${ROLES.USER}`)
+      .header('referer', '/roles')
+      .loginAs(admin)
+      .withCsrfToken()
+      .redirects(0)
+
+    response.assertStatus(302)
+    assertToast(assert, response, {
+      type: 'error',
+      title: 'Built-in roles cannot be created, edited or deleted here.',
+    })
+  })
+
+  test('changing a role that does not exist shows the reason in a toast', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await UserFactory.create()
+    await withRole(admin, ROLES.ADMIN)
+
+    const response = await client
+      .put('/roles/ghost')
+      .json({ capabilities: [] })
+      .header('referer', '/roles')
+      .loginAs(admin)
+      .withCsrfToken()
+      .redirects(0)
+
+    response.assertStatus(302)
+    assertToast(assert, response, { type: 'error', title: 'The role ghost does not exist.' })
+    assert.notInclude(await authz.store.listRoles(), 'ghost')
+  })
+
+  test('a capability outside the vocabulary shows the reason in a toast', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await UserFactory.create()
+    await withRole(admin, ROLES.ADMIN)
+    await authz.store.createRole('reviewer')
+
+    const response = await client
+      .put('/roles/reviewer')
+      .json({ capabilities: ['nothing.real'] })
+      .header('referer', '/roles')
+      .loginAs(admin)
+      .withCsrfToken()
+      .redirects(0)
+
+    response.assertStatus(302)
+    assertToast(assert, response, {
+      type: 'error',
+      title: 'Unknown capability: nothing.real.',
+    })
+    assert.deepEqual(await authz.store.getRolePermissions('reviewer'), [])
   })
 
   test('without users.manage_roles nobody creates, changes or deletes a role, the manager included', async ({

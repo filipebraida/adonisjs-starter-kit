@@ -2,10 +2,12 @@ import { TuyauProvider } from '@adonisjs/inertia/react'
 import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react'
 import ReactDOMServer from 'react-dom/server'
 import { ModalStackProvider } from 'adonis-inertia-modal/react'
+import { Toaster } from 'adonis-inertia-notifications/react'
 import { client } from './client'
 
 import { I18nextProvider } from 'react-i18next'
 import { buildResources, createI18n } from './i18n'
+import { NotificationsRoot, drawLucideIcons } from './notifications'
 
 // The server renders any locale, so it bundles them all up front.
 const localeFiles = import.meta.glob<Record<string, unknown>>('/app/*/resources/lang/*/*.json', {
@@ -13,6 +15,8 @@ const localeFiles = import.meta.glob<Record<string, unknown>>('/app/*/resources/
   import: 'default',
 })
 const resources = buildResources(localeFiles)
+
+drawLucideIcons()
 
 export default function render(page: any) {
   return createInertiaApp({
@@ -43,7 +47,13 @@ export default function render(page: any) {
         <I18nextProvider i18n={i18nInstance}>
           <TuyauProvider client={client}>
             <ModalStackProvider>
-              <App {...props} />
+              {/* The tree app.tsx hydrates. The Toaster renders nothing here, but
+                  must sit where app.tsx puts it: a different sibling count shifts
+                  every useId under <App>. */}
+              <NotificationsRoot page={props.initialPage}>
+                <App {...props} />
+                <Toaster />
+              </NotificationsRoot>
             </ModalStackProvider>
           </TuyauProvider>
         </I18nextProvider>

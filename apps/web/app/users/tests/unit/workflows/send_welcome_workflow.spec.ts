@@ -5,7 +5,6 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
 
 import { UserFactory } from '#auth/database/factories/user'
-import Notification from '#notifications/models/notification'
 import WelcomeNotification from '#users/mails/welcome_notification'
 import SendWelcomeWorkflow, { type SendWelcomeInput } from '#users/workflows/send_welcome_workflow'
 
@@ -35,11 +34,9 @@ test.group('SendWelcomeWorkflow', (group) => {
 
     await assertRunStatus(t.store, 'run-1', 'completed')
     mails.mails.assertSent(WelcomeNotification, (sent) => sent.message.hasTo(user.email))
-    const notification = await Notification.query()
-      .where('notifiableId', String(user.id))
-      .where('type', 'user-welcome')
-      .firstOrFail()
-    assert.equal(notification.content.title, translations.title)
-    assert.equal(notification.content.link, '/settings')
+    const item = await user.inbox().where('type', 'UserWelcomeNotification').firstOrFail()
+    assert.equal(item.notifiableId, String(user.id))
+    assert.equal(item.data.title, translations.title)
+    assert.equal(item.data.url, '/settings')
   })
 })

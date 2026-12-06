@@ -5,8 +5,8 @@ import BaseInertiaMiddleware from '@adonisjs/inertia/inertia_middleware'
 
 import authz from '@adonis-agora/authz/services/main'
 import { buildAuthzShare } from '@adonis-agora/authz-react/server'
+import { flashToasts, shareInbox } from 'adonis-inertia-notifications'
 
-import Notification from '#notifications/models/notification'
 import User from '#auth/models/user'
 import UserTransformer from '#users/transformers/user_transformer'
 import { currentImpersonation } from '#auth/enums/impersonation'
@@ -21,19 +21,7 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
     // Reads through the library's request cache, the one the policies' checks share.
     const authzShare = await buildAuthzShare(authz, auth?.user ?? null)
 
-    let unseenNotifications = 0
-
-    if (auth?.user) {
-      const user = auth.user as User
-      await User.preComputeUrls(user)
-
-      const row = await Notification.query()
-        .where('notifiableId', String(user.id))
-        .whereNull('seenAt')
-        .count('* as total')
-        .first()
-      unseenNotifications = Number(row?.$extras.total ?? 0)
-    }
+    if (auth?.user) await User.preComputeUrls(auth.user as User)
 
     return {
       errors: ctx.inertia.always(this.getValidationErrors(ctx)),
@@ -45,7 +33,9 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       csrf: ctx.inertia.always(ctx.request.csrfToken),
       // Spread: `always` needs an index signature, which the interface lacks.
       authz: ctx.inertia.always({ ...authzShare }),
-      unseenNotifications: ctx.inertia.always(unseenNotifications),
+      ...shareInbox(ctx),
+      // The browser's time zone (written by app.tsx), so the server groups the inbox by day as the browser will.
+      tz: ctx.inertia.always(this.timeZone(ctx)),
       impersonation: ctx.inertia.always(await this.impersonation(ctx)),
       // What a screen's "?" may open. Resolved on every full page visit, skipped
       // by partial reloads. A broken help index (a typo in an index.json) is
@@ -60,6 +50,19 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
           return []
         }
       },
+    }
+  }
+
+  /** The `tz` cookie, kept only when it names a time zone the runtime knows. */
+  private timeZone(ctx: HttpContext): string | null {
+    // The browser writes it, so it is plain: neither signed nor encrypted.
+    const zone = ctx.request.plainCookie('tz', { encoded: false })
+    if (typeof zone !== 'string' || zone === '') return null
+    try {
+      new Intl.DateTimeFormat(undefined, { timeZone: zone })
+      return zone
+    } catch {
+      return null
     }
   }
 
@@ -83,6 +86,7 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
     return {
       error: session?.flashMessages.get('error') as string | undefined,
       success: session?.flashMessages.get('success') as string | undefined,
+      ...flashToasts(ctx),
     }
   }
 

@@ -5,6 +5,7 @@ import { createRoot, hydrateRoot } from 'react-dom/client'
 import { ThemeProvider } from '@workspace/ui/components/theme-provider'
 import { TooltipProvider } from '@workspace/ui/components/tooltip'
 import { ModalStackProvider } from 'adonis-inertia-modal/react'
+import { Toaster } from 'adonis-inertia-notifications/react'
 import 'adonis-inertia-modal/styles.css'
 import '../css/app.css'
 import { client } from './client'
@@ -12,8 +13,19 @@ import { client } from './client'
 import { isSSREnableForPage } from 'config/ssr'
 import { I18nextProvider } from 'react-i18next'
 import { createI18n, loadResources } from './i18n'
+import {
+  NotificationsRoot,
+  drawLucideIcons,
+  startNotifications,
+  translateNotifications,
+  writeTimeZoneCookie,
+} from './notifications'
 
 const appName = import.meta.env.VITE_APP_NAME || 'AdonisJS Starter Kit'
+
+startNotifications()
+drawLucideIcons()
+writeTimeZoneCookie()
 
 createInertiaApp({
   progress: { color: 'black' },
@@ -45,36 +57,28 @@ createInertiaApp({
       fallbackLocale: fallback,
       resources: await loadResources([currentLocale, fallback]),
     })
+    translateNotifications(i18nInstance)
 
-    if (isSSREnabled) {
-      hydrateRoot(
-        el,
-        <I18nextProvider i18n={i18nInstance}>
-          <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
-            <TooltipProvider>
-              <TuyauProvider client={client}>
-                <ModalStackProvider>
+    // One tree for both branches, the one ssr.tsx renders: the provider gives the
+    // server's inbox snapshot to the first render, so the markup matches.
+    const tree = (
+      <I18nextProvider i18n={i18nInstance}>
+        <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+          <TooltipProvider>
+            <TuyauProvider client={client}>
+              <ModalStackProvider>
+                <NotificationsRoot page={props.initialPage}>
                   <App {...props} />
-                </ModalStackProvider>
-              </TuyauProvider>
-            </TooltipProvider>
-          </ThemeProvider>
-        </I18nextProvider>
-      )
-    } else {
-      createRoot(el).render(
-        <I18nextProvider i18n={i18nInstance}>
-          <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
-            <TooltipProvider>
-              <TuyauProvider client={client}>
-                <ModalStackProvider>
-                  <App {...props} />
-                </ModalStackProvider>
-              </TuyauProvider>
-            </TooltipProvider>
-          </ThemeProvider>
-        </I18nextProvider>
-      )
-    }
+                  <Toaster />
+                </NotificationsRoot>
+              </ModalStackProvider>
+            </TuyauProvider>
+          </TooltipProvider>
+        </ThemeProvider>
+      </I18nextProvider>
+    )
+
+    if (isSSREnabled) hydrateRoot(el, tree)
+    else createRoot(el).render(tree)
   },
 })

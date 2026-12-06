@@ -18,7 +18,7 @@ import {
 import { FieldErrorBag } from '@workspace/ui/components/field-error-bag'
 import { Input } from '@workspace/ui/components/input'
 import { Progress } from '@workspace/ui/components/progress'
-import { toast } from '@workspace/ui/hooks/use-toast'
+import { toast } from '#core/ui/app/toast'
 
 import type { Data } from '@generated/data'
 
@@ -58,7 +58,7 @@ export function ProfileForm({ user, onClose }: Props) {
         setPreviewUrl(null)
         onClose?.()
 
-        toast(t('users.action.toast.type_success'), {
+        toast.success(t('users.action.toast.type_success'), {
           description: t('users.action.toast.settings_updated', {
             setting: t('users.layout.profile'),
           }),
