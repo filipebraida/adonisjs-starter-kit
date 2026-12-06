@@ -23,6 +23,10 @@
       "label": "Language"
     }
   },
+  "notification_preferences": {
+    "title": "Notifications",
+    "description": "What reaches you, and how: in the app or by email."
+  },
   "index": {
     "page": {
       "title": "Users",
@@ -227,6 +231,11 @@
       "subtitle": "We're thrilled to have you on board.",
       "action_btn": "Get Started",
       "default_message": "Thank you for joining our community. Explore our features and start your journey with us. If you have any questions, feel free to reach out!"
+    },
+    "member_invited": {
+      "title": "Invited to the team: {name}",
+      "subtitle": "See who was invited in the users list.",
+      "action_btn": "View users"
     }
   },
   "activity": {
@@ -274,6 +283,12 @@
       "role_capabilities_changed": "changed a role's capabilities",
       "role_deleted": "deleted a role",
       "impersonation_stopped": "stopped impersonating"
+    }
+  },
+  "notifications": {
+    "member_invited": {
+      "title": "{count, plural, one {Invited to the team: {actors}} other {New invitations to the team}}",
+      "body": "See who was invited in the users list."
     }
   }
 }

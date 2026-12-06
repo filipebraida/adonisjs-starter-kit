@@ -45,7 +45,11 @@ test.group('InviteUser', (group) => {
     const token = await ResetPasswordToken.query().where('userId', convidado.id).firstOrFail()
     assert.isNotEmpty(token.token)
 
-    fake.assertEmitted('user:registered')
+    // Who invited: the notice to the other admins leaves them out.
+    fake.assertEmitted(
+      'user:registered',
+      ({ data }) => data.user.id === convidado.id && data.invitedBy?.id === admin.id
+    )
   })
 
   test('regular user CANNOT invite an admin', async ({ db, assert }) => {

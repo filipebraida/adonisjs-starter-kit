@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import inbox from 'adonis-inertia-notifications/services/main'
 
 import User from '#auth/models/user'
 import UserPolicy from '#users/policies/user_policy'
@@ -13,11 +14,13 @@ interface NewToken {
 }
 
 /**
- * The signed-in user's settings page: profile, password and, with the
- * capability, API tokens. A token just created is shown once, from the flash.
+ * The signed-in user's settings page: profile, password, notification
+ * preferences and, with the capability, API tokens. A token just created is
+ * shown once, from the flash.
  */
 export default class SettingsController {
-  async show({ auth, bouncer, inertia, session }: HttpContext) {
+  async show(ctx: HttpContext) {
+    const { auth, bouncer, inertia, logger, session } = ctx
     await bouncer.with(UserPolicy).authorize('view', auth.user!)
 
     await User.preComputeUrls(auth.user!)
@@ -29,10 +32,22 @@ export default class SettingsController {
 
     const newToken = (session.flashMessages.get('newToken') as NewToken | undefined) ?? null
 
+    // The table as it is now, in the request's language, so the server renders it.
+    // A failed read costs only the table: the component then loads it itself
+    // and shows its own error with a retry.
+    let notificationPreferences: Awaited<ReturnType<typeof inbox.preferencesFor>> | null = null
+    try {
+      const target = await inbox.targetFor(ctx)
+      notificationPreferences = target ? await inbox.preferencesFor(target, ctx.i18n) : null
+    } catch (error) {
+      logger.error({ err: error }, 'reading the notification preferences failed')
+    }
+
     return inertia.render('users/settings', {
       profile: UserTransformer.transform(auth.user!).useVariant('forProfile'),
       tokens,
       newToken,
+      notificationPreferences,
     })
   }
 }

@@ -23,6 +23,10 @@
       "label": "Idioma"
     }
   },
+  "notification_preferences": {
+    "title": "Notificações",
+    "description": "O que chega até você, e por onde: no app ou por e-mail."
+  },
   "index": {
     "page": {
       "title": "Usuários",
@@ -227,6 +231,11 @@
       "subtitle": "Estamos muito felizes em ter você conosco.",
       "action_btn": "Comece agora",
       "default_message": "Obrigado por se juntar à nossa comunidade. Explore nossos recursos e comece sua jornada conosco. Se tiver alguma dúvida, entre em contato!"
+    },
+    "member_invited": {
+      "title": "Convite para a equipe: {name}",
+      "subtitle": "Veja os convites na lista de usuários.",
+      "action_btn": "Ver usuários"
     }
   },
   "activity": {
@@ -274,6 +283,12 @@
       "role_capabilities_changed": "alterou as capacidades de um papel",
       "role_deleted": "excluiu um papel",
       "impersonation_stopped": "voltou para a própria conta"
+    }
+  },
+  "notifications": {
+    "member_invited": {
+      "title": "{count, plural, one {Convite para a equipe: {actors}} other {Novos convites para a equipe}}",
+      "body": "Veja os convites na lista de usuários."
     }
   }
 }

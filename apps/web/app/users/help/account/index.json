@@ -3,8 +3,8 @@
     "slug": "account",
     "title": { "pt": "Sua conta", "en": "Your account" },
     "summary": {
-      "pt": "Perfil, senha, aparência e tokens de API.",
-      "en": "Profile, password, appearance and API tokens."
+      "pt": "Perfil, senha, aparência, notificações e tokens de API.",
+      "en": "Profile, password, appearance, notifications and API tokens."
     },
     "order": 1
   },
@@ -36,6 +36,18 @@
       "order": 2,
       "file": "appearance.md",
       "updatedAt": "2026-11-16"
+    },
+    {
+      "slug": "notifications",
+      "title": { "pt": "Notificações", "en": "Notifications" },
+      "summary": {
+        "pt": "O que chega no app e por e-mail, e como pausar os avisos.",
+        "en": "What reaches you in the app and by email, and how to pause notices."
+      },
+      "category": "profile",
+      "order": 3,
+      "file": "notifications.md",
+      "updatedAt": "2026-12-05"
     },
     {
       "slug": "password",

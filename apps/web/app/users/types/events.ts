@@ -8,6 +8,8 @@ declare module '@adonisjs/core/types' {
       token: string
       translations: MailBasicTranslation
       message?: string
+      /** The administrator who sent the invitation; none for a sign-up. */
+      invitedBy?: User
     }
   }
 }

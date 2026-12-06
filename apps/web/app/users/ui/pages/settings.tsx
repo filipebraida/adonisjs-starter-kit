@@ -1,4 +1,8 @@
 import { Head } from '@inertiajs/react'
+import {
+  NotificationPreferences,
+  type PreferencesResponse,
+} from 'adonis-inertia-notifications/react'
 import type { InertiaProps } from '#core/ui/app/types'
 import type { Data } from '@generated/data'
 
@@ -20,9 +24,16 @@ type PageProps = InertiaProps<{
   profile: Data.Users.User.Variants['forProfile']
   tokens: Data.Users.Token[]
   newToken: { name: string; value: string } | null
+  notificationPreferences: PreferencesResponse | null
 }>
 
-export default function SettingsPage({ profile, tokens, newToken }: PageProps) {
+export default function SettingsPage({
+  profile,
+  tokens,
+  newToken,
+  notificationPreferences,
+  inbox,
+}: PageProps) {
   const { t } = useTranslation()
   const canManageTokens = useCan(CAPABILITIES_USERS.tokensViewList)
 
@@ -52,10 +63,21 @@ export default function SettingsPage({ profile, tokens, newToken }: PageProps) {
           title={t('users.appearance.title')}
           help={<HelpLink anchor="users.settings_appearance" />}
           description={t('users.appearance.description')}
-          last={!canManageTokens}
+          last={!canManageTokens && !inbox?.preferences}
         >
           <AppearanceForm />
         </SettingsSection>
+
+        {inbox?.preferences && (
+          <SettingsSection
+            title={t('users.notification_preferences.title')}
+            help={<HelpLink anchor="users.settings_notifications" />}
+            description={t('users.notification_preferences.description')}
+            last={!canManageTokens}
+          >
+            <NotificationPreferences initial={notificationPreferences} />
+          </SettingsSection>
+        )}
 
         {canManageTokens && (
           <SettingsSection

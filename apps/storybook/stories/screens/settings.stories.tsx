@@ -1,5 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import type { PreferencesResponse } from "adonis-inertia-notifications/react";
+import { http, HttpResponse } from "msw";
+import { expect, screen, waitFor, within } from "storybook/test";
+
+import type { Data } from "@generated/data";
 
 import SettingsPage from "@web/app/users/ui/pages/settings";
 
@@ -22,6 +26,113 @@ const TOKENS = [
     createdAt: "2026-11-10T09:00:00.000Z",
   },
 ];
+
+/** The kit's preferences table as `GET /_notifications/preferences` answers it, in English. */
+function preferencesOf(
+  choices: {
+    team?: { inbox?: boolean; mail?: boolean };
+    mail?: boolean;
+  } = {},
+): PreferencesResponse {
+  const channel = (key: string, label: string, enabled: boolean) => ({
+    key,
+    label,
+    globalSwitch: true,
+    enabled,
+    digest: false,
+    inbox: key === "inbox",
+    push: false,
+  });
+  return {
+    channels: [
+      channel("inbox", "In the app", true),
+      channel("mail", "Email", choices.mail ?? true),
+    ],
+    groups: [],
+    categories: [
+      {
+        key: "account",
+        label: "Account",
+        description: "Security notices, such as a password reset request.",
+        group: null,
+        locked: true,
+        channels: { inbox: true, mail: true },
+        frequency: null,
+      },
+      {
+        key: "team",
+        label: "Team",
+        description: "Invitations and news about your team.",
+        group: null,
+        locked: false,
+        channels: {
+          inbox: true,
+          mail: true,
+          ...choices.team,
+        },
+        frequency: null,
+      },
+    ],
+  };
+}
+
+/** The inbox shared prop with preferences on, as the kit's config shares it. */
+const INBOX_WITH_PREFERENCES: Data.SharedProps["inbox"] = {
+  url: "/_notifications",
+  channel: null,
+  identity: "storybook",
+  allowedActions: ["read", "seen"],
+  counts: { unread: 0, unseen: 0, at: Date.now(), pausedUntil: null },
+  latestIds: [],
+  revision: null,
+  categories: [],
+  categoryFilter: false,
+  filterCategories: [],
+  tabs: [],
+  selectable: false,
+  pause: { presets: [30, 60, 120, "tomorrow"] },
+  preferences: true,
+};
+
+/**
+ * The package's preferences routes over a table the story holds: a save
+ * changes it and answers it, as the server does.
+ */
+function preferencesServer(table: PreferencesResponse) {
+  return [
+    http.get("/_notifications/preferences", () => HttpResponse.json(table)),
+    http.post("/_notifications/preferences", async ({ request }) => {
+      const update = (await request.json()) as {
+        preferences?: Record<string, Record<string, boolean>>;
+        channels?: Record<string, boolean>;
+      };
+      for (const [category, channels] of Object.entries(
+        update.preferences ?? {},
+      )) {
+        const row = table.categories.find((one) => one.key === category);
+        if (row && !row.locked) Object.assign(row.channels, channels);
+      }
+      for (const [key, on] of Object.entries(update.channels ?? {})) {
+        const column = table.channels.find((one) => one.key === key);
+        if (column) column.enabled = on;
+      }
+      return HttpResponse.json(table);
+    }),
+  ];
+}
+
+/** The settings page with the notifications section: the table comes with the page. */
+const withPreferences = (table: PreferencesResponse | null) =>
+  page(
+    "user",
+    { notificationPreferences: table },
+    { inbox: INBOX_WITH_PREFERENCES },
+  );
+
+const switchOf = (canvasElement: HTMLElement, cell: string) =>
+  canvasElement.querySelector<HTMLElement>(
+    `[data-inbox-preference="${cell}"]`,
+  )!;
 
 const meta = {
   // A screen's "?" opens its article in a drawer, answered from the real help.
@@ -46,7 +157,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "One page, sections stacked: profile, password, appearance, and API tokens for who may hold them. Each section saves on its own.",
+          "One page, sections stacked: profile, password, appearance, notifications (the package's `<NotificationPreferences>`, while the app has preferences) and API tokens for who may hold them. Each section saves on its own.",
       },
     },
   },
@@ -66,6 +177,7 @@ const options = (
     profile: SIGNED_IN[as].user,
     tokens: [],
     newToken: null,
+    notificationPreferences: null,
     ...props,
   },
   ...extra,
@@ -104,5 +216,120 @@ export const EditingTheProfile: Story = {
     await expect(canvas.getByLabelText("Full name")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
     await expect(canvas.queryByLabelText("Full name")).toBeNull();
+  },
+};
+
+/** The notifications section: each switch saves on its own; Account is always on. */
+export const Notifications: Story = {
+  beforeEach({ msw }) {
+    msw.use(...preferencesServer(preferencesOf()));
+  },
+  render: () => withPreferences(preferencesOf()),
+  async play({ canvasElement, userEvent }) {
+    const table = within(
+      canvasElement.querySelector<HTMLElement>("[data-inbox-preferences]")!,
+    );
+    await expect(
+      table.getByRole("switch", { name: "Team: Email" }),
+    ).toBeChecked();
+    await userEvent.click(table.getByRole("switch", { name: "Team: Email" }));
+    await waitFor(() =>
+      expect(
+        table.getByRole("switch", { name: "Team: Email" }),
+      ).not.toBeChecked(),
+    );
+    await expect(
+      table.getByRole("switch", { name: "Team: In the app" }),
+    ).toBeChecked();
+  },
+};
+
+/** A locked category: on, "Always on", named as disabled, and a click changes nothing. */
+export const LockedCategory: Story = {
+  beforeEach({ msw }) {
+    msw.use(...preferencesServer(preferencesOf()));
+  },
+  render: () => withPreferences(preferencesOf()),
+  async play({ canvasElement, userEvent }) {
+    const locked = switchOf(canvasElement, "account.mail");
+    await expect(locked).toHaveAttribute("aria-disabled", "true");
+    await expect(locked).toHaveAccessibleName("Account: Email, Always on");
+    await userEvent.click(locked);
+    await expect(locked).toBeChecked();
+    await expect(
+      within(canvasElement).getAllByText("Always on")[0],
+    ).toBeVisible();
+  },
+};
+
+/** Email switched off for every category: the cells under it are disabled and say why; their choice stays. */
+export const ChannelSwitchedOff: Story = {
+  beforeEach({ msw }) {
+    msw.use(...preferencesServer(preferencesOf({ mail: false })));
+  },
+  render: () => withPreferences(preferencesOf({ mail: false })),
+  async play({ canvasElement }) {
+    await expect(switchOf(canvasElement, "team.mail")).toHaveAccessibleName(
+      "Team: Email, Email is turned off in All notifications",
+    );
+    await expect(switchOf(canvasElement, "team.mail")).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await expect(
+      canvasElement.querySelector('[data-inbox-preference-channel="mail"]'),
+    ).not.toBeChecked();
+  },
+};
+
+/** A switch that cannot be saved goes back, with one error toast. */
+export const SaveFails: Story = {
+  beforeEach({ msw }) {
+    msw.use(
+      http.get("/_notifications/preferences", () =>
+        HttpResponse.json(preferencesOf()),
+      ),
+      http.post(
+        "/_notifications/preferences",
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+  },
+  render: () => withPreferences(preferencesOf()),
+  async play({ canvasElement, userEvent }) {
+    await userEvent.click(switchOf(canvasElement, "team.inbox"));
+    // The toast slides in: visible once its entry ran.
+    await waitFor(() =>
+      expect(
+        screen.getByText("Your preferences could not be saved."),
+      ).toBeVisible(),
+    );
+    await waitFor(() =>
+      expect(switchOf(canvasElement, "team.inbox")).toBeChecked(),
+    );
+  },
+};
+
+/** No table with the page and the load fails: the error and "Try again", which loads it. */
+export const PreferencesFailToLoad: Story = {
+  beforeEach({ msw }) {
+    let failures = 0;
+    msw.use(
+      http.get("/_notifications/preferences", () =>
+        failures++ < 1
+          ? new HttpResponse(null, { status: 500 })
+          : HttpResponse.json(preferencesOf()),
+      ),
+    );
+  },
+  render: () => withPreferences(null),
+  async play({ canvas, canvasElement, userEvent }) {
+    await expect(
+      await canvas.findByText("The preferences could not be loaded."),
+    ).toBeVisible();
+    await userEvent.click(canvas.getByRole("button", { name: "Try again" }));
+    await waitFor(() =>
+      expect(switchOf(canvasElement, "team.mail")).toBeChecked(),
+    );
   },
 };

@@ -59,6 +59,7 @@ export default class InviteUser {
       token,
       translations,
       message: input.description,
+      invitedBy: input.executor,
     })
 
     return user

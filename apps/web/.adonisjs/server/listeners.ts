@@ -8,6 +8,7 @@ export const listeners = {
     SendPasswordResetListener: () => import('#app/auth/listeners/send_password_reset_listener'),
   },
   users: {
+    NotifyMemberInvitedListener: () => import('#app/users/listeners/notify_member_invited_listener'),
     SendWelcomeListener: () => import('#app/users/listeners/send_welcome_listener'),
   },
 }

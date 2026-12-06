@@ -15,6 +15,7 @@ export const HELP_ANCHORS = {
   'users.settings_profile': { space: 'account', article: 'profile' },
   'users.settings_password': { space: 'account', article: 'password' },
   'users.settings_appearance': { space: 'account', article: 'appearance' },
+  'users.settings_notifications': { space: 'account', article: 'notifications' },
   'users.settings_tokens': { space: 'account', article: 'api-tokens' },
   'users.list': { space: 'administration', article: 'users' },
   'users.activity': { space: 'administration', article: 'activity' },
