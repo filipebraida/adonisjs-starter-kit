@@ -86,10 +86,9 @@ Generic Inertia v3 knowledge, adapted to this kit — load the one you need:
 ### Read shared props
 
 ```tsx
-const { user, csrf, unseenNotifications } = usePageProps<{
+const { user, csrf } = usePageProps<{
   user?: Data.Users.User.Variants['forSharedProps']
   csrf?: string
-  unseenNotifications?: number
 }>()
 ```
 
@@ -160,7 +159,7 @@ The `{ route: 'entities.index' }` backdrop tells the modal system what to render
 To refresh just some shared props without navigating:
 
 ```ts
-router.reload({ only: ['unseenNotifications'], async: true })
+router.reload({ only: ['inbox'], async: true })
 ```
 
 Good for badges and counters that mutate independently of the current page.

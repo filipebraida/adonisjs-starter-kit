@@ -56,10 +56,10 @@ Each `router.reload({ only: ['posts'] })` concatenates instead of overwriting. C
 ## 4. `inertia.always` — immune to partial reload
 
 ```ts
-unseenNotifications: ctx.inertia.always(unseenNotifications)
+inbox: ctx.inertia.always(inbox)
 ```
 
-Every shared prop in `app/core/middleware/inertia_middleware.ts` uses it (`errors`, `user`, `locale`, `csrf`, `authz`, `unseenNotifications`).
+Every shared prop in `app/core/middleware/inertia_middleware.ts` uses it (`errors`, `user`, `locale`, `csrf`, `authz`; `inbox` comes from the package's `shareInbox`).
 
 ## Gotchas
 
@@ -67,7 +67,7 @@ Every shared prop in `app/core/middleware/inertia_middleware.ts` uses it (`error
 - On a partial reload, `always` props are recomputed — the middleware's cost is paid every time. Keep `share()` cheap.
 - `defer` **does not reach the first HTML** of an SSR page (`config/ssr.ts`): the follow-up request happens on the client. Use synchronous data on SSR pages.
 - For list filters, `router.reload({ only: ['list'], replace: true, preserveScroll: true })` is lighter than a full visit — but it does not change the URL (see [router.md](router.md)).
-- The notification bell refreshes its badge with `router.reload({ only: ['unseenNotifications'], async: true })` (`app/core/ui/components/notification_bell.tsx`).
+- The inbox store of `adonis-inertia-notifications` refreshes its counts from the `inbox` shared prop (an `always` prop, so a reload with `only: ['inbox']` carries it); see [[notifications]].
 
 ## Official docs
 

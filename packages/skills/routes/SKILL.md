@@ -77,7 +77,7 @@ Two options, in order of preference:
 ## Repo refs
 
 - Resource + single-action verb routes with numeric matchers, per-route middleware: `app/users/routes.ts`.
-- Grouped verb-only routes on single-action controllers (`.use([middleware.auth()])`): `app/notifications/routes.ts`.
+- A page route plus a package-registered route group (`router.notifications({ as: 'inbox', middleware })`), and `transmit.registerRoutes`: `app/notifications/routes.ts`.
 - Non-numeric param pinned with a regex matcher (`RESET_TOKEN`): `app/auth/routes.ts`.
 - Generated registry: `.adonisjs/server/controllers.ts` (committed; CI fails when `pnpm ace codegen` would change it).
 

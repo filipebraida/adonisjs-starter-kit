@@ -1,9 +1,9 @@
-# Custom SSE channel (not a Facteur notification)
+# Custom SSE channel (not an inbox item)
 
-When a background task needs to push resource-scoped state (job progress, live status), skip Facteur and broadcast directly on a per-resource channel. The `/__transmit/*` routes are registered in `app/notifications/routes.ts`; put the new channel's `transmit.authorize` next to the bell's. Two rules:
+When a background task needs to push resource-scoped state (job progress, live status), skip the inbox and broadcast directly on a per-resource channel. The `/__transmit/*` routes are registered in `app/notifications/routes.ts`; put the new channel's `transmit.authorize` next to `transmit.registerRoutes`. Two rules:
 
 1. **Channel name is the URL of the resource's route.** The backend generates it with `urlFor(...)` from `@adonisjs/core/services/url_builder`; the frontend generates it with the typed URL client. Same string, single source of truth (the route registry).
-2. **Every private channel needs `transmit.authorize(pattern, callback)`** next to the bell's in `app/notifications/routes.ts`, with each param a whole path segment (`orders/:order_id`, not `order-:order_id`). Without it any authenticated user can subscribe to any other resource's channel.
+2. **Every private channel needs `transmit.authorize(pattern, callback)`** next to `transmit.registerRoutes` in `app/notifications/routes.ts`, with each param a whole path segment (`orders/:order_id`, not `order-:order_id`). Without it any authenticated user can subscribe to any other resource's channel.
 
 ```ts
 // app/<mod>/routes.ts (or app/notifications/routes.ts)
@@ -40,7 +40,7 @@ const sub = transmit.subscription(channel)
 sub.onMessage(handler)
 ```
 
-The bell's `notifications/users/<id>` channel is authorized the same way: Facteur picks where to publish, not who may subscribe. Any new custom channel gets its own `transmit.authorize`.
+The inbox's own channel is authorized by `adonis-inertia-notifications`, so the kit declares no `transmit.authorize` for it. Any new custom channel gets its own `transmit.authorize`.
 
 ## Anti-patterns
 

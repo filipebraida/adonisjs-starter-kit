@@ -1,6 +1,6 @@
 # Shared props
 
-Props every Inertia page receives without the controller passing them in `inertia.render`. Single source of truth: `share()` in `app/core/middleware/inertia_middleware.ts`. Use it only for values almost every page needs (signed-in user, locale, CSRF token, `authz`, unseen notification count); per-page data goes in the controller's `inertia.render(...)`.
+Props every Inertia page receives without the controller passing them in `inertia.render`. Single source of truth: `share()` in `app/core/middleware/inertia_middleware.ts`. Use it only for values almost every page needs (signed-in user, locale, CSRF token, `authz`, the `inbox` counts); per-page data goes in the controller's `inertia.render(...)`.
 
 To see what is available today, read `share()` — this file documents how to consume and extend it, not the inventory.
 
@@ -25,7 +25,7 @@ export default function Page({ user, locale, foo }: PageProps) {
 ```tsx
 import { usePage } from '@inertiajs/react'
 
-const { user, unseenNotifications } = usePage().props
+const { user, inbox } = usePage().props
 ```
 
 `usePage().props` is typed from `share()` (`app/core/ui/app/types.ts` declares `sharedPageProps` for `@inertiajs/core`). `usePageProps<T>()` (`#core/ui/hooks/use_page_props`) casts to an explicit `T` when you need one. Capabilities come through `useCan` / `useAllows`, not by reading `authz` by hand.
@@ -44,7 +44,7 @@ return response.redirect().back()
 const { error } = usePage().flash
 ```
 
-The logged-in shells call `useFlashToasts()` (`#core/ui/hooks/use_flash_toasts`), which toasts `flash.error` / `flash.success` on every page. A pre-login form reads `usePage().flash.error` and shows it as a root `<FieldError errors={...} />`. Flash the translated text, not a key: the toast prints it as is.
+The logged-in shells call `useFlashToasts()` (`#core/ui/hooks/use_flash_toasts`), which toasts `flash.error` / `flash.success` on every page. A pre-login form reads `usePage().flash.error` and shows it as a root `<FieldError errors={...} />`. Flash the translated text, not a key: the toast prints it as is. A message that needs more than a text (a key translated on delivery, a description, an action) is a server toast, `ctx.toast.error('errors.KEY')` (see [[notifications]]).
 
 ## Adding a shared prop
 

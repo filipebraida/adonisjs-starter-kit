@@ -33,7 +33,7 @@ Every page imports the shell it needs; there is no runtime chooser. Variant / co
 - **`AuthLayout`** (`#auth/ui/layouts/auth`) — the pre-login shell (sign-in, sign-up, password flows). Simpler, no nav.
 - **`MarketingLayout`** (`#marketing/ui/layouts/marketing`) — the public landing chrome (header + footer); the page composes its sections (`<Hero>`, `<FeatureShowcase>`, …) inside it.
 
-Both logged-in shells mount the same header widgets, `useFlashToasts()` and the modal root.
+Both logged-in shells mount the same header widgets (the bell is the package's `<NotificationCenter>`) `useFlashToasts()` and the modal root. No shell mounts a `<Toaster>`: the one Toaster sits at the app root (`core/ui/app/app.tsx`), shared by every shell (see [[notifications]]).
 
 Any additional shell (checkout, kiosk, print-friendly) is added only when its chrome is truly distinct.
 

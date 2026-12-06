@@ -130,7 +130,7 @@ In the controller, fields declared as `vine.file({ extnames, size })` arrive as 
 ## Errors — field vs root
 
 - **Field errors** (VineJS 422): land in `errors[fieldName]`. The wrapper's `<FieldError />` resolves them.
-- **Root errors**: `session.flash('error', i18n.t('...'))` in the controller (or the exception handler), read with `usePage().flash.error`. The logged-in shells also toast every flash through `useFlashToasts()`.
+- **Root errors of a pre-login form** (sign in, sign up, password reset): `session.flash('error', i18n.t('...'))` in the controller, read with `usePage().flash.error` and shown inline. On signed-in pages the same flash is toasted by the shells' `useFlashToasts()`; a message that needs a translation key, a description or an action is a server toast: `ctx.toast.error('errors.KEY').values({ ... })` (see [[notifications]]).
 
 ## Dynamic fields (array / nested)
 

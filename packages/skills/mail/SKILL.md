@@ -11,7 +11,7 @@ Emails are classes that extend `@adonisjs/mail`'s `BaseMail`. The `prepare()` me
 
 ## Rules
 
-- **Mail class location**: `app/<mod>/mails/<name>_notification.ts` — one file per email.
+- **Mail class location**: `app/<mod>/mails/<name>_notification.ts` — one file per email. Exception: a mail sent through Facteur's mail channel (below) is `<name>_mail.ts`, as its notification class already is `<name>_notification.ts`.
 - **Class shape**: extends `BaseMail`, declares `from = env.get('EMAIL_FROM')`, sets `subject` either as a class field or dynamically in `prepare()` from a `translations` field.
 - **`prepare()`** does all the work: build any URL with `urlFor(..., { prefixUrl: env.get('APP_URL') })`, call `this.message.to(recipient).subject(...)`, then render with `htmlView('<mod>::emails/<template>', props)`. Always spread `...mailContext()` into props so the layout has `appName` + `appUrl`.
 - **Templates** live at `app/<mod>/ui/emails/<name>.edge`. Every template opens with `@email.layout({ title, preview: subtitle })` and closes with `@end`. Between them, only `<mj-section>` markup — body, button, text.
@@ -20,6 +20,17 @@ Emails are classes that extend `@adonisjs/mail`'s `BaseMail`. The `prepare()` me
 - **Env**: `EMAIL_FROM` required; `APP_NAME` optional (has a fallback); `APP_URL` required. SMTP vars for local dev (typically Mailpit) and the prod driver's API key (e.g. `RESEND_API_KEY`).
 - **i18n is resolved before the mail is built.** The action translates with the request's `i18n` into a `MailBasicTranslation` (`#core/types/mail`: `subject`, `title`, `subtitle`, `actionBtn`, `defaultMessage`) — plain strings that travel in the event and the workflow input. The mail class never looks up keys, so the run replays with the same text. Keys live per module under `<mod>.emails.<name>.{subject,title,subtitle,action_btn,default_message}` in every locale JSON — see [[i18n]].
 - **Sent from a workflow step**: `await mail.send(new XNotification(...))` inside `ctx.localStep('mail', ..., { retries: 5, backoff: 'exp', backoffMs: 1000 })`, after reloading the recipient by id. Workflows whose input carries a secret (reset token, invite link) are listed in `MAIL_WORKFLOWS` in `config/durable.ts` so retention purges their runs quickly.
+
+## A mail sent through Facteur's mail channel
+
+A notification class (`notifications` skill) that also goes out by mail returns the mail from `asMailMessage({ to })`, and Facteur's `mail` channel sends it, once per recipient. It differs from the rules above, on purpose:
+
+- **File and class**: `app/<mod>/mails/<name>_mail.ts`, `<Name>Mail` (the `<name>_notification.ts` name is the notification class's).
+- **Translated inside the class**, in the recipient's own `locale` (`i18nManager.locale(...)`, the default without one): one send reaches several people, each in their language, and no request is there. The keys have no `subject`: the subject is the `title`.
+- **No `to()` in `prepare()`**: the channel sets the recipient.
+- **A mail step of its own per recipient**: the workflow sends the mail with `.via({ mail: true })` in a step apart from the in-app item's, with the same `retries` as the other mails (a retry of one step holding both channels would send the in-app item again).
+
+Canonical: `app/users/mails/member_invited_mail.ts`, sent by `app/users/notifications/member_invited_notification.ts` from `app/users/workflows/notify_member_invited_workflow.ts`.
 
 ## Repo refs
 
@@ -132,7 +143,7 @@ Action and listener specs never reach the mailer (the emitter is faked, `dispatc
 - ❌ Authoring `<html><head><style>` blocks — bypasses the layout, breaks responsive defaults, drifts from other emails.
 - ❌ Duplicating header/footer HTML in every template — use the layout.
 - ❌ Calling `mail.send(...)` from an action or a listener — emit an event; the listener schedules a workflow; the workflow's step sends, with retries.
-- ❌ Translating inside the mail class or the workflow — resolve the strings in the action, while the request's locale is at hand.
+- ❌ Translating inside the mail class or the workflow — resolve the strings in the action, while the request's locale is at hand (a mail sent through Facteur's mail channel is the exception, see above).
 - ❌ Hardcoding `appName` inside a template — read `{{ appName }}` (provided by `mailContext()`).
 - ❌ Assembling URLs by string concat when `signedUrlFor` (or `urlFor` on the frontend) is available.
 - ❌ Forgetting `preview` in `@email.layout({ title, preview })` — a good preview text noticeably improves inbox opens.

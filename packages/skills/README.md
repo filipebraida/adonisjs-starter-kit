@@ -18,7 +18,7 @@ A collection of skills for AI coding assistants (Claude Code, OpenCode, Cursor, 
 - `mail` — `BaseMail` classes, MJML templates via `@email.layout`, `mailContext()` for appName/appUrl.
 - `design-board` — from a prototype (Claude Design, HTML, a screenshot) to approved stories on the Storybook board, one per state, built from the starter's pieces; then the implementation.
 - `help` — in-app help: Markdown articles per module, global Help center and a screen's "?" drawer, filtered by capability.
-- `notifications` — Facteur + Transmit stack, per-user SSE channel, bell + unseen count, emission via events.
+- `notifications` — `adonis-inertia-notifications` (inbox, toasts, realtime) on Facteur + Transmit, bell + unseen count via `useNotifications`, emission via events and workflows.
 - `auditing` — security audit trail: `Auditable` models, `auditCustom` events, actor/IP/impersonation resolvers, Activity page.
 - `attachment` — `@jrmc/adonis-attachment` v6: table-backed `@attachment` relations, converters run after the commit, `preComputeUrls`, Transformer helpers.
 - `migrations` — starter kit convention: edit existing `create_<table>` migrations + `migration:fresh` instead of layering `alter_table`.

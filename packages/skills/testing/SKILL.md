@@ -27,7 +27,7 @@ If it trips (exit `124`/`137`), rerun once with a longer timeout. Finishing then
 
 ## Assert what the test created
 
-Never assume a table is empty or holds only your rows (a developer may have seeded `app_test`, a spec may commit outside the transaction), so a total, a "first row" or a fixed name or e-mail depends on its state (the lint rejects table totals). Assert on the rows this test created: `db.assertHas('users', { id: user.id })`, `Notification.query().where('notifiableId', String(user.id))`. Make natural keys unique with `marker()` / `taggedEmail()` from `#tests/helpers/marker` (`const email = taggedEmail(marker('invite'))`). Entities come from factories, never hand-built rows.
+Never assume a table is empty or holds only your rows (a developer may have seeded `app_test`, a spec may commit outside the transaction), so a total, a "first row" or a fixed name or e-mail depends on its state (the lint rejects table totals). Assert on the rows this test created: `db.assertHas('users', { id: user.id })`, `user.inbox().where('type', 'UserWelcomeNotification')`. Make natural keys unique with `marker()` / `taggedEmail()` from `#tests/helpers/marker` (`const email = taggedEmail(marker('invite'))`). Entities come from factories, never hand-built rows.
 
 ## Mandatory fakes by dependency
 
