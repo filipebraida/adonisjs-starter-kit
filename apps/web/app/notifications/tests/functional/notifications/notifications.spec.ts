@@ -1,6 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises'
-import { join } from 'node:path'
 
+import app from '@adonisjs/core/services/app'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
 import { InboxMessage, stubsRoot } from 'adonis-inertia-notifications'
@@ -24,37 +24,29 @@ test.group('Inbox routes /_notifications', (group) => {
     response.assertStatus(401)
   })
 
-  // Fails if an alter migration is layered on the create one (the kit's rule:
-  // edit `create_*`, run `migration:fresh`), or if the create migration lost
-  // the `throttled` column the package's `configure` reads to decide that no
-  // `inbox_lifecycle` alter is needed.
-  test('the inbox schema is one create migration, with no alter on top', async ({ assert }) => {
+  // The kit keeps the package's migrations as `configure` writes them for
+  // Postgres, one per feature it turns on (the inbox with its mutes, the
+  // preferences), so an upgrade that changes a stub fails here. A third file
+  // is an alter layered on top, or a feature whose table nothing reads.
+  test("the inbox migrations are the package's stubs, with no alter on top", async ({ assert }) => {
     const folder = new URL('../../../database/migrations/', import.meta.url)
+    const migrations = {
+      '1796144913058_create_inbox_notifications_table.ts': 'inbox_notifications',
+      '1796144913059_create_inbox_preferences_table.ts': 'inbox_preferences',
+    }
     const files = await readdir(folder)
     assert.deepEqual(
       files.filter((file) => file.includes('inbox')),
-      ['1796144913058_create_inbox_notifications_table.ts']
+      Object.keys(migrations)
     )
-    const create = await readFile(
-      new URL('1796144913058_create_inbox_notifications_table.ts', folder),
-      'utf8'
-    )
-    assert.match(create, /(['"`])throttled\1/)
-    assert.include(create, 'createTable(this.mutesTableName')
-  })
 
-  // Fails if the package's create migration gained a table or a column (the
-  // held items of digests, say) that the kit's copy lacks.
-  test("the create migration is the package's current stub", async ({ assert }) => {
-    const stub = await readFile(join(stubsRoot, 'make/migration/inbox_notifications.stub'), 'utf8')
-    const create = await readFile(
-      new URL(
-        '../../../database/migrations/1796144913058_create_inbox_notifications_table.ts',
-        import.meta.url
-      ),
-      'utf8'
-    )
-    assert.equal(create, stub.replace(/^\{\{\{[\s\S]*?\}\}\}\n/, ''))
+    const stubs = await app.stubs.create()
+    for (const [file, name] of Object.entries(migrations)) {
+      const stub = await stubs.build(`make/migration/${name}.stub`, { source: stubsRoot })
+      const { contents } = await stub.prepare({ folder: '', dialect: 'other', time: 0 })
+      const migration = await readFile(new URL(file, folder), 'utf8')
+      assert.equal(migration.trimEnd(), contents)
+    }
   })
 })
 
