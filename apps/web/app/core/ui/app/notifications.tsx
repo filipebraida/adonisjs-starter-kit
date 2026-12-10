@@ -1,13 +1,21 @@
 import { useMemo } from 'react'
 
 import type { i18n as I18n } from 'i18next'
+import { alerts } from 'adonis-inertia-notifications/client/alerts'
+import { arrivalToasts } from 'adonis-inertia-notifications/client/arrival-toasts'
+import { counts } from 'adonis-inertia-notifications/client/counts'
+import { crossTab } from 'adonis-inertia-notifications/client/cross-tab'
+import { inbox } from 'adonis-inertia-notifications/client/inbox'
+import { item } from 'adonis-inertia-notifications/client/item'
+import { preferences } from 'adonis-inertia-notifications/client/preferences'
+import { realtime, transmitAdapter } from 'adonis-inertia-notifications/client/realtime'
+import { toasts } from 'adonis-inertia-notifications/client/toasts'
 import {
   DEFAULT_TRANSLATIONS,
   NotificationsProvider,
   initNotifications,
   setIconResolver,
   setTranslations,
-  transmitAdapter,
   type NotificationLabels,
   type NotificationsPage,
   type TranslationKey,
@@ -45,12 +53,20 @@ import { useTranslation, type TFunction } from '#core/ui/hooks/use_translation'
  */
 export function startNotifications() {
   return initNotifications({
-    realtime: transmitAdapter(() => getTransmitSingleton()),
-    // In development Inertia's dialog shows the AdonisJS error page, which a toast would hide.
-    errorToasts: import.meta.env.PROD,
-    arrivalToasts: 'requested',
-    // The unread count in the tab's title and a sound: nothing to ask the user for.
-    alerts: { titleCount: true, sound: true },
+    // The package's parts the kit's screens use: no push, no announcements.
+    parts: [
+      // In development Inertia's dialog shows the AdonisJS error page, which a toast would hide.
+      toasts({ errorToasts: import.meta.env.PROD }),
+      counts(),
+      item(),
+      realtime(transmitAdapter(() => getTransmitSingleton())),
+      arrivalToasts({ mode: 'requested' }),
+      crossTab(),
+      // The unread count in the tab's title and a sound: nothing to ask the user for.
+      alerts({ titleCount: true, sound: true }),
+      inbox(),
+      preferences(),
+    ],
   })
 }
 

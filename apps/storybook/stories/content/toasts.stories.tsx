@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { router } from "@inertiajs/react";
 import {
   getNotificationsClient,
-  initNotifications,
   toast,
   Toaster,
 } from "adonis-inertia-notifications/react";
@@ -53,7 +52,7 @@ const findToast = (title: string) =>
 export const Types: Story = {
   beforeEach() {
     // One of each type: six, one more than the app shows at once.
-    getNotificationsClient()?.toast.configure({ limit: 6 });
+    getNotificationsClient()?.toast?.configure({ limit: 6 });
     toast.default("Report exported", { ...onBoard, description: "default" });
     toast.info("Import in progress", {
       ...onBoard,
@@ -172,9 +171,9 @@ export const RequestError: Story = {
     msw.use(
       http.get("/reports", () => new HttpResponse("boom", { status: 500 })),
     );
-    getNotificationsClient()?.destroy();
-    const client = initNotifications({ errorToasts: true });
-    return () => client.destroy();
+    const client = getNotificationsClient();
+    client?.configure({ errorToasts: true });
+    return () => client?.configure({ errorToasts: false });
   },
   render: () =>
     inertiaPage(MorePage, {

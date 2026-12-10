@@ -14,13 +14,14 @@
     "@inertiajs/react": "^3.11.0",
     "@workspace/ui": "workspace:*",
     "adonis-inertia-modal": "^1.0.0",
-    "adonis-inertia-notifications": "^0.3.1",
+    "adonis-inertia-notifications": "^0.7.1",
     "i18next": "^26.7.2",
     "i18next-icu": "^2.7.1",
     "lucide-react": "^1.82.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-i18next": "^17.1.13"
+    "react-i18next": "^17.1.13",
+    "tailwind-merge": "^3.7.1"
   },
   "devDependencies": {
     "@storybook/addon-a11y": "^10.6.9",

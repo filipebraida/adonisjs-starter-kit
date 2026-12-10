@@ -1,4 +1,5 @@
 import { type Transmit } from '@adonisjs/transmit-client'
+import { reconnectingEventSource } from 'adonis-inertia-notifications/client/realtime'
 
 let transmitSingleton: Transmit | null = null
 let transmitPromise: Promise<Transmit> | null = null
@@ -27,8 +28,11 @@ export async function getTransmitSingleton(): Promise<Transmit> {
         // The client closes the stream for good after 5 failed attempts (~15 s, one every 3 s),
         // and an Inertia tab never reloads: an outage longer than that left every open tab
         // without realtime. EventSource keeps retrying every 3 s instead, while the server is
-        // unreachable; an HTTP error from a proxy (502/503) still closes the stream for good.
+        // unreachable.
         maxReconnectAttempts: Number.POSITIVE_INFINITY,
+        // An HTTP error from a proxy (a 502/503 during a deploy) closes the stream for good:
+        // this one opens it again.
+        eventSourceFactory: reconnectingEventSource(),
       })
       transmitSingleton = instance
       return instance

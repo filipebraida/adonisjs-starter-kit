@@ -98,7 +98,7 @@
     "@vinejs/vine": "^4.4.0",
     "@workspace/ui": "workspace:*",
     "adonis-inertia-modal": "^1.0.0",
-    "adonis-inertia-notifications": "^0.3.1",
+    "adonis-inertia-notifications": "^0.7.1",
     "axios": "^1.21.1",
     "bullmq": "^6.7.10",
     "edge.js": "^6.5.1",
@@ -123,6 +123,7 @@
     "remark-github-blockquote-alert": "^2.1.1",
     "remark-parse": "^11.0.0",
     "sharp": "^0.35.5",
+    "tailwind-merge": "^3.7.1",
     "unified": "^11.0.5",
     "unist-util-visit": "^5.2.0",
     "usehooks-ts": "^3.1.1"
