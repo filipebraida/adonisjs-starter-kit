@@ -40,8 +40,3 @@ export function formatRelativeTime(
       .toRelative({ base: DateTime.fromJSDate(now) }) ?? ''
   )
 }
-
-/** The browser's time zone, such as `America/Sao_Paulo`. */
-export function browserTimeZone(): string {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone
-}

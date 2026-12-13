@@ -96,23 +96,4 @@ test.group('Page /notifications', (group) => {
       [unread.id]
     )
   })
-
-  test('shares the time zone of the tz cookie the browser wrote, and drops one that is not a zone', async ({
-    client,
-    assert,
-  }) => {
-    const user = await UserFactory.create()
-
-    // As the browser writes it: `withPlainCookie` would encode the value the way the server's own cookies are.
-    const visit = (zone: string) => {
-      const request = client.get('/notifications').loginAs(user).withInertia()
-      request.cookiesJar.tz = { name: 'tz', value: zone }
-      return request
-    }
-    const zoned = await visit('America/Sao_Paulo')
-    const bogus = await visit('Mars/Olympus')
-
-    assert.equal((zoned.inertiaProps as { tz: string | null }).tz, 'America/Sao_Paulo')
-    assert.isNull((bogus.inertiaProps as { tz: string | null }).tz)
-  })
 })

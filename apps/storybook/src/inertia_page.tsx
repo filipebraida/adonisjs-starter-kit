@@ -131,7 +131,6 @@ function sharedProps(options: PageOptions<unknown>): Data.SharedProps {
       tabs: [],
       selectable: false,
     },
-    tz: null,
     impersonation: options.impersonation ?? null,
     ...SIGNED_IN[options.as ?? "admin"],
   };

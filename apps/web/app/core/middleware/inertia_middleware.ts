@@ -34,8 +34,6 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       // Spread: `always` needs an index signature, which the interface lacks.
       authz: ctx.inertia.always({ ...authzShare }),
       ...shareInbox(ctx),
-      // The browser's time zone (written by app.tsx), so the server groups the inbox by day as the browser will.
-      tz: ctx.inertia.always(this.timeZone(ctx)),
       impersonation: ctx.inertia.always(await this.impersonation(ctx)),
       // What a screen's "?" may open. Resolved on every full page visit, skipped
       // by partial reloads. A broken help index (a typo in an index.json) is
@@ -50,19 +48,6 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
           return []
         }
       },
-    }
-  }
-
-  /** The `tz` cookie, kept only when it names a time zone the runtime knows. */
-  private timeZone(ctx: HttpContext): string | null {
-    // The browser writes it, so it is plain: neither signed nor encrypted.
-    const zone = ctx.request.plainCookie('tz', { encoded: false })
-    if (typeof zone !== 'string' || zone === '') return null
-    try {
-      new Intl.DateTimeFormat(undefined, { timeZone: zone })
-      return zone
-    } catch {
-      return null
     }
   }
 

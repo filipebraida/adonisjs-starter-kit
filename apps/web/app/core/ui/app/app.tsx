@@ -18,14 +18,12 @@ import {
   drawLucideIcons,
   startNotifications,
   translateNotifications,
-  writeTimeZoneCookie,
 } from './notifications'
 
 const appName = import.meta.env.VITE_APP_NAME || 'AdonisJS Starter Kit'
 
 startNotifications()
 drawLucideIcons()
-writeTimeZoneCookie()
 
 createInertiaApp({
   progress: { color: 'black' },
