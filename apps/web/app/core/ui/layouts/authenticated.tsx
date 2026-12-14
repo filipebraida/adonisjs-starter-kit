@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { NotificationCenter, useNotifications } from 'adonis-inertia-notifications/react'
+import { NotificationCenter, useCounts } from 'adonis-inertia-notifications/react'
 import { ModalRoot } from 'adonis-inertia-modal/react'
 import { useAuthz } from '@adonis-agora/authz-react'
 
@@ -35,7 +35,7 @@ export default function AuthenticatedLayout({
 }: AuthenticatedLayoutProps) {
   const user = useUser()
   useFlashToasts()
-  const { counts } = useNotifications()
+  const { counts } = useCounts()
   const { t } = useTranslation()
   const navMain = getMainNav(t)
   const navUser = getNavUser(t, 'app')

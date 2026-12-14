@@ -98,7 +98,7 @@
     "@vinejs/vine": "^4.4.0",
     "@workspace/ui": "workspace:*",
     "adonis-inertia-modal": "^1.0.0",
-    "adonis-inertia-notifications": "^0.8.1",
+    "adonis-inertia-notifications": "^0.9.0",
     "axios": "^1.21.1",
     "bullmq": "^6.7.10",
     "edge.js": "^6.5.1",

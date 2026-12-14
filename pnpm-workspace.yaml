@@ -14,4 +14,4 @@ minimumReleaseAgeExclude:
   - "@filipebraida/eslint-config-adonis@0.6.2"
   - "@jrmc/adonis-attachment@6.0.0-beta.7"
   - "@adonis-agora/durable@1.4.0"
-  - "adonis-inertia-notifications@0.8.1"
+  - "adonis-inertia-notifications@0.9.0"
