@@ -4,7 +4,7 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "storybook dev -p 6006 --no-open --host 0.0.0.0",
+    "dev": "storybook dev -p 6006 --host 0.0.0.0",
     "build": "storybook build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
@@ -24,23 +24,23 @@
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
-    "@storybook/addon-a11y": "^10.6.9",
-    "@storybook/addon-docs": "^10.6.9",
-    "@storybook/addon-mcp": "^10.6.9",
-    "@storybook/addon-vitest": "^10.6.9",
-    "@storybook/react-vite": "^10.6.9",
+    "@storybook/addon-a11y": "^11.1.0",
+    "@storybook/addon-docs": "^11.1.0",
+    "@storybook/addon-mcp": "^11.1.0",
+    "@storybook/addon-vitest": "^11.1.0",
+    "@storybook/react-vite": "^11.1.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitest/browser-playwright": "^4.1.12",
+    "@vitest/browser-playwright": "^5.1.2",
     "msw": "^3.0.13",
     "msw-storybook-addon": "^3.0.4",
     "playwright": "~1.66.1",
-    "storybook": "^10.6.9",
+    "storybook": "^11.1.0",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
     "vite": "^8.4.5",
-    "vitest": "^4.1.12"
+    "vitest": "^5.1.2"
   },
   "msw": {
     "workerDirectory": [
