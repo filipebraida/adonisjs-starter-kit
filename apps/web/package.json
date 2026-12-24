@@ -65,9 +65,9 @@
     "youch": "^4.1.1"
   },
   "dependencies": {
-    "@adonis-agora/authz": "^1.0.0",
-    "@adonis-agora/authz-react": "^1.0.1",
-    "@adonis-agora/durable": "^1.4.0",
+    "@adonis-agora/authz": "^1.1.1",
+    "@adonis-agora/authz-react": "^1.0.2",
+    "@adonis-agora/durable": "^1.9.0",
     "@adonisjs/ally": "^6.3.2",
     "@adonisjs/auth": "^10.1.1",
     "@adonisjs/bouncer": "^4.0.1",

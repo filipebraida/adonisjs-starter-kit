@@ -12,5 +12,4 @@ allowBuilds:
   sharp: true
 minimumReleaseAgeExclude:
   - "@filipebraida/eslint-config-adonis@0.6.2"
-  - "@adonis-agora/durable@1.4.0"
   - "adonis-inertia-notifications@0.10.0"

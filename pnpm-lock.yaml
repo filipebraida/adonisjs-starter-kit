@@ -115,14 +115,14 @@ importers:
   apps/web:
     dependencies:
       '@adonis-agora/authz':
-        specifier: ^1.0.0
-        version: 1.0.0(@adonisjs/bouncer@4.0.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/i18n@3.0.2(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(yaml@2.9.1))(edge.js@6.5.1))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1))
+        specifier: ^1.1.1
+        version: 1.1.1(@adonisjs/bouncer@4.0.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/i18n@3.0.2(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(yaml@2.9.1))(edge.js@6.5.1))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1))
       '@adonis-agora/authz-react':
-        specifier: ^1.0.1
-        version: 1.0.1(5b1d59b7a345c562a23e75b69a6e0c31)
+        specifier: ^1.0.2
+        version: 1.0.2(822478a1a8a9f7d8201a17282420bd13)
       '@adonis-agora/durable':
-        specifier: ^1.4.0
-        version: 1.4.0(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1))(@adonisjs/redis@11.0.0(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1)))(bullmq@6.7.10(ioredis@6.1.0)(pg@8.23.1))(cron-parser@5.10.6)(ioredis@6.1.0)(vitest@4.1.12)
+        specifier: ^1.9.0
+        version: 1.9.0(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1))(@adonisjs/redis@11.0.0(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1)))(bullmq@6.7.10(ioredis@6.1.0)(pg@8.23.1))(cron-parser@5.10.6)(ioredis@6.1.0)(vitest@4.1.12)
       '@adonisjs/ally':
         specifier: ^6.3.2
         version: 6.3.2(940ad7f6cb9d6011b1415ff64759809d)
@@ -484,8 +484,8 @@ packages:
   '@adobe/css-tools@4.5.0':
     resolution: {integrity: sha512-6OzddxPio9UiWTCemp4N8cYLV2ZN1ncRnV1cVGtve7dhPOtRkleRyx32GQCYSwDYgaHU3USMm84tNsvKzRCa1Q==}
 
-  '@adonis-agora/authz-react@1.0.1':
-    resolution: {integrity: sha512-/Kj2GqUdv8M3aIT+F4yPIM4wDK+RhGWzkn7BS0qszTV5Nt0gFno0cQ0qAcA4HQ9SeF0LeELe4Bn2ZqZNPO+LYA==}
+  '@adonis-agora/authz-react@1.0.2':
+    resolution: {integrity: sha512-sLPF7u2XSfTkGbC0baedNXcbb9nRuXrckmrN2BCGQ1mTus7jblaDekEhB6nSH/cIRrT4LF7xhtD1x6G/2PAGrw==}
     engines: {node: '>=24'}
     peerDependencies:
       '@adonis-agora/authz': '>=0.9.0 <2.0.0'
@@ -493,8 +493,8 @@ packages:
       react: ^19.0.0
       react-dom: ^19.0.0
 
-  '@adonis-agora/authz@1.0.0':
-    resolution: {integrity: sha512-PnPusGYUmmsaF/jJeXZkQ+TmCEELXMeZNBtBgS1FBDCPlGr04oLShXx87yAQtma41X2SoTH53f5kcOYj0j+w7g==}
+  '@adonis-agora/authz@1.1.1':
+    resolution: {integrity: sha512-K3Sz2TnndAWtg2ChEg/ap2pCAIS/S8pB1j4InXaO1NcfawdIluEeb58AZAj8u6rFgNgjHRNKJz6UNCTH8O4lbw==}
     engines: {node: '>=24'}
     peerDependencies:
       '@adonis-agora/diagnostics': '>=0.1.0 <2.0.0'
@@ -509,8 +509,8 @@ packages:
       '@adonisjs/lucid':
         optional: true
 
-  '@adonis-agora/durable@1.4.0':
-    resolution: {integrity: sha512-Dmr86gfLHiwbsCcohAcIZ6L1pNUgbA/QzO7kO7hIW9KLu/jHwqMOwYxcVdnaRPAtm+AVAZEw4XDbxMa6MwUvDA==}
+  '@adonis-agora/durable@1.9.0':
+    resolution: {integrity: sha512-3pKpBHendY9slli4t+4zmG6S5n4327LbxaKw5mj72iYvN95fhKsMJLTmkVYPCRYumZWDrlNqfYI91iP97P5bOA==}
     engines: {node: '>=24'}
     peerDependencies:
       '@adonis-agora/diagnostics': '>=1.0.0 <2.0.0'
@@ -9251,21 +9251,21 @@ snapshots:
 
   '@adobe/css-tools@4.5.0': {}
 
-  '@adonis-agora/authz-react@1.0.1(5b1d59b7a345c562a23e75b69a6e0c31)':
+  '@adonis-agora/authz-react@1.0.2(822478a1a8a9f7d8201a17282420bd13)':
     dependencies:
-      '@adonis-agora/authz': 1.0.0(@adonisjs/bouncer@4.0.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/i18n@3.0.2(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(yaml@2.9.1))(edge.js@6.5.1))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1))
+      '@adonis-agora/authz': 1.1.1(@adonisjs/bouncer@4.0.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/i18n@3.0.2(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(yaml@2.9.1))(edge.js@6.5.1))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1))
       '@inertiajs/react': 3.11.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(axios@1.21.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@adonis-agora/authz@1.0.0(@adonisjs/bouncer@4.0.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/i18n@3.0.2(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(yaml@2.9.1))(edge.js@6.5.1))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1))':
+  '@adonis-agora/authz@1.1.1(@adonisjs/bouncer@4.0.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/i18n@3.0.2(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(yaml@2.9.1))(edge.js@6.5.1))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1))':
     dependencies:
       '@adonisjs/core': 7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1)
     optionalDependencies:
       '@adonisjs/bouncer': 4.0.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/i18n@3.0.2(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(yaml@2.9.1))(edge.js@6.5.1)
       '@adonisjs/lucid': 22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1)
 
-  '@adonis-agora/durable@1.4.0(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1))(@adonisjs/redis@11.0.0(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1)))(bullmq@6.7.10(ioredis@6.1.0)(pg@8.23.1))(cron-parser@5.10.6)(ioredis@6.1.0)(vitest@4.1.12)':
+  '@adonis-agora/durable@1.9.0(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1))(@adonisjs/redis@11.0.0(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1)))(bullmq@6.7.10(ioredis@6.1.0)(pg@8.23.1))(cron-parser@5.10.6)(ioredis@6.1.0)(vitest@4.1.12)':
     dependencies:
       '@adonis-agora/filter': 1.0.1(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1))
       '@adonisjs/core': 7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1)
