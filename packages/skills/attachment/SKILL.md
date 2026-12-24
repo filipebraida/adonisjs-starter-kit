@@ -7,7 +7,7 @@ allowed-tools: Read, Edit, Write, Bash, Grep, Glob
 
 # Attachment
 
-File uploads are managed by [`@jrmc/adonis-attachment`](https://next.adonis-attachment.jrmc.dev/) **v6**, on top of Drive. The file is not a model column: it lives in the package's own tables (`adonis_attachments` holds each file and its variants, `adonis_attachment_links` links a file to the row that owns it, both created by core's `create_adonis_attachments_table` migration). The model declares a relation with `@attachment({...})`; an action turns the validated `MultipartFile` into a draft and stages it on the relation; saving the owner writes the file. Derived **variants** (thumbnails, formats) come from named **converters** in `config/attachment.ts` and are made in the package's queue after the commit, outside the request. The package ships its own skills in `apps/web/node_modules/@jrmc/adonis-attachment/skills/`: read them before going beyond this page, the v6 API is not v5's.
+File uploads are managed by [`@jrmc/adonis-attachment`](https://adonis-attachment.jrmc.dev/) **v6**, on top of Drive. The file is not a model column: it lives in the package's own tables (`adonis_attachments` holds each file and its variants, `adonis_attachment_links` links a file to the row that owns it, both created by core's `create_adonis_attachments_table` migration). The model declares a relation with `@attachment({...})`; an action turns the validated `MultipartFile` into a draft and stages it on the relation; saving the owner writes the file. Derived **variants** (thumbnails, formats) come from named **converters** in `config/attachment.ts` and are made in the package's queue after the commit, outside the request. The package ships its own skills in `apps/web/node_modules/@jrmc/adonis-attachment/skills/`: read them before going beyond this page, the v6 API is not v5's.
 
 ## Rules
 
@@ -51,7 +51,7 @@ File uploads are managed by [`@jrmc/adonis-attachment`](https://next.adonis-atta
 
 ## Doc refs
 
-- Package docs (v6) — https://next.adonis-attachment.jrmc.dev/ (and the skills in `node_modules/@jrmc/adonis-attachment/skills/`)
+- Package docs (v6) — https://adonis-attachment.jrmc.dev/ (and the skills in `node_modules/@jrmc/adonis-attachment/skills/`)
 - AdonisJS Drive — https://docs.adonisjs.com/guides/digging-deeper/drive
 - VineJS file validation — https://vinejs.dev/docs/types/file
 

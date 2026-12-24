@@ -193,8 +193,8 @@ importers:
         specifier: ^3.11.0
         version: 3.11.0(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(axios@1.21.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@jrmc/adonis-attachment':
-        specifier: 6.0.0-beta.7
-        version: 6.0.0-beta.7(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/drive@4.0.0(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(edge.js@6.5.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1))(blurhash@2.0.5)(exifreader@4.54.0)(sharp@0.35.5(@types/node@26.6.11))
+        specifier: ^6.0.0
+        version: 6.0.0(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/drive@4.0.0(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(edge.js@6.5.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1))(blurhash@2.0.5)(exifreader@4.54.0)(sharp@0.35.5(@types/node@26.6.11))
       '@radix-ui/react-direction':
         specifier: ^1.2.0
         version: 1.2.0(@types/react@19.3.3)(react@19.3.1)
@@ -2128,8 +2128,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@jrmc/adonis-attachment@6.0.0-beta.7':
-    resolution: {integrity: sha512-teQNoNqs2FTauMnu1SSI/EroBaJkFsos6P7ZeDpnzS/i9n+PNSYY8BXbjHMG1LFKCvKN84qV1n9bZUjweyeKhQ==}
+  '@jrmc/adonis-attachment@6.0.0':
+    resolution: {integrity: sha512-URPte+NSsjrkviiE0kVI8cvMZ88bsWcSuvMcwAa/0bBaCiKAVX02PtFtHDl2XpncO3Vghy6fj+S7qvu1tDZ/Kg==}
     engines: {node: '>=24.0.0 <25.0.0'}
     peerDependencies:
       '@adonisjs/core': ^7.0.0
@@ -8803,6 +8803,7 @@ packages:
 
   tw-animate-css@1.4.0:
     resolution: {integrity: sha512-7bziOlRqH0hJx80h/3mbicLW7o8qLsH5+RaLR2t+OHM3D0JlWGODQKQ4cxbK7WlvmUxpcj6Kgu6EKqjrGFe3QQ==}
+    deprecated: Versions prior to 1.5.0 are no longer maintained. Please update to version 1.5.0+
 
   type-check@0.4.0:
     resolution: {integrity: sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==}
@@ -10744,7 +10745,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@jrmc/adonis-attachment@6.0.0-beta.7(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/drive@4.0.0(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(edge.js@6.5.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1))(blurhash@2.0.5)(exifreader@4.54.0)(sharp@0.35.5(@types/node@26.6.11))':
+  '@jrmc/adonis-attachment@6.0.0(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/drive@4.0.0(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(edge.js@6.5.1))(@adonisjs/lucid@22.5.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@adonisjs/core@7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1))(blurhash@2.0.5)(exifreader@4.54.0)(sharp@0.35.5(@types/node@26.6.11))':
     dependencies:
       '@adonisjs/core': 7.7.1(@adonisjs/assembler@8.6.1(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.1)(pino-pretty@13.2.0)(youch@4.1.1)
     optionalDependencies:
