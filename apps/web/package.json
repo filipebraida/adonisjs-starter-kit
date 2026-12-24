@@ -109,7 +109,7 @@
     "lucide-react": "^1.95.0",
     "luxon": "^3.7.2",
     "mdast-util-to-string": "^4.0.0",
-    "mermaid": "^12.3.0",
+    "mermaid": "^13.0.0",
     "mjml": "^5.4.1",
     "pg": "^8.23.1",
     "react": "^19.3.1",
