@@ -14,7 +14,7 @@ Emails are classes that extend `@adonisjs/mail`'s `BaseMail`. The `prepare()` me
 - **Mail class location**: `app/<mod>/mails/<name>_notification.ts` — one file per email. Exception: a mail sent through Facteur's mail channel (below) is `<name>_mail.ts`, as its notification class already is `<name>_notification.ts`.
 - **Class shape**: extends `BaseMail`, declares `from = env.get('EMAIL_FROM')`, sets `subject` either as a class field or dynamically in `prepare()` from a `translations` field.
 - **`prepare()`** does all the work: build any URL with `urlFor(..., { prefixUrl: env.get('APP_URL') })`, call `this.message.to(recipient).subject(...)`, then render with `htmlView('<mod>::emails/<template>', props)`. Always spread `...mailContext()` into props so the layout has `appName` + `appUrl`.
-- **Templates** live at `app/<mod>/ui/emails/<name>.edge`. Every template opens with `@email.layout({ title, preview: subtitle })` and closes with `@end`. Between them, only `<mj-section>` markup — body, button, text.
+- **Templates** live at `app/<mod>/ui/emails/<name>.edge`. Every template opens with `@email.layout({ appName, appUrl, title, preview: subtitle })` and closes with `@end`. Between them, only `<mj-section>` markup — body, button, text.
 - **Shared MJML layout** is the single source of truth for typography, colors, header, footer. Change once, all emails update.
 - **`mailContext()`** returns `{ appName, appUrl }` from env with a fallback name. Every mail class spreads it into `htmlView` props so the layout can render brand chrome.
 - **Env**: `EMAIL_FROM` required; `APP_NAME` optional (has a fallback); `APP_URL` required. SMTP vars for local dev (typically Mailpit) and the prod driver's API key (e.g. `RESEND_API_KEY`).
@@ -87,7 +87,7 @@ Canonical: `app/users/mails/member_invited_mail.ts`, sent by `app/users/notifica
    ```
 2. **Template** at `app/<mod>/ui/emails/<name>.edge`:
    ```edge
-   @email.layout({ title, preview: subtitle })
+   @email.layout({ appName, appUrl, title, preview: subtitle })
      <mj-section background-color="#ffffff" padding="36px 40px 8px">
        <mj-column>
          <mj-text font-size="28px" font-weight="800" color="#141820">{{ title }}</mj-text>
