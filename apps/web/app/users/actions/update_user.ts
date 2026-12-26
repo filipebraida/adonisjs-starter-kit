@@ -15,6 +15,7 @@ export interface UpdateUserInput {
  * Updates profile, role and audit together. A missing password keeps the current one.
  * @throws ManageRolesUnauthorizedException if the executor may not manage roles.
  * @throws AdminLockoutException if the executor would remove their own admin role.
+ * @throws LastAdminException if nobody else holds the admin role being removed.
  * @throws RoleNotFoundException if the new role does not exist.
  */
 export default class UpdateUser {

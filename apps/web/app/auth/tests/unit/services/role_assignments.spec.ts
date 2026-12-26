@@ -1,11 +1,16 @@
 import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
 
+import { AUTHZ_TABLES } from '@adonis-agora/authz'
+import authz from '@adonis-agora/authz/services/main'
+
 import AdminLockoutException from '#auth/exceptions/admin_lockout_exception'
+import LastAdminException from '#auth/exceptions/last_admin_exception'
 import ManageRolesUnauthorizedException from '#auth/exceptions/manage_roles_unauthorized_exception'
 import db from '@adonisjs/lucid/services/db'
 import RoleAssignments from '#auth/services/role_assignments'
 import { AUDIT_EVENTS } from '#auth/enums/audit_event'
+import { CAPABILITIES_AUTH } from '#auth/enums/capability'
 import { ROLES } from '#auth/enums/role'
 import { UserFactory } from '#auth/database/factories/user'
 import { marker, taggedEmail } from '#tests/helpers/marker'
@@ -144,5 +149,29 @@ test.group('RoleAssignments', (group) => {
 
     const audits = await alvo.audits().where('event', AUDIT_EVENTS.ROLES_SYNCED)
     assert.lengthOf(audits, 0)
+  })
+
+  test('the last administrator keeps the role, whoever asks', async ({ assert }) => {
+    // Rolled back with the test: only the admin created here holds the role.
+    await db.from(AUTHZ_TABLES.subjectRole).delete()
+    const lastAdmin = await UserFactory.create()
+    await withRole(lastAdmin, ROLES.ADMIN)
+    // Manages roles without being an administrator.
+    const executor = await UserFactory.create()
+    await authz.store.givePermissionToRole('role_keeper', CAPABILITIES_AUTH.usersManageRoles)
+    await withRole(executor, 'role_keeper')
+
+    // An institutional role with the same reach does not stand in for the admin role.
+    for (const capability of ['users.*', 'tokens.*', 'workflows.*']) {
+      await authz.store.givePermissionToRole('role_keeper', capability)
+    }
+
+    await assert.rejects(
+      () => replace({ target: lastAdmin, desiredRoles: [ROLES.USER], executor }),
+      LastAdminException
+    )
+
+    assert.deepEqual(await lastAdmin.getRoles(), [ROLES.ADMIN])
+    assert.isEmpty(await lastAdmin.audits().where('event', AUDIT_EVENTS.ROLES_SYNCED))
   })
 })
