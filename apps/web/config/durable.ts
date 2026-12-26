@@ -4,8 +4,8 @@ import { controlPlanes, defineConfig, stores, transports } from '@adonis-agora/d
 import { moduleDirs } from '#core/utils/module_dirs'
 import env from '#start/env'
 
-// The runs that carry a mail's secrets (a password reset token, an invite
-// link): kept only long enough to read a failure.
+// The runs behind the reset and invite mails, with who they went to and the
+// invitation's note: kept only long enough to read a failure.
 const MAIL_WORKFLOWS = ['auth.send-password-reset', 'users.send-welcome']
 
 // Scheduled runs whose failures (a database outage, say) are only worth a day.

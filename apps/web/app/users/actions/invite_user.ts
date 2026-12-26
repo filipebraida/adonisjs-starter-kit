@@ -28,17 +28,15 @@ export interface InviteUserInput {
  */
 export default class InviteUser {
   async handle(input: InviteUserInput): Promise<User> {
-    const { user, token } = await db.transaction(async (trx) => {
+    const { user, resetTokenId } = await db.transaction(async (trx) => {
       const created = await new RoleAssignments(trx).createWithRole(
         { email: input.email },
         input.role,
         input.executor
       )
       await created.auditCustom(AUDIT_EVENTS.USER_INVITED, { new: { role: input.role } })
-      return {
-        user: created,
-        ...(await new PasswordResetService().generateToken(created, INVITATION_VALID_FOR)),
-      }
+      const issued = await new PasswordResetService().generateToken(created, INVITATION_VALID_FOR)
+      return { user: created, resetTokenId: issued.id }
     })
 
     const translations = {
@@ -53,7 +51,7 @@ export default class InviteUser {
 
     await emitter.emit('user:registered', {
       user,
-      token,
+      resetTokenId,
       translations,
       message: input.description,
       invitedBy: input.executor,

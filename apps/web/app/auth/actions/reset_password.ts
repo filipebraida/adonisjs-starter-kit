@@ -1,3 +1,5 @@
+import db from '@adonisjs/lucid/services/db'
+
 import User from '#auth/models/user'
 import LoginLimiter from '#auth/services/login_limiter'
 import PasswordResetService from '#auth/services/password_reset_service'
@@ -9,21 +11,29 @@ export interface ResetPasswordInput {
 }
 
 /**
- * Resets a password from a reset token. Returns null for an unknown or
- * expired token; on success the user's tokens and sign in rate limit are cleared.
+ * Resets a password from a reset token, which the new password revokes in the
+ * same transaction: both hold or neither does. Returns null for an unknown,
+ * expired or already used token; a success also clears the sign in rate limit.
  */
 export default class ResetPassword {
   async handle(input: ResetPasswordInput): Promise<User | null> {
     const service = new PasswordResetService()
 
-    const record = await service.getToken(input.token)
-    if (!record) return null
+    const found = await service.getToken(input.token)
+    if (!found) return null
 
-    const user = await User.findOrFail(record.userId)
-    user.password = input.password
-    await user.save()
+    const user = await db.transaction(async (trx) => {
+      const holder = await User.query({ client: trx }).where('id', found.userId).forUpdate().first()
+      // Read again under the lock: another request may have used the token meanwhile.
+      const current = holder && (await service.validTokenOf(holder))
+      if (!holder || current?.id !== found.id) return null
 
-    await Promise.all([service.deleteTokens(user), new LoginLimiter().clear(input.ip, user.email)])
+      holder.password = input.password
+      return holder.save()
+    })
+    if (!user) return null
+
+    await new LoginLimiter().clear(input.ip, user.email)
 
     return user
   }

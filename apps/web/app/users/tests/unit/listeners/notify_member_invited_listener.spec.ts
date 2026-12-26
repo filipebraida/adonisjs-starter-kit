@@ -44,7 +44,7 @@ test.group('NotifyMemberInvited listener', (group) => {
 
     await new NotifyMemberInvited().handle({
       user,
-      token: 'invite-token',
+      resetTokenId: 1,
       translations,
       invitedBy: inviter,
     })
@@ -60,7 +60,7 @@ test.group('NotifyMemberInvited listener', (group) => {
     const user = await UserFactory.create()
     const t = engine(cleanup)
 
-    await new NotifyMemberInvited().handle({ user, token: 'token', translations })
+    await new NotifyMemberInvited().handle({ user, resetTokenId: 1, translations })
 
     assert.lengthOf(await t.store.listRuns({}), 0)
   })
@@ -78,7 +78,7 @@ test.group('NotifyMemberInvited listener', (group) => {
 
     await new NotifyMemberInvited().handle({
       user,
-      token: 'invite-token',
+      resetTokenId: 1,
       translations,
       invitedBy: inviter,
     })

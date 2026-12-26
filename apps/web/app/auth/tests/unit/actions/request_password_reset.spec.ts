@@ -5,6 +5,7 @@ import router from '@adonisjs/core/services/router'
 import testUtils from '@adonisjs/core/services/test_utils'
 import i18nManager from '@adonisjs/i18n/services/main'
 import { test } from '@japa/runner'
+import { DateTime } from 'luxon'
 import sinon from 'sinon'
 
 import RequestPasswordReset from '#auth/actions/request_password_reset'
@@ -13,7 +14,10 @@ import ResetPasswordToken from '#auth/models/reset_password_token'
 import SendPasswordResetWorkflow, {
   type SendPasswordResetInput,
 } from '#auth/workflows/send_password_reset_workflow'
+import User from '#auth/models/user'
 import { UserFactory } from '#auth/database/factories/user'
+import { contend } from '#tests/helpers/contention'
+import { marker } from '#tests/helpers/marker'
 
 test.group('RequestPasswordReset', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
@@ -50,7 +54,8 @@ test.group('RequestPasswordReset', (group) => {
 
     const token = await ResetPasswordToken.query().where('userId', user.id).firstOrFail()
     assert.isTrue(token.expiresAt.diffNow('minutes').minutes > 30)
-    sinon.assert.calledOnceWithMatch(dispatch, { userId: user.id, token: token.token })
+    sinon.assert.calledOnceWithMatch(dispatch, { userId: user.id, resetTokenId: token.id })
+    assert.notInclude(JSON.stringify(dispatch.firstCall.args), token.token)
   })
 
   test('silent no-op when the email does not exist (does not leak the user)', async () => {
@@ -80,5 +85,44 @@ test.group('RequestPasswordReset', (group) => {
     const current = await ResetPasswordToken.query().where('userId', user.id).firstOrFail()
     assert.equal(current.token, first.token)
     sinon.assert.calledTwice(dispatch)
+  })
+})
+
+test.group('RequestPasswordReset, two at once', (group) => {
+  group.each.teardown(() => sinon.restore())
+
+  test('both requests mail the one link the user holds', async ({ assert, cleanup }) => {
+    const dispatch = sinon.stub(SendPasswordResetWorkflow, 'dispatch')
+    const user = await UserFactory.create()
+    cleanup(() => user.delete())
+    const i18n = i18nManager.locale(i18nManager.defaultLocale)
+    const request = () => new RequestPasswordReset().handle({ email: user.email, i18n })
+
+    const results = await contend(
+      (trx) => User.query({ client: trx }).where('id', user.id).forUpdate(),
+      [request, request]
+    )
+
+    assert.deepEqual(
+      results.map(({ status }) => status),
+      ['fulfilled', 'fulfilled']
+    )
+    const tokens = await ResetPasswordToken.query().where('userId', user.id)
+    assert.lengthOf(tokens, 1)
+    sinon.assert.calledTwice(dispatch)
+    sinon.assert.alwaysCalledWithMatch(dispatch, { resetTokenId: tokens[0].id })
+  })
+
+  test('the database refuses a second token of the same user', async ({ assert, cleanup }) => {
+    const user = await UserFactory.create()
+    cleanup(() => user.delete())
+    const tokens = user.related('resetPasswordTokens')
+    const expiresAt = DateTime.now().plus({ hours: 1 })
+    await tokens.create({ token: marker('one'), expiresAt })
+
+    await assert.rejects(
+      () => tokens.create({ token: marker('two'), expiresAt }),
+      /reset_password_tokens_user_id_unique/
+    )
   })
 })

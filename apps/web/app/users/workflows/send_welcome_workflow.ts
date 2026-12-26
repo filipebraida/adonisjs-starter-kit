@@ -4,14 +4,14 @@ import { urlFor } from '@adonisjs/core/services/url_builder'
 import facteur from '@facteurjs/adonisjs/services/main'
 
 import User from '#auth/models/user'
+import PasswordResetService, { type IssuedToken } from '#auth/services/password_reset_service'
 import type { MailBasicTranslation } from '#core/types/mail'
 import WelcomeNotification from '#users/mails/welcome_notification'
 import UserWelcomeNotification from '#users/notifications/user_welcome_notification'
 
-/** What a welcome needs, kept in the run: plain data, never the model. */
-export interface SendWelcomeInput {
+/** What a welcome needs, kept in the run and shown by its console: plain data, never the model or the secret. */
+export type SendWelcomeInput = IssuedToken & {
   userId: number
-  token: string
   translations: MailBasicTranslation
   message?: string
 }
@@ -19,7 +19,9 @@ export interface SendWelcomeInput {
 /**
  * Welcomes an invited user: mails the link to set a password, then records
  * the in-app notification. Each is its own checkpointed step, so a mail
- * provider outage retries the mail without notifying twice.
+ * provider outage retries the mail without notifying twice. A link that no
+ * longer works by then is not mailed; the notification goes anyway, for it
+ * welcomes the account and says nothing of a mail.
  */
 export default class SendWelcomeWorkflow extends BaseWorkflow {
   static workflow = { name: 'users.send-welcome', version: '1' }
@@ -28,16 +30,19 @@ export default class SendWelcomeWorkflow extends BaseWorkflow {
     await ctx.localStep(
       'mail',
       async () => {
-        const user = await User.findOrFail(input.userId)
+        const issued = await new PasswordResetService().issuedToken(input.userId, input)
+        if (!issued) return { sent: false }
         await mail.send(
-          new WelcomeNotification(user, input.token, input.translations, input.message)
+          new WelcomeNotification(issued.user, issued.token, input.translations, input.message)
         )
+        return { sent: true }
       },
       { retries: 5, backoff: 'exp', backoffMs: 1000 }
     )
 
     await ctx.localStep('notification', async () => {
-      const user = await User.findOrFail(input.userId)
+      const user = await User.find(input.userId)
+      if (!user) return
       await facteur
         .notification(UserWelcomeNotification)
         .params({

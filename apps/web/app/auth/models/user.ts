@@ -1,6 +1,6 @@
 import hash from '@adonisjs/core/services/hash'
 import { compose } from '@adonisjs/core/helpers'
-import { beforeSave, column, hasMany, manyToMany } from '@adonisjs/lucid/orm'
+import { beforeSave, beforeUpdate, column, hasMany, manyToMany } from '@adonisjs/lucid/orm'
 import { withAuthFinder } from '@adonisjs/auth/mixins/lucid'
 import type { HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
 import { DbAccessTokensProvider } from '@adonisjs/auth/access_tokens'
@@ -71,6 +71,16 @@ export default class User extends compose(
     if (user.$dirty.email && typeof user.email === 'string') {
       user.email = user.email.trim().toLowerCase()
     }
+  }
+
+  /**
+   * A new password or address revokes the reset link already mailed: whoever
+   * holds it, such as the owner of the old address, could undo the change.
+   */
+  @beforeUpdate()
+  static async revokeResetToken(user: User) {
+    if (user.$dirty.password === undefined && user.$dirty.email === undefined) return
+    await user.related('resetPasswordTokens').query().delete()
   }
 
   /** Facteur's target per channel; the inbox channel also pushes the SSE event itself. */

@@ -11,7 +11,9 @@ export const WORKFLOWS_CONSOLE_PATH = '/workflows'
  * The console of the durable workflows: every run, what failed and what is
  * stuck. It also retries and cancels runs, so only `workflows.view` gets in,
  * through the app's own session. A guest is sent to the login; a signed-in
- * user without the capability gets a `403`.
+ * user without the capability gets a `403`. No workflow of the kit stores a
+ * secret in its input; `redact` covers a run that does, such as a mail run
+ * stored before its token went by id.
  */
 export default defineConfig({
   path: WORKFLOWS_CONSOLE_PATH,
@@ -22,5 +24,14 @@ export default defineConfig({
     const authorizer = await app.container.make(Authorizer)
     const allowed = await authorizer.can(guard.user, CAPABILITIES_AUTH.workflowsView)
     return allowed ? { allowed: true } : { allowed: false, reason: 'forbidden' }
+  },
+  redact: {
+    run: ({ input, ...run }) => ({
+      ...run,
+      input:
+        input && typeof input === 'object' && 'token' in input
+          ? { ...input, token: '[redacted]' }
+          : input,
+    }),
   },
 })

@@ -10,7 +10,8 @@ export default class ResetPasswordToken extends BaseModel {
   @column()
   declare userId: number
 
-  @column()
+  /** The credential itself: whoever has it sets the password. Elsewhere, refer to the row by id. */
+  @column({ serializeAs: null })
   declare token: string
 
   @column.dateTime({ autoCreate: true, autoUpdate: true })

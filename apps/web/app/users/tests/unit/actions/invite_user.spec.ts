@@ -48,7 +48,10 @@ test.group('InviteUser', (group) => {
     // Who invited: the notice to the other admins leaves them out.
     fake.assertEmitted(
       'user:registered',
-      ({ data }) => data.user.id === convidado.id && data.invitedBy?.id === admin.id
+      ({ data }) =>
+        data.user.id === convidado.id &&
+        data.invitedBy?.id === admin.id &&
+        data.resetTokenId === token.id
     )
   })
 

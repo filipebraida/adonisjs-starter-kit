@@ -1,4 +1,5 @@
 import type { I18n } from '@adonisjs/i18n'
+import db from '@adonisjs/lucid/services/db'
 
 import User from '#auth/models/user'
 import PasswordResetService from '#auth/services/password_reset_service'
@@ -16,14 +17,17 @@ export interface RequestPasswordResetInput {
  */
 export default class RequestPasswordReset {
   async handle(input: RequestPasswordResetInput): Promise<void> {
-    const user = await User.findBy('email', input.email)
-    if (!user) return
+    const issued = await db.transaction(async (trx) => {
+      // Locked, so that of two requests at once the second finds the token of the first.
+      const user = await User.query({ client: trx }).where('email', input.email).forUpdate().first()
+      if (!user) return null
 
-    // A link still valid is sent again rather than replaced: otherwise anyone
-    // who knows the e-mail could cancel a pending reset or invitation.
-    const service = new PasswordResetService()
-    const pending = await service.validTokenOf(user)
-    const { token } = pending ?? (await service.generateToken(user))
+      // A link still valid is sent again rather than replaced: otherwise anyone
+      // who knows the e-mail could cancel a pending reset or invitation.
+      const service = new PasswordResetService()
+      return (await service.validTokenOf(user)) ?? (await service.generateToken(user))
+    })
+    if (!issued) return
 
     const translations = {
       subject: input.i18n.t('auth.emails.reset_password.subject'),
@@ -33,6 +37,10 @@ export default class RequestPasswordReset {
       defaultMessage: input.i18n.t('auth.emails.reset_password.default_message'),
     }
 
-    await SendPasswordResetWorkflow.dispatch({ userId: user.id, token, translations })
+    await SendPasswordResetWorkflow.dispatch({
+      userId: issued.userId,
+      resetTokenId: issued.id,
+      translations,
+    })
   }
 }
