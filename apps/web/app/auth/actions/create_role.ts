@@ -1,9 +1,10 @@
 import db from '@adonisjs/lucid/services/db'
 
+import { AUTHZ_TABLES } from '@adonis-agora/authz'
 import authz from '@adonis-agora/authz/services/main'
 
 import { AUDIT_EVENTS } from '#auth/enums/audit_event'
-import { isStructuralRole } from '#auth/enums/role'
+import { isStructuralRole, ROLES } from '#auth/enums/role'
 import StructuralRoleException from '#auth/exceptions/structural_role_exception'
 import type User from '#auth/models/user'
 import { roleExists } from '#auth/queries/roles_query'
@@ -26,9 +27,10 @@ export default class CreateRole {
     if (isStructuralRole(name)) throw new StructuralRoleException()
 
     await db.transaction(async (trx) => {
-      // The store does not say whether it created the role, and there is no row
-      // to lock yet: the lock on the name makes a second creation see the first.
-      await trx.rawQuery('SELECT pg_advisory_xact_lock(hashtext(?))', [`role:${name}`])
+      // The store does not say whether it created the role, and the new one has no
+      // row to lock yet: creations queue on the admin role, which always exists
+      // because the last administrator is never removed.
+      await trx.from(AUTHZ_TABLES.roles).where('name', ROLES.ADMIN).forUpdate().first()
       if (await roleExists(name, trx)) return
 
       await authz.store.withClient(trx).createRole(name)

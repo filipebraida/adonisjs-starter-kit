@@ -43,7 +43,7 @@ Ask what must still be true after two of these run together, then pick the small
 | A credential works once                    | Lock its owner's row, read the credential **again** under the lock, revoke it with the change | `auth/actions/reset_password.ts`         |
 | At most one row per owner                  | Lock the owner, plus a unique index for the writer that forgets                               | `auth/actions/request_password_reset.ts` |
 | At least one holder remains                | Lock the row every removal shares (the role), then count                                      | `RoleAssignments.requireAnotherAdmin`    |
-| Create if missing, and know who created it | `pg_advisory_xact_lock` on the name, then look: there is no row to lock yet                   | `auth/actions/create_role.ts`            |
+| Create if missing, and know who created it | Lock a row that always exists (the admin role), then look: the new one has no row yet         | `auth/actions/create_role.ts`            |
 
 Take locks in one order everywhere (the user, then the role or the token), or two actions deadlock.
 

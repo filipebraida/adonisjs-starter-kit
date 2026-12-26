@@ -3,7 +3,7 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
 import sinon from 'sinon'
 
-import { AuthzService } from '@adonis-agora/authz'
+import { AUTHZ_TABLES, AuthzService } from '@adonis-agora/authz'
 import authz from '@adonis-agora/authz/services/main'
 
 import CreateRole from '#auth/actions/create_role'
@@ -170,13 +170,14 @@ test.group('Role actions, two at once', () => {
   test('one of two creations of the same name is recorded', async ({ assert, cleanup }) => {
     const name = marker('role').toLowerCase()
     const executors = await UserFactory.createMany(2)
+    for (const executor of executors) await withRole(executor, ROLES.ADMIN)
     cleanup(async () => {
       await authz.store.deleteRole(name)
       for (const executor of executors) await executor.delete()
     })
 
     await contend(
-      (trx) => trx.rawQuery('SELECT pg_advisory_xact_lock(hashtext(?))', [`role:${name}`]),
+      (trx) => trx.from(AUTHZ_TABLES.roles).where('name', ROLES.ADMIN).forUpdate(),
       executors.map((executor) => () => new CreateRole().handle({ name, executor }))
     )
 
