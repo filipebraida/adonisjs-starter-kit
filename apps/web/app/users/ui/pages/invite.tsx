@@ -24,11 +24,19 @@ import { ROLES } from '#auth/enums/role'
 
 import type { InertiaProps } from '#core/ui/app/types'
 
-type PageProps = InertiaProps<{ institutionalRoles: string[]; canManageRoles: boolean }>
+type PageProps = InertiaProps<{
+  institutionalRoles: string[]
+  canManageRoles: boolean
+  canGrantAdmin: boolean
+}>
 
-export default function InviteUserPage({ institutionalRoles, canManageRoles }: PageProps) {
+export default function InviteUserPage({
+  institutionalRoles,
+  canManageRoles,
+  canGrantAdmin,
+}: PageProps) {
   const { t } = useTranslation()
-  const roles = userRoles(t, institutionalRoles, canManageRoles)
+  const roles = userRoles(t, institutionalRoles, { canManageRoles, canGrantAdmin })
   const formRef = useRef<FormRef>(null)
 
   return (

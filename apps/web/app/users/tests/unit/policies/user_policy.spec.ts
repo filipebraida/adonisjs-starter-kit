@@ -2,6 +2,7 @@ import app from '@adonisjs/core/services/app'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
 
+import type Authorizer from '#core/authz/authorizer'
 import UserPolicy from '#users/policies/user_policy'
 import { CAPABILITIES_AUTH } from '#auth/enums/capability'
 import { CAPABILITIES_USERS } from '#users/enums/capability'
@@ -58,6 +59,31 @@ test.group('UserPolicy', (group) => {
     const p = await policy()
 
     assert.isFalse(await p.delete(admin, admin))
+  })
+
+  test('a delegated capability does not reach an administrator, and an administrator still needs it', async ({
+    assert,
+  }) => {
+    const [admin, otherAdmin, delegated] = await UserFactory.createMany(3)
+    await withRole(admin, ROLES.ADMIN)
+    await withRole(otherAdmin, ROLES.ADMIN)
+    const holding = (held: string) =>
+      new UserPolicy({ can: async (_, asked) => asked === held } as Authorizer)
+
+    const update = holding(CAPABILITIES_USERS.usersUpdate)
+    const remove = holding(CAPABILITIES_USERS.usersDelete)
+    assert.isFalse(await update.update(delegated, admin))
+    assert.isFalse(await remove.delete(delegated, admin))
+    assert.isTrue(await update.update(otherAdmin, admin))
+    assert.isTrue(await remove.delete(otherAdmin, admin))
+    // The role alone does not stand in for the capability of each operation.
+    assert.isFalse(await remove.update(otherAdmin, admin))
+    assert.isFalse(await update.delete(otherAdmin, admin))
+    // Giving the admin role takes both.
+    const roles = holding(CAPABILITIES_AUTH.usersManageRoles)
+    assert.isFalse(await roles.grantAdmin(delegated))
+    assert.isFalse(await update.grantAdmin(admin))
+    assert.isTrue(await roles.grantAdmin(admin))
   })
 
   test('user without a role has no permission', async ({ assert }) => {

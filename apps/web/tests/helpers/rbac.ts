@@ -1,3 +1,4 @@
+import authzService from '@adonis-agora/authz/services/main'
 import type { AuthorizerResponse } from '@adonisjs/bouncer/types'
 
 import { UserFactory } from '#auth/database/factories/user'
@@ -14,6 +15,16 @@ import type Authorizer from '#core/authz/authorizer'
  */
 export async function withRole(user: User, role: string): Promise<void> {
   await user.assignRole(role)
+}
+
+/**
+ * Gives a user capabilities through an institutional role of their own, as the
+ * roles page would: someone delegated, who is not an administrator.
+ */
+export async function delegate(user: User, granted: string[]): Promise<void> {
+  const role = `delegate_${user.id}`
+  for (const capability of granted) await authzService.store.givePermissionToRole(role, capability)
+  await withRole(user, role)
 }
 
 // Idempotent: reuses the row if a prior run left it behind, overwrites password + role.

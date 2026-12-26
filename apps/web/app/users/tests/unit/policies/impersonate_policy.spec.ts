@@ -6,7 +6,7 @@ import ImpersonatePolicy from '#users/policies/impersonate_policy'
 import { CAPABILITIES_USERS } from '#users/enums/capability'
 import { ROLES } from '#auth/enums/role'
 import { UserFactory } from '#auth/database/factories/user'
-import { capabilitiesOpening, withRole } from '#tests/helpers/rbac'
+import { capabilitiesOpening, delegate, withRole } from '#tests/helpers/rbac'
 
 async function policy() {
   return app.container.make(ImpersonatePolicy)
@@ -39,6 +39,18 @@ test.group('ImpersonatePolicy', (group) => {
     const p = await policy()
 
     assert.isFalse(await p.create(user, target, null))
+  })
+
+  test('only an administrator impersonates another', async ({ assert }) => {
+    const [admin, otherAdmin, delegated, regular] = await UserFactory.createMany(4)
+    await withRole(admin, ROLES.ADMIN)
+    await withRole(otherAdmin, ROLES.ADMIN)
+    await delegate(delegated, [CAPABILITIES_USERS.usersImpersonate])
+    const p = await policy()
+
+    assert.isTrue(await p.create(delegated, regular, null))
+    assert.isFalse(await p.create(delegated, admin, null))
+    assert.isTrue(await p.create(otherAdmin, admin, null))
   })
 
   test('admin cannot start an impersonation inside another', async ({ assert }) => {

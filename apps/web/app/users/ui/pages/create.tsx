@@ -13,9 +13,17 @@ import { ROLES } from '#auth/enums/role'
 
 import type { InertiaProps } from '#core/ui/app/types'
 
-type PageProps = InertiaProps<{ institutionalRoles: string[]; canManageRoles: boolean }>
+type PageProps = InertiaProps<{
+  institutionalRoles: string[]
+  canManageRoles: boolean
+  canGrantAdmin: boolean
+}>
 
-export default function CreateUserPage({ institutionalRoles, canManageRoles }: PageProps) {
+export default function CreateUserPage({
+  institutionalRoles,
+  canManageRoles,
+  canGrantAdmin,
+}: PageProps) {
   const { t } = useTranslation()
   const formRef = useRef<FormRef>(null)
 
@@ -44,7 +52,7 @@ export default function CreateUserPage({ institutionalRoles, canManageRoles }: P
                 <UserFormFields
                   defaults={{ fullName: '', email: '', role: ROLES.USER }}
                   errors={errors}
-                  roles={userRoles(t, institutionalRoles, canManageRoles)}
+                  roles={userRoles(t, institutionalRoles, { canManageRoles, canGrantAdmin })}
                 />
 
                 <footer className="flex justify-end gap-2 pt-4">

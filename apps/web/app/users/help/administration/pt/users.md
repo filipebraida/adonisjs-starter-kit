@@ -20,7 +20,7 @@ flowchart LR
   D --> E[Ela entra]
 ```
 
-Dar um papel acima de **Usuário** exige poder gerenciar papéis.
+Dar um papel acima de **Usuário** exige poder gerenciar papéis. Só um administrador torna outra pessoa administradora.
 
 ## Editar, excluir e entrar como
 
@@ -34,4 +34,4 @@ O menu **…** no fim de cada linha mostra só o que você pode fazer com aquela
 > [!WARNING]
 > Excluir não tem volta. Se a pessoa só não deve mais entrar, considere tirar o papel dela em vez de excluir a conta.
 
-Ninguém exclui a própria conta, e quem é gerente só adiciona e convida.
+Ninguém exclui a própria conta, e quem é gerente só adiciona e convida. A conta de um administrador só é editada, excluída ou assumida por outro administrador, mesmo que o seu papel permita isso nas demais.

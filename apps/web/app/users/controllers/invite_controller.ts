@@ -18,6 +18,7 @@ export default class InviteController {
       {
         institutionalRoles: await institutionalRoles(),
         canManageRoles: await bouncer.with(UserPolicy).allows('manageRoles'),
+        canGrantAdmin: await bouncer.with(UserPolicy).allows('grantAdmin'),
       },
       { route: 'users.index' }
     )

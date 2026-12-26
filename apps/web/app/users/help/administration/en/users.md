@@ -20,7 +20,7 @@ flowchart LR
   D --> E[They sign in]
 ```
 
-Giving a role above **User** takes being able to manage roles.
+Giving a role above **User** takes being able to manage roles. Only an administrator makes someone else an administrator.
 
 ## Editing, deleting and impersonating
 
@@ -34,4 +34,4 @@ The **…** menu at the end of each row only shows what you may do with that acc
 > [!WARNING]
 > Deleting cannot be undone. If the person just should not sign in any more, consider taking their role away instead of deleting the account.
 
-Nobody deletes their own account, and a manager only adds and invites.
+Nobody deletes their own account, and a manager only adds and invites. An administrator's account is edited, deleted or impersonated only by another administrator, whatever your role allows on the others.

@@ -29,11 +29,13 @@ export default class UserPolicy extends BasePolicy {
 
   async update(currentUser: User, user: User): Promise<AuthorizerResponse> {
     if (currentUser.id === user.id) return true
+    if (!(await currentUser.mayAdminister(user))) return false
     return this.authz.can(currentUser, CAPABILITIES_USERS.usersUpdate)
   }
 
   async delete(currentUser: User, user: User): Promise<AuthorizerResponse> {
     if (currentUser.id === user.id) return false
+    if (!(await currentUser.mayAdminister(user))) return false
     return this.authz.can(currentUser, CAPABILITIES_USERS.usersDelete)
   }
 
@@ -43,6 +45,12 @@ export default class UserPolicy extends BasePolicy {
 
   async manageRoles(currentUser: User): Promise<AuthorizerResponse> {
     return this.authz.can(currentUser, CAPABILITIES_AUTH.usersManageRoles)
+  }
+
+  /** The admin role opens every account, so managing roles is not enough to hand it out. */
+  async grantAdmin(currentUser: User): Promise<AuthorizerResponse> {
+    if (!(await currentUser.isAdministrator())) return false
+    return this.manageRoles(currentUser)
   }
 
   async invite(currentUser: User): Promise<AuthorizerResponse> {

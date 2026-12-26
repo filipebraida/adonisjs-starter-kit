@@ -24,6 +24,14 @@ export default class RoleAssignments {
     }
   }
 
+  /**
+   * The admin role is given, taken and administered only by its holders:
+   * managing roles would otherwise be a way to any account.
+   */
+  private async requireAdministrator(executor: User) {
+    if (!(await executor.isAdministrator())) throw new ManageRolesUnauthorizedException()
+  }
+
   private async requireExisting(role: string) {
     // Authz would otherwise create a role nobody configured.
     if (!(await roleExists(role, this.trx))) throw new RoleNotFoundException(role)
@@ -57,6 +65,7 @@ export default class RoleAssignments {
     executor: User
   ) {
     if (role !== ROLES.USER) await this.requireManager(executor)
+    if (role === ROLES.ADMIN) await this.requireAdministrator(executor)
     await this.requireExisting(role)
     const user = await User.create(attributes, { client: this.trx })
     const authz = await app.container.make(AuthzService)
@@ -80,9 +89,14 @@ export default class RoleAssignments {
     const ref = authz.refOf(target)!
     const current = await store.getRolesForSubject(ref)
     const desired = new Set(desiredRoles)
+    // Before the comparison: the account may have become an admin's since the policy looked.
+    if (target.id !== executor.id && current.includes(ROLES.ADMIN)) {
+      await this.requireAdministrator(executor)
+    }
     if (current.length === desired.size && current.every((role) => desired.has(role))) return
 
     await this.requireManager(executor)
+    if (desired.has(ROLES.ADMIN)) await this.requireAdministrator(executor)
     if (target.id === executor.id && current.includes(ROLES.ADMIN) && !desired.has(ROLES.ADMIN)) {
       throw new AdminLockoutException()
     }

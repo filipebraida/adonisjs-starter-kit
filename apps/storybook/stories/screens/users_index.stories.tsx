@@ -206,7 +206,11 @@ export const CreateModal: Story = {
       modal: {
         component: "users/create",
         Page: CreateUserPage,
-        props: { institutionalRoles: ["reviewer"], canManageRoles: true },
+        props: {
+          institutionalRoles: ["reviewer"],
+          canManageRoles: true,
+          canGrantAdmin: true,
+        },
       },
     }),
   async play({ canvas }) {

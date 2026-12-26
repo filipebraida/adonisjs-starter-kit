@@ -68,6 +68,7 @@ export default class UsersController {
       {
         institutionalRoles: await institutionalRoles(),
         canManageRoles: await bouncer.with(UserPolicy).allows('manageRoles'),
+        canGrantAdmin: await bouncer.with(UserPolicy).allows('grantAdmin'),
       },
       { route: 'users.index' }
     )
@@ -101,6 +102,7 @@ export default class UsersController {
         user: UserTransformer.transform(user).useVariant('forEdit'),
         institutionalRoles: await institutionalRoles(),
         canManageRoles: await bouncer.with(UserPolicy).allows('manageRoles'),
+        canGrantAdmin: await bouncer.with(UserPolicy).allows('grantAdmin'),
       },
       { route: 'users.index' }
     )

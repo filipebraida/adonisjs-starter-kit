@@ -18,14 +18,21 @@ type PageProps = InertiaProps<{
   user: Data.Users.User.Variants['forEdit']
   institutionalRoles: string[]
   canManageRoles: boolean
+  canGrantAdmin: boolean
 }>
 
-export default function EditUserPage({ user, institutionalRoles, canManageRoles }: PageProps) {
+export default function EditUserPage({
+  user,
+  institutionalRoles,
+  canManageRoles,
+  canGrantAdmin,
+}: PageProps) {
   const { t } = useTranslation()
   const currentRole = displayRole(user.roles) ?? ROLES.USER
   // Without managing roles the role can only stay as it is: keep the current one on offer.
+  const allowed = userRoles(t, institutionalRoles, { canManageRoles, canGrantAdmin })
   const roles = userRoles(t, institutionalRoles).filter(
-    (role) => canManageRoles || role.value === ROLES.USER || role.value === currentRole
+    ({ value }) => value === currentRole || allowed.some((role) => role.value === value)
   )
   const formRef = useRef<FormRef>(null)
 

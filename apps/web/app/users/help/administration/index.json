@@ -24,7 +24,7 @@
       "order": 1,
       "file": "users.md",
       "capability": "users.view_list",
-      "updatedAt": "2026-11-15"
+      "updatedAt": "2026-12-26"
     },
     {
       "slug": "roles",
@@ -37,7 +37,7 @@
       "order": 1,
       "file": "roles.md",
       "capability": "users.manage_roles",
-      "updatedAt": "2026-11-15"
+      "updatedAt": "2026-12-26"
     },
     {
       "slug": "activity",

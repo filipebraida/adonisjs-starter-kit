@@ -25,6 +25,7 @@ export default class ImpersonatePolicy extends BasePolicy {
   ): Promise<AuthorizerResponse> {
     if (mark !== null) return false
     if (currentUser.id === user.id) return false
+    if (!(await currentUser.mayAdminister(user))) return false
     return this.authz.can(currentUser, CAPABILITIES_USERS.usersImpersonate)
   }
 

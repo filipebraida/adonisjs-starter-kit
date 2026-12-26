@@ -14,6 +14,7 @@ import { withInbox } from 'adonis-inertia-notifications'
 import BaseModel from '#core/models/base_model'
 
 import { AUDITABLE_TYPES } from '#auth/enums/auditable_type'
+import { ROLES } from '#auth/enums/role'
 import AuthzRole from '#auth/models/authz_role'
 import ResetPasswordToken from '#auth/models/reset_password_token'
 
@@ -81,6 +82,22 @@ export default class User extends compose(
   static async revokeResetToken(user: User) {
     if (user.$dirty.password === undefined && user.$dirty.email === undefined) return
     await user.related('resetPasswordTokens').query().delete()
+  }
+
+  /** Holds the structural admin role. An institutional role with the same capabilities does not count. */
+  async isAdministrator(): Promise<boolean> {
+    if (this.$preloaded.roles) return this.roles.some((role) => role.name === ROLES.ADMIN)
+    return this.hasRole(ROLES.ADMIN)
+  }
+
+  /**
+   * Whether this user may administer the target's account: only an
+   * administrator changes another one's, whatever capabilities someone else
+   * was given. It narrows a capability and never replaces it.
+   */
+  async mayAdminister(target: User): Promise<boolean> {
+    if (target.id === this.id || !(await target.isAdministrator())) return true
+    return this.isAdministrator()
   }
 
   /** Facteur's target per channel; the inbox channel also pushes the SSE event itself. */
