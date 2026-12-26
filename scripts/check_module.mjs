@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import {
+  chmodSync,
   cpSync,
   existsSync,
   mkdtempSync,
@@ -46,15 +47,32 @@ try {
   run(process.execPath, "ace", "generate:key", "--force");
   const manifest = () => readFileSync(join(cwd, "package.json"), "utf8");
   const original = manifest();
-  for (const name of ["config", "auth", "bad__name"])
-    assert.throws(() => generate(name));
+  // Match the reason: an app that fails to boot would refuse every name too.
+  const refuses = (reason, ...args) =>
+    assert.throws(
+      () => generate(...args),
+      ({ stdout, stderr }) => reason.test(`${stdout}${stderr}`),
+    );
+  refuses(/already registered/, "config");
+  refuses(/already exists/, "auth");
+  refuses(/Invalid module name/, "bad__name");
   const database = join(cwd, "config/database.ts");
   const config = readFileSync(database, "utf8");
   writeFileSync(database, "export default {}");
-  assert.throws(() => generate("broken", "--db"));
+  refuses(/Cannot locate migration paths/, "broken", "--db");
   assert.equal(manifest(), original);
   assert.equal(existsSync(join(cwd, "app/broken")), false);
   writeFileSync(database, config);
+  // The routes are written after the manifest and the dependencies: both must come back.
+  const dependencies = join(cwd, "module_dependencies.json");
+  const declared = readFileSync(dependencies, "utf8");
+  const routes = join(cwd, "start/routes.ts");
+  chmodSync(routes, 0o444);
+  refuses(/EACCES.*routes\.ts/, "broken");
+  chmodSync(routes, 0o644);
+  assert.equal(manifest(), original);
+  assert.equal(readFileSync(dependencies, "utf8"), declared);
+  assert.equal(existsSync(join(cwd, "app/broken")), false);
   generate("billing");
   generate("inventory", "--db");
   generate("alerts", "--events");

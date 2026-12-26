@@ -67,9 +67,23 @@ export default class MakeModule extends BaseCommand {
         writeFileSync(path, after)
       }
     } catch (error) {
-      for (const path of touched) writeFileSync(path, this.configs.get(path)!.before)
-      rmSync(root, { recursive: true })
+      this.recover(root, () => rmSync(root, { recursive: true }))
+      for (const path of touched) {
+        const { before } = this.configs.get(path)!
+        this.recover(path, () => {
+          if (readFileSync(path, 'utf8') !== before) writeFileSync(path, before)
+        })
+      }
       throw error
+    }
+  }
+
+  /** One failed step must not stop the others nor replace the error that caused the rollback. */
+  private recover(path: string, step: () => void): void {
+    try {
+      step()
+    } catch (error) {
+      this.logger.error(`Could not restore ${path}, fix it by hand: ${(error as Error).message}`)
     }
   }
 
