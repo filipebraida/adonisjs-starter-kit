@@ -11,7 +11,7 @@ Role-based access control with [`@adonis-agora/authz`](https://github.com/Davide
 
 1. **Capabilities** — each module declares its own in `app/<mod>/enums/capability.ts` as a `CAPABILITIES_<MOD>` const of `<domain>.<action>` slugs.
 2. **Role grants** — `config/capabilities.ts` maps every structural role in `ROLES` to the capabilities it grants (`users.*` wildcards allowed). Read at check time from code: no seed, no screen can strip a capability the app depends on. **Institutional roles** are created on the roles page (`/roles`) and their capabilities, ticked from `vocabulary` in the same file, are stored in the authz tables; the library adds them to the code grants.
-3. **Assignments** — `user.assignRole(role)` writes a row in the authz tables (`auth/database/migrations/*_create_authz_tables.ts`). The user forms offer the structural roles and the institutional ones; actions call `requireExistingRole` first, because `assignRole` would create an unknown role.
+3. **Assignments** — `RoleAssignments` checks that the requested role exists before writing via the Authz store. Otherwise `assignRole` would create an unknown role.
 4. **`Authorizer`** (`#core/authz/authorizer`) — `can(user, capability)` with the request's permission cache. Policies and actions inject it.
 5. **Bouncer policies** — `BasePolicy` subclasses that combine a capability with ownership/state and gate the controller.
 
@@ -25,12 +25,11 @@ On the frontend the shared `authz` prop (`{ roles, permissions }`, built by `bui
 - **Checks go through `Authorizer.can`** in policies and actions — not `user.can()` from the mixin — so every check in a request shares one cached read.
 - **Policies** subclass `BasePolicy`, use `@inject()` with `Authorizer`, live at `app/<mod>/policies/<entity>_policy.ts`. One method per gated action; `currentUser` first, resource second.
 - **Gate at the controller before validating**: `await bouncer.with(EntityPolicy).authorize('method', resource?)`. Every mutation route must be gated by a policy.
-- **Reading roles in lists**: `User.roles` is a read-only `manyToMany` to `AuthzRole` via `authzRolesRelation()` — `preload('roles')` / `whereHas('roles', …)` work. Writes always go through the store (`assignRole`, `SyncUserRoles`), never `AuthzRole`.
+- **Reading roles in lists**: `User.roles` is a read-only `manyToMany` to `AuthzRole` via `authzRolesRelation()` — `preload('roles')` / `whereHas('roles', …)` work. Use `RoleAssignments` for user management writes.
 - **Escalation guards** are defense in depth on top of validators:
-  - `requireManageRoles(executor)` — throws `ManageRolesUnauthorizedException` without `users.manage_roles`.
-  - `requireManageRolesIfEscalating(executor, roles)` — enforces it on create/invite when a non-default role is requested.
-  - `AdminLockoutException` — `SyncUserRoles` refuses to remove the executor's own `admin`.
-  - `SyncUserRoles` removes before granting, inside one transaction: a failure halfway leaves less privilege, never more.
+  - `createWithRole` requires `users.manage_roles` for any non-default initial role.
+  - `replace` requires that capability for every actual change and throws `AdminLockoutException` on self-demotion. Unchanged roles need no extra capability or audit.
+  - Both use the action's transaction. An invalid profile update also rolls back its role change and audit.
 - **Permission cache**: the library caches role and permission reads per request on its own (AsyncLocalStorage is on in `config/app.ts`), so every check in a request costs one read; outside a request each check reads the store. Don't pass a `cache` of your own. Grants changed mid-request apply from the next request.
 
 ## Repo refs
@@ -39,7 +38,7 @@ On the frontend the shared `authz` prop (`{ roles, permissions }`, built by `bui
 
 - Capabilities: `app/users/enums/capability.ts`, `app/auth/enums/capability.ts` (`users.manage_roles`). Roles: `app/auth/enums/role.ts`. Grants: `config/capabilities.ts`. Lib config: `config/authz.ts`.
 - `Authorizer` + `Capability`: `app/core/authz/`. Policy: `app/users/policies/user_policy.ts`.
-- Escalation guards: `app/auth/actions/sync_user_roles.ts`.
+- Escalation guards: `app/auth/services/role_assignments.ts`.
 - Shared `authz` prop: `app/core/middleware/inertia_middleware.ts`. Nav filtering: `app/core/ui/hooks/use_allows.ts`.
 - Roles relation: `app/auth/models/user.ts` (`roles`), `app/auth/models/authz_role.ts`.
 - Registries: `#generated/policies` (every `*_policy.ts`, by `indexPolicies` in `adonisrc.ts`), `app/core/abilities/main.ts` (`can` / `hasRole` Bouncer abilities).
@@ -117,8 +116,7 @@ A partial reload that refreshes the records (`only: [...]`) must also list `rowC
 ### Escalation-safe user creation / invite
 
 ```ts
-await requireManageRolesIfEscalating(input.executor, [input.role])
-await user.assignRole(input.role)
+const user = await new RoleAssignments(trx).createWithRole({ email: input.email }, input.role, input.executor)
 ```
 
 ### Testing

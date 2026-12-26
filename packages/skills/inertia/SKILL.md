@@ -7,6 +7,12 @@ allowed-tools: Read, Edit, Write, Bash, Grep, Glob
 
 # Inertia
 
+## Who owns this state?
+
+- A filter that must survive refresh or a shared URL belongs in the query string. Keep the draft local while typing; check back/forward navigation and clearing a pending search (`app/core/ui/hooks/use_search_box.ts`).
+- A fact required only by one page belongs in that page's props. Shared props cost every visit and reach every recipient; expose only what the shell needs.
+- For partial reloads, list everything that becomes stale together. Updating rows without their counts or active filters can show contradictory results. Test a second visit, not just first render.
+
 Inertia is the bridge between AdonisJS routes and React pages: controllers call `inertia.render('<name>', { props })`, the client resolves that name to a `.tsx` file inside a module's `ui/pages/`. Shared props flow globally through an Inertia middleware. Forms use the project `<Form>` (`#core/ui/components/form`), which wraps the AdonisJS `<Form route>` and feeds validation errors to its fields; URLs come from Tuyau's `urlFor('route.name', params?)` for type safety. Modals are Inertia responses too — `inertia.modal(...)` renders one page over another. Every provider (theme, i18n, tooltip, Tuyau, modal stack) is wired at the root client entry. The `ui` preset of `@filipebraida/eslint-config-adonis` enforces most rules below; an exception is a named block in `apps/web/eslint.config.js`, never an `eslint-disable` comment.
 
 ## Rules

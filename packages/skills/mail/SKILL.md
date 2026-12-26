@@ -104,7 +104,7 @@ Canonical: `app/users/mails/member_invited_mail.ts`, sent by `app/users/notifica
    ```
 3. **Mount the edge namespace** for the module — `app/<mod>/start/view.ts` calls `edge.mount('<mod>', new URL('ui', BASE_URL))`. Preload the file via `adonisrc.ts` — see [[module-scaffolding]].
 4. **i18n**: add `<mod>.emails.<name>.{subject,title,subtitle,action_btn,default_message}` to every locale JSON, and build the `MailBasicTranslation` in the action with `input.i18n.t(...)` — see [[i18n]].
-5. **Trigger via event**: the action emits the domain event with the translations; the listener dispatches a workflow; the workflow's `mail` step calls `mail.send(new Mail(...))` — see [[actions-events]].
+5. **Trigger via workflow**: the action dispatches it with the translations, or emits an event whose listener does (which one: [[actions-events]]); the workflow's `mail` step calls `mail.send(new Mail(...))` — see [[actions-events]].
 6. **Verify**: a workflow spec that asserts the send with `mail.fake()` (see Testing below) — not done until it confirms the mail dispatches.
 
 ### Change the shared look
@@ -136,13 +136,13 @@ await assertRunStatus(t.store, 'run-1', 'completed')
 mails.mails.assertSent(WelcomeNotification, (sent) => sent.message.hasTo(user.email))
 ```
 
-Action and listener specs never reach the mailer (the emitter is faked, `dispatch` is stubbed) — see [[testing]].
+When testing scheduling alone, fake the emitter or stub dispatch. When an action or listener spec actually runs the workflow, use `mail.fake()` there too. Check the recipient after the run completes, as in `app/auth/tests/unit/actions/request_password_reset.spec.ts`. See [[testing]].
 
 ## Anti-patterns
 
 - ❌ Authoring `<html><head><style>` blocks — bypasses the layout, breaks responsive defaults, drifts from other emails.
 - ❌ Duplicating header/footer HTML in every template — use the layout.
-- ❌ Calling `mail.send(...)` from an action or a listener — emit an event; the listener schedules a workflow; the workflow's step sends, with retries.
+- ❌ Calling `mail.send(...)` from an action or a listener — schedule a workflow; its step sends, with retries.
 - ❌ Translating inside the mail class or the workflow — resolve the strings in the action, while the request's locale is at hand (a mail sent through Facteur's mail channel is the exception, see above).
 - ❌ Hardcoding `appName` inside a template — read `{{ appName }}` (provided by `mailContext()`).
 - ❌ Assembling URLs by string concat when `signedUrlFor` (or `urlFor` on the frontend) is available.

@@ -1,13 +1,22 @@
 ---
 name: notifications
-description: 'In-app inbox, toasts and realtime in an AdonisJS + Inertia app, through the `adonis-inertia-notifications` package on top of Facteur (`@facteurjs/adonisjs`) and Transmit (`@adonisjs/transmit`). Items persist in `inbox_notifications`; the bell is the package''s `<NotificationCenter>`, the page its `<NotificationList>`, toasts its `<Toaster>`, the preferences table its `<NotificationPreferences>`; realtime is automatic; browser alerts (title count, sound) come from the same package. The kit keeps the essentials on; web push, digests, notification hours, announcements and the per-category throttle are off, switched on from the package''s docs. Emission goes through domain events and a durable workflow. Use when adding a notification type, sending one (in the app or by mail), adding a category, a channel or a tab, an action with a result, changing the bell, the page or the preferences, the pause, showing a toast (server or browser), turning on an optional feature of the package, or debugging the inbox. Trigger on: "add notification", "notify user", "inbox", "toast", "Toaster", "SSE", "bell", "NotificationCenter", "NotificationList", "NotificationPreferences", "preferences", "pause", "alerts", "push", "digest", "announcement", "throttle", "facteur", "transmit".'
+description: 'Choose between transient feedback, persistent inbox items, mail and resource-scoped SSE in AdonisJS + Inertia. Use for Facteur delivery, Transmit, notification preferences, actions, categories, toasts, bell, browser alerts, retries and debugging missing notifications.'
 license: MIT
 allowed-tools: Read, Edit, Write, Bash, Grep, Glob
 ---
 
 # Notifications (inbox, toasts, realtime, alerts)
 
-The kit delivers in-app notifications through [`adonis-inertia-notifications`](https://github.com/filipebraida/adonis-inertia-notifications#readme) (package README: full server and client API). One Facteur `Notification<User, Params>` class per type, delivered by the package's `inbox` channel into the `inbox_notifications` table; the client store keeps the list and counts current, and the package pushes changes over Transmit SSE. Emission always goes through domain events: actions emit, a listener schedules a durable workflow, and a `ctx.localStep` of that workflow sends (see [[actions-events]]).
+## What should the recipient be able to do later?
+
+| Need                                           | Choose                                                                                                                                                         |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Confirm an action on the current screen        | Flash or toast. A successful save rarely needs an unread item.                                                                                                 |
+| Find a message after signing in again          | A Facteur inbox notification. The [package](https://github.com/filipebraida/adonis-inertia-notifications#readme) persists it and pushes updates over Transmit. |
+| Reach someone outside the app                  | Mail. Decide whether delivery follows channel preferences with [[mail]].                                                                                       |
+| Watch a resource change while its page is open | [Authorized resource SSE](references/custom-sse-channel.md). Reload the authoritative state on reconnect.                                                      |
+
+Count independent reactions, not channels. Password reset schedules one workflow with mail and inbox steps. Registration has independent welcome and team reactions: `app/users/start/events.ts` binds two listeners. See [[actions-events]].
 
 ## Rules
 
@@ -85,7 +94,7 @@ The kit delivers in-app notifications through [`adonis-inertia-notifications`](h
    }
    ```
    Add `.once(`order-shipped:${orderId}`)` if the send may be retried or repeated.
-2. **Emit via event** in the action: `emitter.emit('order:shipped', { user, orderId, trackingUrl })`.
+2. **Schedule it** from the action: `NotifyOrderShippedWorkflow.dispatch(...)` when this is the only reaction and lives in the same module (skip step 3's listener), otherwise emit an event ([[actions-events]]): `emitter.emit('order:shipped', { user, orderId, trackingUrl })`.
 3. **Listener + workflow** — the listener (`app/<mod>/listeners/notify_order_shipped_listener.ts`, bound in `<mod>/start/events.ts`) only calls `NotifyOrderShippedWorkflow.dispatch({ userId: user.id, orderId, trackingUrl })`; the workflow sends:
    ```ts
    async run(ctx: WorkflowCtx, input: NotifyOrderShippedInput) {
@@ -99,7 +108,7 @@ The kit delivers in-app notifications through [`adonis-inertia-notifications`](h
      })
    }
    ```
-   Full listener/workflow wiring (folder registration in `config/durable.ts` + `adonisrc.ts`) in [[actions-events]].
+   Run `pnpm ace codegen` for discovery. Only the event path needs a listener binding and events preload. See [[actions-events]].
 4. **Client**: nothing to do; the bell and the page render every item (`title`, `body`, `url`, actions, result). Pass translation keys with values as the title/body when the text must be localized. Give it a `.category()` from `config/inbox.ts` (a new category needs its label key in both locales) and `.toast('info')` when it should pop up as it arrives.
 5. **Try it out**: give the class a `static sample(to)` returning the params a real send would pass (`to` is the user, for their name or language), then `node ace inbox:send order-shipped ana@example.com` sends it to that user (an email or an id, as `findNotifiable` in `config/inbox.ts` looks it up; both are asked when left out). Every channel of the class runs (mail lands in Mailpit in development), without the workflow; each channel's result is printed.
 6. **Verify** with a workflow spec (below).
@@ -142,7 +151,7 @@ For resource-scoped realtime (job progress, live status) that is not a per-user 
 - Toasts of a response: `assertToast(assert, response, { type: 'error', title })`, `readToasts(response)` and `assertNoToasts` from `adonis-inertia-notifications/testing`. Assert on the redirect itself (`.redirects(0)`): with the session api-client plugin (registered in `tests/bootstrap.ts`) the helpers read the toasts it flashed from `response.flashMessages()`; a JSON or 204 answer carries them in its header, an Inertia page in its flash. Canonical: `app/auth/tests/functional/roles/roles.spec.ts` ("deleting a role somebody holds ...").
 - Bell and page stories: `apps/storybook/stories/screens/notifications.stories.tsx` (a fake inbox server in MSW; the page's tab lives in the story's own address, which the preview keeps; `NextPageFails` is the list whose next page fails, then loads on "Try again"; `Paused` and `PauseFromTheMenu` give the fake server a pause). Preferences stories: `apps/storybook/stories/screens/settings.stories.tsx` (`Notifications`, `LockedCategory`, `ChannelSwitchedOff`, `SaveFails`, `PreferencesFailToLoad`; the page gets `inbox.preferences: true` and a fake preferences server). The preview wraps every story in `<NotificationsRoot page={null}>`, so stories read the kit's texts as the app does.
 - Toast stories: `apps/storybook/stories/content/toasts.stories.tsx` (the preview mounts the root `<Toaster />` and a fresh client per story; a story that needs `errorToasts` turns it on with `client.configure({ errorToasts: true })` in `beforeEach` and off in the cleanup it returns: a client of its own would lack the parts the layouts use).
-- Listener test: stub `XWorkflow.dispatch` with sinon and assert the plain data it received.
+- For a delivery claim, run the listener against the test engine, wait for the run and check the recipient's inbox. A dispatch stub only proves scheduling.
 
 See [[testing]].
 
@@ -160,7 +169,7 @@ See [[testing]].
 
 ## Anti-patterns
 
-- ❌ Calling `facteur.notification(...).send()` from an action or a listener — emit an event; the listener schedules a workflow; the workflow's step sends.
+- ❌ Calling `facteur.notification(...).send()` from an action or a listener — schedule a workflow; its step sends.
 - ❌ `asInboxMessage()` without `.from(this)` (or `.type()`) — the channel throws and nothing is stored.
 - ❌ Naming the app page route `notifications.index` and registering the package routes without `as: 'inbox'` — the names clash.
 - ❌ Hardcoding channel names or `/_notifications` urls in components — use the shared `inbox` prop (`useNotifications().url`, `channel`) or `urlFor('inbox.*')`.

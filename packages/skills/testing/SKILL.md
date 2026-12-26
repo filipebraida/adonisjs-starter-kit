@@ -7,6 +7,15 @@ allowed-tools: Read, Edit, Write, Bash, Grep, Glob
 
 # Testing
 
+## What regression would this catch?
+
+- Missing middleware, wrong validation field or an authorization redirect: exercise HTTP. Verify persisted state too; a redirect can indicate either success or denial.
+- Wrong capability: give the actor just one capability at a time. Admin and ordinary user alone cannot distinguish `users.invite` from `users.view_list`. See `capabilitiesOpening` in `tests/helpers/rbac.ts` for the isolated policy test. Use real grants to verify wiring.
+- Wrong recipient or missing mail: run the workflow on the test engine and inspect the fake mailer. If the claim is only that an unknown address schedules nothing, a dispatch stub suffices.
+- Broken screen interaction: exercise the relevant state in a Storybook `play`. HTTP assertions alone cannot show what the browser renders.
+
+For coupled writes, force a failure after an earlier write and reload the affected records. Check assignments, audit rows and emitted events, not just the exception. See `app/users/tests/unit/actions/update_user.spec.ts` and [transactions and effects](../actions-events/references/transactions-and-effects.md).
+
 Two suites: **unit** for one module layer (action, query, policy, transformer, listener, workflow, model) called directly, on the real Postgres in a per-test transaction when it reads or writes; **functional** for HTTP endpoints hit through `client`. A spec with no test using `client` is a unit spec. Every spec matches the shape of the nearest existing spec — same imports, same setup/teardown order, same helpers. Anything that reaches out (mail, drive, emitter, durable workflows, transmit, third-party HTTP) must be faked, and there is no global fake in `tests/bootstrap.ts`: each test creates the fakes it needs with `using`.
 
 ## Test database
@@ -33,14 +42,14 @@ Never assume a table is empty or holds only your rows (a developer may have seed
 
 Every side-effect dependency needs an explicit fake so no test reaches real infra:
 
-| Dependency        | How to fake                                                                                 | Scope                         |
-| ----------------- | ------------------------------------------------------------------------------------------- | ----------------------------- |
-| Mail              | `using mails = mail.fake()`, in the spec that reaches `mail.send` (a workflow spec)         | Per test                      |
-| Drive             | `using disk = drive.fake(env.get('DRIVE_DISK') \|\| 'fs')`, in every test that uploads      | Per test                      |
-| Emitter           | `using fake = emitter.fake(['event:name'])` → `EventsBuffer`                                | Per test                      |
-| Workflow dispatch | `setWorkflowEngineResolver(() => t.engine)` with a `createTestEngine()`, in a listener spec | Per test; undone in `cleanup` |
-| Workflow run      | `createTestEngine()` from `@adonis-agora/durable/testing`                                   | Per test                      |
-| Transmit (SSE)    | nothing to fake: no spec opens an SSE stream; the Redis transport only publishes            | Global                        |
+| Dependency        | How to fake                                                                                                                                                                                  | Scope                         |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| Mail              | `using mails = mail.fake()`, in the spec that reaches `mail.send` (a workflow spec)                                                                                                          | Per test                      |
+| Drive             | `using disk = drive.fake(env.get('DRIVE_DISK') \|\| 'fs')`, in every test that uploads                                                                                                       | Per test                      |
+| Emitter           | `using fake = emitter.fake(['event:name'])` → `EventsBuffer`                                                                                                                                 | Per test                      |
+| Workflow dispatch | `setWorkflowEngineResolver(() => t.engine)` with a `createTestEngine()`, in a spec of the listener or action that dispatches; `sinon.stub(XWorkflow, 'dispatch')` when only the call matters | Per test; undone in `cleanup` |
+| Workflow run      | `createTestEngine()` from `@adonis-agora/durable/testing`                                                                                                                                    | Per test                      |
+| Transmit (SSE)    | nothing to fake: no spec opens an SSE stream; the Redis transport only publishes                                                                                                             | Global                        |
 
 Durable consumers are off outside the web process (`consumers` in `config/durable.ts`), so a functional spec that lets a listener run only enqueues a run inside the test transaction; nothing executes it.
 
@@ -276,7 +285,7 @@ const auth = { use: () => ({ login }) } as unknown as Parameters<Action['handle'
 - ❌ Testing controllers directly (instantiate + call handler) — go through `client` so middleware, validators and policies actually run.
 - ❌ Faking the emitter _and_ expecting the listener to run — the fake swallows the event.
 - ❌ A functional spec that emits the event and expects the workflow's effect without a test engine — the listener only enqueues a run on the app's engine, and nothing consumes it in tests.
-- ❌ `sinon.stub(XWorkflow, 'dispatch')` and asserting its arguments — it proves the code calls what it calls. Assert the effect.
+- ❌ Treating `sinon.stub(XWorkflow, 'dispatch')` as evidence of delivery. Pair scheduling checks with an effect test.
 - ❌ A library test: what the framework or a package does with our config (Lucid's `preload`, the router's 404, VineJS rejecting a missing field). A spec guards our behavior.
 
 ## Related skills

@@ -8,7 +8,7 @@ A collection of skills for AI coding assistants (Claude Code, OpenCode, Cursor, 
 - `module-scaffolding` — how to add a new `app/<mod>/` module end-to-end (alias, preload, migration paths).
 - `crud` — build a resource CRUD stack (route → controller → validator → policy → action → transformer → Inertia page).
 - `queries` — read side: list queries (Lucid paginator) + per-concept read models composed by the controller (`Promise.all`).
-- `actions-events` — action pattern (`.handle(input)`) and event-based side effects: listeners only schedule, durable workflows do the effect.
+- `actions-events` — action pattern (`.handle(input)`) and side effects: durable workflows do the effect, scheduled by the action or, through an event, by a listener.
 - `routes` — resource vs. verb routes, registry-referenced controllers, numeric matchers, naming.
 - `testing` — Japa functional + unit patterns (transactions, `using` fakes, sinon, factories, listener and workflow specs).
 - `inertia` — page resolver, `<Head>`, shared props, project `<Form>` (`useForm` only with a reason), `urlFor`, formatters, modals, and the client provider tree; `references/` covers forms, router, partial reloads, pagination, shared props, layouts, SSR and generated types.
@@ -21,7 +21,7 @@ A collection of skills for AI coding assistants (Claude Code, OpenCode, Cursor, 
 - `notifications` — `adonis-inertia-notifications` (inbox, toasts, realtime) on Facteur + Transmit, bell + unseen count via `useNotifications`, emission via events and workflows.
 - `auditing` — security audit trail: `Auditable` models, `auditCustom` events, actor/IP/impersonation resolvers, Activity page.
 - `attachment` — `@jrmc/adonis-attachment` v6: table-backed `@attachment` relations, converters run after the commit, `preComputeUrls`, Transformer helpers.
-- `migrations` — starter kit convention: edit existing `create_<table>` migrations + `migration:fresh` instead of layering `alter_table`.
+- `migrations` — choose between editing an unshipped schema and adding an upgrade migration; verify the target database before rebuilding.
 
 ## Structure
 
@@ -56,7 +56,7 @@ allowed-tools: Read, Edit, Bash # optional, restrict tools the skill may call
 
 ## Installation
 
-Install skills using the [`skills`](https://github.com/vercel-labs/skills) CLI:
+Install or refresh skills using the [Vercel Skills CLI](https://github.com/vercel-labs/skills):
 
 ```bash
 # Install the CLI
@@ -88,7 +88,7 @@ npx skills add ./packages/skills --agent claude-code
 
 ## Installation Scope
 
-- **Project** (default): installs to `./[agent]/skills/` — commit these to share with collaborators.
+- **Project** (default): installs to `./[agent]/skills/`. In this starter, commit changes to `packages/skills/` only.
 - **Global** (`-g`): installs to `~/[agent]/skills/` — available across all your projects.
 
 ## Authoring a new skill

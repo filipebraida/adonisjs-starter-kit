@@ -52,7 +52,7 @@ Locales are declared in `config/i18n.ts` (`supportedLocales`, `defaultLocale`); 
 
 ### Add a new module's translations
 
-1. Create `app/<mod>/resources/lang/<locale>/<mod>.json` for every supported locale (`make:module --i18n` does it).
+1. Create `app/<mod>/resources/lang/<locale>/<mod>.json` for every supported locale (`make:module` does it).
 2. Nothing to wire: `config/i18n.ts` and the frontend glob find the folder, and `pnpm ace codegen` types the new keys.
 
 ### Interpolation

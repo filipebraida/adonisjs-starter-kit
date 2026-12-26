@@ -33,7 +33,7 @@ Each row: actor (`user_type`/`user_id`), `event`, `auditable_type`/`auditable_id
 - Config + resolvers: `config/auditing.ts`, `app/core/audit_resolvers/`, `app/users/audit_resolvers/impersonated_by_resolver.ts`.
 - Enums: `app/auth/enums/audit_event.ts`, `app/auth/enums/auditable_type.ts`.
 - Auditable model: `app/auth/models/user.ts`.
-- Security events: `app/auth/actions/sync_user_roles.ts`, `app/users/actions/{impersonate_user,create_token,delete_token,invite_user}.ts`.
+- Security events: `app/auth/services/role_assignments.ts` (inside `UpdateUser`'s transaction), `app/users/actions/{impersonate_user,create_token,delete_token,invite_user}.ts`.
 - Activity page: `app/users/controllers/activity_controller.ts`, `app/users/queries/list_audits.ts`, `app/users/transformers/audit_transformer.ts`, `app/users/ui/pages/activity.tsx` (gated by `users.audit`).
 - Skip middleware: `app/core/middleware/skip_audit_middleware.ts` (`middleware.skipAudit()`).
 - Specs: `app/auth/tests/unit/models/user_auditing.spec.ts`, `app/users/tests/functional/users/impersonate.spec.ts`, `app/users/tests/functional/users/activity.spec.ts`.

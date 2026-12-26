@@ -7,11 +7,11 @@ allowed-tools: Read, Edit, Write, Bash, Grep, Glob
 
 # Queries
 
-Reads live in `app/<mod>/queries/` — never `services/` (those are for behavior with side effects). Types are defined inside the query file; the frontend consumes them via `import type`, so there is no duplication and no separate `types/` file.
+Put read-only data selection in `app/<mod>/queries/`. A service may use a query to enforce a rule. If a read must see uncommitted writes, accept the caller's client, as `roleExists` does in `app/auth/queries/roles_query.ts`. Keep the decision to grant a role in `RoleAssignments`.
 
 ## Two flavors — pick one, then open its reference
 
-The two shapes never coexist in one task. Choose by what you're building:
+Choose by the question each result answers. A screen can need both: a paginated table and a total across all matching rows. Apply the same visibility constraints to both; deriving a global total from the current page gives the wrong answer.
 
 - **List query** — a paginated CRUD table (search / filter / sort), returning `ModelPaginatorContract<Model>` for a resource `index`. → [references/list-queries.md](references/list-queries.md).
 - **Read model** — an aggregate screen (dashboard, report): one query per business concept, composed by the controller with `Promise.all([...])`. → [references/read-models.md](references/read-models.md).
@@ -32,7 +32,7 @@ The two shapes never coexist in one task. Choose by what you're building:
 
 ## Testing
 
-Unit-test the query directly (`await new ListInvoices().handle({...})`) with a factory-seeded DB inside `wrapInGlobalTransaction`. See [[testing]].
+Use factory records inside `wrapInGlobalTransaction`. Include a row that should disappear under the filter. For sorting, insert out of order and assert the exact IDs in both directions, then test a tie across a page boundary. `app/users/queries/list_users.ts` orders by `id` after the chosen column so equal names have a stable order. See [[testing]].
 
 ## Related skills
 

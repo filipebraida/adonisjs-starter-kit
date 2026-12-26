@@ -7,6 +7,8 @@ allowed-tools: Read, Edit, Write, Bash, Grep, Glob
 
 # CRUD
 
+Keep each write's orchestration in its action. Before sharing code across create and update, ask what would disappear if one route were removed. Follow the [decision guide](../actions-events/references/architecture-decisions.md) for entity invariants and shared operations.
+
 A CRUD feature is a stack, not a single file. The route declares one `router.resource(...)` scoped by auth middleware; the controller has 5–7 tiny methods that only orchestrate; each mutation has a VineJS validator; a `BasePolicy` gates every method; each write goes through a single-purpose action class; a transformer produces per-page shape variants; the read side lives in `queries/`; the UI is Inertia pages under `<mod>/ui/pages/`. The point is that no single layer holds more than its own responsibility, and adding the next resource is copy-shape, not think-shape.
 
 ## Rules

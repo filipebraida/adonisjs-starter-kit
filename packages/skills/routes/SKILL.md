@@ -61,6 +61,8 @@ router
 
 ## Choosing verb vs resource
 
+Ask what permission the user needs. If editing a draft must not grant publication, a generic update accepting `status` can bypass a dedicated publish policy. Give publication its own mutation and exclude protected transitions from ordinary update input. Test both entry points. For nested resources, also test a valid child ID under the wrong parent: numeric matchers only check syntax.
+
 - `router.resource(...)` when the endpoint fits a standard CRUD verb: `index`, `create`, `store`, `show`, `edit`, `update`, `destroy`. Trim with `.only([...])` / `.except([...])` to what the controller actually exposes.
 - `router.post/get/delete(...)` with `.as(...)` when the action does not fit a CRUD verb: activate, publish, impersonate, mark read. Each goes to a single-action controller and lives in the same `routes.ts` as the resource it belongs to (`users.impersonate.handle` → `ImpersonateUserController`).
 - A form and its submit that are one real resource keep resource methods on a plain route (`[controllers.users.Invite, 'show']` + `[controllers.users.Invite, 'store']`).

@@ -7,6 +7,7 @@ AdonisJS 7 + Inertia/React 19 starter kit, pnpm monorepo. The app is `apps/web`;
 - **Copy the closest existing example.** The repo is consistent: search for the pattern first, then mirror it. Do not invent a new shape.
 - **Minimal diff.** No unrelated refactors, renames or import reshuffles. If the task grows, ask before expanding it.
 - **Never `eslint-disable`.** A justified exception is a named block in `apps/web/eslint.config.js` with a comment saying why.
+- **Import code by alias** under `app/`, including same-module imports and reexports. Relative paths are for assets (images, fonts, styles).
 - **English** for identifiers, files, routes, comments and spec titles. User-facing text only through i18n keys, in every locale (`en`, `pt`).
 - **Comments only for a non-obvious why** (a hidden constraint, an invariant, a workaround). Never narrate what the code does.
 - **Prefer editing an existing file** to creating one. No README or doc files unless asked.
@@ -17,20 +18,24 @@ AdonisJS 7 + Inertia/React 19 starter kit, pnpm monorepo. The app is `apps/web`;
 
 Run from the repo root.
 
-| Command                                                  | What it does                                                                                                                                   |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`                                               | Dev server on `:3333` (hot reload + Vite HMR)                                                                                                  |
-| `pnpm test`                                              | Full Japa suite on its own `app_test` database, recreated and migrated first; needs the compose Redis (durable keys under `durable-test`)      |
-| `pnpm typecheck` / `pnpm lint`                           | Required before saying done                                                                                                                    |
-| `pnpm test:stories`                                      | Every Storybook story rendered in Chromium, with its `play`                                                                                    |
-| `pnpm ace <cmd>`                                         | Adonis CLI (`pnpm --filter web exec node ace <cmd>`)                                                                                           |
-| `pnpm ace codegen`                                       | Regenerates the committed `.adonisjs/`; CI fails when it is stale                                                                              |
-| `pnpm ace make:module <name> [--db] [--i18n] [--events]` | Scaffolds `app/<name>/` and wires the alias, routes, preloads, client tsconfig include and (with `--db`) the migration path                    |
-| `pnpm infra:up` / `infra:down`                           | Postgres 18, Redis, Mailpit and pgAdmin via compose; host ports follow `DB_PORT`, `REDIS_PORT`, `SMTP_PORT`, `MAILPIT_UI_PORT`, `PGADMIN_PORT` |
+| Command                                         | What it does                                                                                                                                   |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                                      | Dev server on `:3333` (hot reload + Vite HMR)                                                                                                  |
+| `pnpm test`                                     | Full Japa suite on its own `app_test` database, recreated and migrated first; needs the compose Redis (durable keys under `durable-test`)      |
+| `pnpm typecheck` / `pnpm lint`                  | Required before saying done                                                                                                                    |
+| `pnpm verify:fast` / `pnpm verify`              | Typecheck + lint; full verification adds the Japa suite. CI runs `pnpm build` separately.                                                      |
+| `pnpm verify:module`                            | Generate four modules in a temporary copy and check codegen, types and lint. Add `--functional` with a migrated disposable DB and Redis.       |
+| `pnpm test:stories`                             | Every Storybook story rendered in Chromium, with its `play`                                                                                    |
+| `pnpm ace <cmd>`                                | Adonis CLI (`pnpm --filter web exec node ace <cmd>`)                                                                                           |
+| `pnpm ace codegen`                              | Regenerates the committed `.adonisjs/`; CI fails when it is stale                                                                              |
+| `pnpm ace make:module <name> [--db] [--events]` | Creates a module, alias, route registration and dependency entry. Flags add migrations and event bindings.                                     |
+| `pnpm infra:up` / `infra:down`                  | Postgres 18, Redis, Mailpit and pgAdmin via compose; host ports follow `DB_PORT`, `REDIS_PORT`, `SMTP_PORT`, `MAILPIT_UI_PORT`, `PGADMIN_PORT` |
 
 ## Where code goes
 
-Every bounded context is a module at `apps/web/app/<mod>/`, aliased `#<mod>/*`. Modules: `core`, `auth`, `users`, `notifications`, `analytics`, `marketing`.
+**Keep features easy to delete.** Keep orchestration and its transaction in the action. Put an entity's invariants on its model. Extract a service for a cohesive operation with no natural entity owner or a technical integration. Share business rules that must stay identical, not similar-looking steps. Before extracting, use the deletion test in `packages/skills/actions-events/references/architecture-decisions.md`.
+
+Every bounded context is a module at `apps/web/app/<mod>/`, aliased `#<mod>/*`. Modules: `core`, `auth`, `users`, `notifications`, `help`, `analytics`, `marketing`. `core`, `auth` and `notifications` are infrastructure: the layouts and the workflows of other modules count on them. The others can be deleted; the typecheck then lists what still points to them (`config/auth.ts` holds the pages after sign-in and sign-out).
 
 | Thing                            | Place                                                                                                                                                                                                                       | Shape                                                                                                |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -39,7 +44,7 @@ Every bounded context is a module at `apps/web/app/<mod>/`, aliased `#<mod>/*`. 
 | Read side                        | `queries/`                                                                                                                                                                                                                  | read-only Lucid query classes                                                                        |
 | Authorization                    | `policies/<entity>_policy.ts`                                                                                                                                                                                               | extends `BasePolicy`, checks capabilities via `#core/authz/authorizer`                               |
 | Validation                       | `validators/<entity>.ts`                                                                                                                                                                                                    | VineJS, one file per entity                                                                          |
-| Side effect (mail, notification) | `workflows/<verb_object>_workflow.ts`                                                                                                                                                                                       | durable workflow, one `ctx.localStep` per effect                                                     |
+| Side effect (mail, notification) | `workflows/<verb_object>_workflow.ts`                                                                                                                                                                                       | durable workflow, one `ctx.localStep` per effect; dispatched by the action or by a listener          |
 | Reaction to an event             | `listeners/<verb_object>_listener.ts`                                                                                                                                                                                       | only schedules a workflow                                                                            |
 | Events                           | `types/events.ts` + `start/events.ts`                                                                                                                                                                                       | `EventsList` merge + emitter wiring                                                                  |
 | Page                             | `ui/pages/**.tsx`                                                                                                                                                                                                           | renders `<Head>`, picks its layout shell by import                                                   |
@@ -53,7 +58,7 @@ Only `core` has `utils/` (the one utils of the app), `authz/` and `hooks/`.
 
 ## Invariants the tools rely on
 
-- **Dependencies between modules:** `core` imports no module; `auth` (identity: `User`, credentials, roles) imports only `core`. Any other import between modules must be listed in `DEPENDENCIES` in `apps/web/eslint.config.js`, otherwise the lint fails. The composition root (`core/middleware/inertia_middleware.ts`, `core/ui/app/**`) may import every module.
+- **Dependencies between modules:** `apps/web/module_dependencies.json` lists allowed imports. `core` imports no module; `auth` imports only `core`. Shared props and `core/ui/app/navigation.ts` compose modules. ESLint checks static paths, including literal `import()` calls and reexports.
 - **Names and places feed generated files.** Nothing errors when they are wrong; the entry is just missing. After adding one, run `pnpm ace codegen`:
   - `*_controller.ts` and `*_transformer.ts` are indexed into `#generated/controllers` and the shared props.
   - `*_policy.ts` is indexed into `#generated/policies`, the Bouncer registry.
@@ -61,7 +66,7 @@ Only `core` has `utils/` (the one utils of the app), `authz/` and `hooks/`.
   - Pages under `ui/pages/` are typed as `<mod>/<path>`.
   - The English translation files type the keys of `t()`.
 - **Transformer variants** are `for<Screen>` (`forList`, `forEdit`, `forSharedProps`) over `toObject()`, used as `Transformer.transform(x).useVariant('forEdit')`.
-- **Side effects never run in an action:** the action emits an event, a listener schedules a workflow, the workflow does the effect.
+- **Side effects never run in an action:** a workflow does the effect, and the action schedules it after the commit. One reaction, in the same module, from this action alone: `XWorkflow.dispatch(...)` (`auth/actions/request_password_reset.ts`). Any other case (another module reacts, several reactions, several actions with the same fact): emit an event, whose listeners schedule the workflows (`users/actions/invite_user.ts`).
 - **Every mutation route is gated by a policy**, before validation.
 
 ## UI layers
@@ -75,28 +80,28 @@ Only `core` has `utils/` (the one utils of the app), `authz/` and `hooks/`.
 
 ## Skills
 
-Load the matching skill before working. Each one has repo refs and doc links. Install them with `npx skills add ./packages/skills --agent claude-code`.
+Load the matching skill before working. The source is `packages/skills/`; install or refresh with `npx skills add ./packages/skills --agent <agent>`. If a local install disagrees with the source, follow the source.
 
-| Task                                                 | Skill                |
-| ---------------------------------------------------- | -------------------- |
-| New module                                           | `module-scaffolding` |
-| Full CRUD screen                                     | `crud`               |
-| Routes, matchers, naming                             | `routes`             |
-| Lists, filters, dashboards                           | `queries`            |
-| Actions, events, listeners, workflows                | `actions-events`     |
-| Specs, fakes, factories                              | `testing`            |
-| Pages, `<Form>`, shared props, modals                | `inertia`            |
-| Screens, design rules, empty states                  | `design-board`       |
-| Help articles, the "?" of a screen                   | `help`               |
-| Translations                                         | `i18n`               |
-| Which layout shell                                   | `layout-shells`      |
-| Capabilities, policies, `useCan`                     | `authorization`      |
-| Audit trail, Activity page                           | `auditing`           |
-| Emails                                               | `mail`               |
-| In-app notifications, SSE                            | `notifications`      |
-| File uploads                                         | `attachment`         |
-| Schema changes (edit `create_*` + `migration:fresh`) | `migrations`         |
-| Commits                                              | `git-commit`         |
+| Task                                                          | Skill                |
+| ------------------------------------------------------------- | -------------------- |
+| New module                                                    | `module-scaffolding` |
+| Full CRUD screen                                              | `crud`               |
+| Routes, matchers, naming                                      | `routes`             |
+| Lists, filters, dashboards                                    | `queries`            |
+| Actions, events, listeners, workflows                         | `actions-events`     |
+| Specs, fakes, factories                                       | `testing`            |
+| Pages, `<Form>`, shared props, modals                         | `inertia`            |
+| Screens, design rules, empty states                           | `design-board`       |
+| Help articles, the "?" of a screen                            | `help`               |
+| Translations                                                  | `i18n`               |
+| Which layout shell                                            | `layout-shells`      |
+| Capabilities, policies, `useCan`                              | `authorization`      |
+| Audit trail, Activity page                                    | `auditing`           |
+| Emails                                                        | `mail`               |
+| In-app notifications, SSE                                     | `notifications`      |
+| File uploads                                                  | `attachment`         |
+| Schema changes (check deployment history and target DB first) | `migrations`         |
+| Commits                                                       | `git-commit`         |
 
 ## Gotchas
 
@@ -108,4 +113,4 @@ Load the matching skill before working. Each one has repo refs and doc links. In
 - The console of the durable workflows (`/workflows`, `config/durable_dashboard.ts`) belongs to the library, not an Inertia page: the admin menu opens it as an external link, and the config's `authorize` gates it by `workflows.view`, not a policy.
 - `lefthook` runs Prettier + ESLint on staged files at commit and the typecheck at push.
 - Adding a shadcn component: `pnpm dlx shadcn@latest add <name> --cwd packages/ui`. Then point its `import { cn } from "cn"` back to `@workspace/ui/lib/utils`. `select` is maintained by hand because it portals into the open modal, so don't overwrite it.
-- Deploy is `deploy.ts` (Catapult + PM2, `compose.prod.yaml`). A release migrates the database, then checks `/health/live`. `deploy:rollback` does not undo migrations.
+- Deploy is `deploy.ts` (Catapult + PM2, `compose.prod.yaml`). A release installs the versions of the repository's lockfile (`scripts/prepare_release.mjs`), migrates the database, then checks `/health/live`. `deploy:rollback` does not undo migrations.

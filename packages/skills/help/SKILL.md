@@ -17,7 +17,7 @@ The help is the system's documentation for the people who use it. The `help` mod
 - **`capability`** hides an article from whoever lacks it; it must be one of `config/capabilities.ts` `vocabulary` (a spec checks).
 - **Markdown:** `##` sections become "On this page" and anchors (GitHub's ids, accents kept); ` ```mermaid ` draws a diagram; `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]` draw alerts; `![alt](images/x.png)` loads from the space (png, jpg, webp only). No raw HTML.
 - **A screen's "?"** is a point in `app/help/enums/help_anchors.ts`: `'<module>.<point>': { space, article, section? }`, `section` being the `##` id in each locale. The page renders `<HelpLink anchor="<module>.<point>" />` in the `help` slot of `Heading` or `SettingsSection`; it renders nothing to someone who may not read the article.
-- **`auth` never shows a "?"**: it imports only `core`. Any other module adds `'help'` to its `DEPENDENCIES` in `eslint.config.js`.
+- **`auth` never shows a "?"**: it imports only `core`. A feature using help adds `"help"` to its entry in `apps/web/module_dependencies.json`.
 
 ## Repo refs
 

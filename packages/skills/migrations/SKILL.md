@@ -1,6 +1,6 @@
 ---
 name: migrations
-description: 'Lucid migrations in this starter kit. Convention here is **edit the existing `create_<table>_table.ts` migration + run `migration:fresh`**, not layering `alter_table` migrations on top — this is a starter kit, no production data. Migration paths are declared per module in `config/database.ts`. `app/core/database/schema.ts` is auto-generated but **committed** (models import from it, so ace cannot boot without it). Use when adding a column, adjusting an index, bootstrapping a new module''s DB, or debugging migration issues. Trigger on: "add column", "migration", "alter table", "create table", "schema".'
+description: 'Plan Lucid schema changes, indexes, new tables and module migrations. Check release history and the database target before choosing an in-place edit, an upgrade migration or a disposable rebuild. Regenerate the committed schema.'
 license: MIT
 allowed-tools: Read, Edit, Write, Bash, Grep, Glob
 ---
@@ -9,7 +9,7 @@ allowed-tools: Read, Edit, Write, Bash, Grep, Glob
 
 Standard Lucid migrations — `BaseSchema` subclasses in `app/<mod>/database/migrations/<ts>_<name>.ts` with `up()` and `down()`. Three things are specific to this starter kit:
 
-1. **Assumes no production data**. When adding a column to an existing table, **edit the existing `create_<table>_table.ts` migration** and run `pnpm ace migration:fresh` instead of layering an `alter_table` migration on top. The goal is that every downstream project inherits a clean single migration per table, not a create-then-alter chain.
+1. **Has this migration shipped?** A fresh install reads the whole history; an existing installation only runs pending files. Editing an applied migration can leave two databases with different schemas and identical migration status. Check the project's release history independently of the local database.
 2. **Migration paths are explicit per module** in `apps/web/config/database.ts` → `connections.postgres.migrations.paths`. There is no autoloader. Add the module's path when it first gets a migration ([[module-scaffolding]]).
 3. **`apps/web/app/core/database/schema.ts` is auto-generated but committed** — models import their schemas from it, so `ace` cannot boot on a fresh checkout without the file. Regenerated on `migration:run` / `fresh`; commit the diff alongside the migration change. Framework-owned — never hand-edit or lint it.
 
@@ -17,10 +17,9 @@ Standard Lucid migrations — `BaseSchema` subclasses in `app/<mod>/database/mig
 
 - **Location**: `app/<mod>/database/migrations/<unix-ms-timestamp>_<name>.ts`. Filename shape mirrors `ace make:migration` output.
 - **`up()` builds the table** using `this.schema.createTable(...)` with knex-style builders. Include `id` primary first, business columns next, `created_at` (not null) and `updated_at` (nullable) at the bottom, plus any indexes.
-- **`down()` drops the table** with `this.schema.dropTable(this.tableName)`.
-- **Edit-in-place for schema evolution** — the starter-kit rule. Add the column to `create_<table>_table.ts`, then `pnpm ace migration:fresh` to rebuild. Downstream projects that have production data adopt a stricter policy (alter-in-place chains, tools like `pg_dump` for reversibility).
+- **`down()` reverses this migration only.** Drop a table only if this migration created it. Removing a column cannot restore the values it held.
 - **`migration:fresh` is destructive** — drops every table, re-runs every migration. Never on shared / production DB.
-- **`migration:run` is additive** — only runs migrations that haven't been applied. Use for adding net-new migrations without dropping data.
+- **`migration:run` runs pending files.** Inspect their `up()` methods first: a pending migration can itself drop data.
 - **Migration paths**: append `'app/<mod>/database/migrations'` to `apps/web/config/database.ts` when the module first gets a migration. Same for seeder paths (`seeders.paths`).
 - **Postgres types**: `text` for strings without hard limits, `jsonb` for JSON payloads (not `json` — `jsonb` is queryable and indexable), `timestamp` for datetimes.
 - **Indexes**: declare with `table.index([...])` in the same migration. For lookup columns (`user_id`, `tenant_id`, `notifiable_id`), always add.
@@ -28,7 +27,13 @@ Standard Lucid migrations — `BaseSchema` subclasses in `app/<mod>/database/mig
 
 ## Leaving the seed (real data)
 
-The edit-in-place + `migration:fresh` convention holds **only while there is no data you can't drop**. Once a deployment has real rows, switch to the standard policy: never edit a shipped migration, never `migration:fresh` — add a new `alter_table` migration per change and run `migration:run`. The starter-kit rule is a bootstrapping affordance, not a production one.
+| Situation                                              | Decision                                                                                          |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| Unshipped starter, verified disposable DB              | Fold changes into `create_*`. Rebuild only if the original already ran.                           |
+| New table                                              | Add a migration in the owning module. Review pending files and run them.                          |
+| Shipped migration, retained data, or uncertain history | Add a new migration. If the target is uncertain, confirm it before executing commands that write. |
+
+For a required field on populated rows, first allow old writers, backfill and check remaining nulls, then enforce the constraint when all writers supply it. Test both a fresh install and an upgrade from representative old rows. A code rollback does not revert schema changes. See [Parallel Change](https://martinfowler.com/bliki/ParallelChange.html).
 
 ## Repo refs
 
@@ -47,11 +52,11 @@ The edit-in-place + `migration:fresh` convention holds **only while there is no 
 
 ## Workflow
 
-### Add a column to an existing table (starter kit rule)
+### Add a column before first deployment on a disposable database
 
 1. Open `app/<mod>/database/migrations/<ts>_create_<table>_table.ts`.
 2. Insert the `table.<type>('column_name').nullable()` line in the appropriate section.
-3. Run `pnpm ace migration:fresh`. This drops everything and re-applies. Seeders (if any) run automatically.
+3. Check `pnpm ace migration:status`. If pending, run `pnpm ace migration:run`. If already applied, rebuild only on the confirmed disposable database. Seeders require `--seed` with `migration:fresh`.
 4. Update the model to declare the new column.
 5. Commit the regenerated `app/core/database/schema.ts` alongside the migration.
 
@@ -77,7 +82,7 @@ The edit-in-place + `migration:fresh` convention holds **only while there is no 
    }
    ```
 2. Append the module's migration path to `config/database.ts` if this is the module's first migration.
-3. `pnpm ace migration:run` (additive) if you don't want to wipe existing data, or `migration:fresh` if it's a fresh start.
+3. Check `pnpm ace migration:status`, review pending changes and run `pnpm ace migration:run`.
 
 ### Rebuild the local DB from scratch
 
@@ -97,7 +102,7 @@ Lists every migration file and whether it's applied.
 
 ## Anti-patterns
 
-- ❌ Layering `alter_table` migrations on top of a `create_<table>` migration you own — this is a starter kit; fold in-place.
+- ❌ Rewriting shipped history because a local database happens to be empty.
 - ❌ Running `migration:fresh` against a shared / production DB — destroys everything.
 - ❌ Adding a migration and forgetting to register its module's path in `config/database.ts` — the migration file is invisible.
 - ❌ Storing arbitrary JSON in a `json` column instead of `jsonb` — jsonb is queryable and indexable.
