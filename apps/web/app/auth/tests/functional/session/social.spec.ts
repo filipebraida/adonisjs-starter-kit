@@ -1,5 +1,6 @@
 import testUtils from '@adonisjs/core/services/test_utils'
 import { AllyManager } from '@adonisjs/ally'
+import type { AllyUserContract, Oauth2AccessToken } from '@adonisjs/ally/types'
 import { test } from '@japa/runner'
 import sinon from 'sinon'
 
@@ -12,7 +13,8 @@ function makeDriver(overrides: {
   accessDenied?: boolean
   stateMisMatch?: boolean
   hasError?: boolean
-  user?: { email: string; name: string; avatarUrl: string }
+  user?: Pick<AllyUserContract<Oauth2AccessToken>, 'email' | 'name' | 'avatarUrl'> &
+    Partial<Pick<AllyUserContract<Oauth2AccessToken>, 'emailVerificationState'>>
   redirect?: sinon.SinonSpy
 }) {
   return {
@@ -20,7 +22,7 @@ function makeDriver(overrides: {
     stateMisMatch: () => overrides.stateMisMatch ?? false,
     hasError: () => overrides.hasError ?? false,
     redirect: overrides.redirect ?? sinon.spy(),
-    user: async () => overrides.user,
+    user: async () => ({ emailVerificationState: 'verified', ...overrides.user }),
   } as unknown as ReturnType<AllyManager<any>['use']>
 }
 
@@ -121,5 +123,32 @@ test.group('Endpoint /:provider (social)', (group) => {
     assert.equal(response.header('location'), '/dashboard')
     await db.assertHas('users', { email: existente.email }, 1)
     assert.equal(response.session().auth_web, sessionIdentity(existente))
+  })
+
+  test('an e-mail the provider did not verify opens and creates no account', async ({
+    client,
+    assert,
+  }) => {
+    const existing = await UserFactory.create()
+    const unknown = taggedEmail(marker('social-unverified'))
+    const use = sinon.stub(AllyManager.prototype, 'use')
+
+    for (const user of [
+      { email: existing.email, emailVerificationState: 'unverified' as const },
+      { email: unknown, emailVerificationState: 'unverified' as const },
+      { email: unknown, emailVerificationState: 'unsupported' as const },
+      { email: null, emailVerificationState: 'verified' as const },
+    ]) {
+      use.returns(makeDriver({ user: { name: 'Someone', avatarUrl: null, ...user } }))
+      const response = await client.get('/google/callback').redirects(0)
+
+      assert.equal(response.header('location'), '/sign-up')
+      assert.isUndefined(response.session().auth_web)
+      response.assertFlashMessage(
+        'error',
+        'The provider has not verified your e-mail. Verify it there, or sign up with a password.'
+      )
+    }
+    assert.isNull(await User.findBy('email', unknown))
   })
 })

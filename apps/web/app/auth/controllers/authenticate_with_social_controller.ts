@@ -10,7 +10,7 @@ import { setUserLocaleCookie } from '#core/utils/user_locale'
 /**
  * The provider's callback: signs the visitor in, creating the account on the
  * first visit. Public: the provider's answer is the credential. A denied or
- * failed consent goes back to the sign up form with a flash error.
+ * failed consent, or an e-mail the provider did not verify, goes back to the sign up form with a flash error.
  */
 export default class AuthenticateWithSocialController {
   static readonly public = true
@@ -34,6 +34,13 @@ export default class AuthenticateWithSocialController {
     }
 
     const socialUser = await social.user()
+
+    // The account is found by this address, so the provider must vouch that it
+    // belongs to whoever is signing in. The state comes from its own answer.
+    if (!socialUser.email || socialUser.emailVerificationState !== 'verified') {
+      session.flash('error', i18n.t('auth.social.error.email_not_verified'))
+      return response.redirect().toRoute('auth.sign_up.show')
+    }
 
     const user = await new AuthenticateWithSocial().handle({
       socialUser: {
