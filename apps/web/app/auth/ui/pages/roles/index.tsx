@@ -32,9 +32,10 @@ import {
 type PageProps = InertiaProps<{
   roles: RoleInMatrix[]
   vocabulary: string[]
+  canManage: boolean
 }>
 
-export default function RolesPage({ roles, vocabulary }: PageProps) {
+export default function RolesPage({ roles, vocabulary, canManage }: PageProps) {
   const { t } = useTranslation()
 
   return (
@@ -42,15 +43,17 @@ export default function RolesPage({ roles, vocabulary }: PageProps) {
       <Head title={t('auth.roles.title')} />
       <Main>
         <Heading title={t('auth.roles.title')} description={t('auth.roles.description')}>
-          <ModalLink href={urlFor('roles.create')} className={buttonVariants({ size: 'sm' })}>
-            <span>{t('auth.roles.create.submit')}</span>
-            <ShieldPlus size={18} />
-          </ModalLink>
+          {canManage && (
+            <ModalLink href={urlFor('roles.create')} className={buttonVariants({ size: 'sm' })}>
+              <span>{t('auth.roles.create.submit')}</span>
+              <ShieldPlus size={18} />
+            </ModalLink>
+          )}
         </Heading>
 
         <div className="space-y-4 py-1">
           {roles.map((role) => (
-            <RoleCard key={role.name} role={role} vocabulary={vocabulary} />
+            <RoleCard key={role.name} role={role} vocabulary={vocabulary} canManage={canManage} />
           ))}
         </div>
       </Main>
@@ -58,7 +61,15 @@ export default function RolesPage({ roles, vocabulary }: PageProps) {
   )
 }
 
-function RoleCard({ role, vocabulary }: { role: RoleInMatrix; vocabulary: string[] }) {
+function RoleCard({
+  role,
+  vocabulary,
+  canManage,
+}: {
+  role: RoleInMatrix
+  vocabulary: string[]
+  canManage: boolean
+}) {
   const { t } = useTranslation()
   const [editing, setEditing] = useState(false)
 
@@ -78,7 +89,7 @@ function RoleCard({ role, vocabulary }: { role: RoleInMatrix; vocabulary: string
             <span className="whitespace-nowrap text-sm text-muted-foreground">
               {t('auth.roles.members', { total: role.members })}
             </span>
-            {!role.structural && !editing && (
+            {canManage && !role.structural && !editing && (
               <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
                 {t('auth.roles.edit')}
               </Button>

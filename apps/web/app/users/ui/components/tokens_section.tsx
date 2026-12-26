@@ -23,9 +23,11 @@ interface NewToken {
 interface Props {
   tokens: Data.Users.Token[]
   newToken: NewToken | null
+  /** False while an admin is acting as this user. */
+  canCreate: boolean
 }
 
-export function TokensSection({ tokens, newToken }: Props) {
+export function TokensSection({ tokens, newToken, canCreate }: Props) {
   const { t, language } = useTranslation()
   const [addOpen, setAddOpen] = useState(false)
   const [toDelete, setToDelete] = useState<Data.Users.Token | null>(null)
@@ -79,11 +81,17 @@ export function TokensSection({ tokens, newToken }: Props) {
         <span className="text-sm font-medium text-muted-foreground">
           {t('users.tokens.active_count', { count: tokens.length })}
         </span>
-        <Button size="sm" onClick={() => setAddOpen(true)}>
-          <Plus size={15} />
-          {t('users.tokens.create_button')}
-        </Button>
+        {canCreate && (
+          <Button size="sm" onClick={() => setAddOpen(true)}>
+            <Plus size={15} />
+            {t('users.tokens.create_button')}
+          </Button>
+        )}
       </div>
+
+      {!canCreate && (
+        <p className="mb-3 text-sm text-muted-foreground">{t('users.tokens.impersonating')}</p>
+      )}
 
       {tokens.length > 0 && (
         <ul className="overflow-hidden rounded-xl border border-border">

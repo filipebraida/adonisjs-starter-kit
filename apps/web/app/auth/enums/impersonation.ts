@@ -13,13 +13,15 @@ export interface ImpersonationMark {
  * The live impersonation of this session, or null. A mark whose target is no
  * longer the signed-in user is stale (a later login replaced it) and is
  * dropped, so it never attributes someone else's actions to the old admin.
+ * On a page that signs nobody in, such as the public ones, it is kept: the
+ * admin still has an impersonation to stop on the next one.
  */
 export function currentImpersonation(
   session: HttpContext['session'],
   currentUserId: number | undefined
 ): ImpersonationMark | null {
   const mark = session.get(IMPERSONATION_SESSION_KEY) as ImpersonationMark | undefined
-  if (!mark) return null
+  if (!mark || currentUserId === undefined) return null
   if (mark.targetUserId !== currentUserId) {
     session.forget(IMPERSONATION_SESSION_KEY)
     return null

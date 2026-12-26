@@ -21,6 +21,7 @@ import { CAPABILITIES_USERS } from '#users/enums/capability'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 
 type PageProps = InertiaProps<{
+  can: { changePassword: boolean; createToken: boolean }
   profile: Data.Users.User.Variants['forProfile']
   tokens: Data.Users.Token[]
   newToken: { name: string; value: string } | null
@@ -28,6 +29,7 @@ type PageProps = InertiaProps<{
 }>
 
 export default function SettingsPage({
+  can,
   profile,
   tokens,
   newToken,
@@ -56,7 +58,7 @@ export default function SettingsPage({
           help={<HelpLink anchor="users.settings_password" />}
           description={t('users.password.description')}
         >
-          <PasswordSection />
+          <PasswordSection canChange={can.changePassword} />
         </SettingsSection>
 
         <SettingsSection
@@ -86,7 +88,7 @@ export default function SettingsPage({
             description={t('users.tokens.description')}
             last
           >
-            <TokensSection tokens={tokens} newToken={newToken} />
+            <TokensSection tokens={tokens} newToken={newToken} canCreate={can.createToken} />
           </SettingsSection>
         )}
       </Main>

@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import inbox from 'adonis-inertia-notifications/services/main'
 
 import User from '#auth/models/user'
+import { currentImpersonation } from '#auth/enums/impersonation'
 import UserPolicy from '#users/policies/user_policy'
 import TokenPolicy from '#users/policies/token_policy'
 import ListUserTokens from '#users/queries/list_user_tokens'
@@ -43,7 +44,13 @@ export default class SettingsController {
       logger.error({ err: error }, 'reading the notification preferences failed')
     }
 
+    const mark = currentImpersonation(session, auth.user!.id)
+
     return inertia.render('users/settings', {
+      can: {
+        changePassword: await bouncer.with(UserPolicy).allows('changePassword', mark),
+        createToken: await bouncer.with(TokenPolicy).allows('create', mark),
+      },
       profile: UserTransformer.transform(auth.user!).useVariant('forProfile'),
       tokens,
       newToken,

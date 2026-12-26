@@ -6,6 +6,7 @@ import Authorizer from '#core/authz/authorizer'
 
 import { CAPABILITIES_USERS } from '#users/enums/capability'
 import type User from '#auth/models/user'
+import type { ImpersonationMark } from '#auth/enums/impersonation'
 
 @inject()
 export default class TokenPolicy extends BasePolicy {
@@ -13,7 +14,9 @@ export default class TokenPolicy extends BasePolicy {
     super()
   }
 
-  async create(user: User): Promise<AuthorizerResponse> {
+  /** A token outlives the session, so an impersonated one creates none. */
+  async create(user: User, mark: ImpersonationMark | null): Promise<AuthorizerResponse> {
+    if (mark !== null) return false
     return this.authz.can(user, CAPABILITIES_USERS.tokensCreate)
   }
 

@@ -42,6 +42,7 @@ export const Default: Story = {
       url: "/roles",
       props: {
         vocabulary: VOCABULARY,
+        canManage: true,
         roles: [
           {
             name: "admin",

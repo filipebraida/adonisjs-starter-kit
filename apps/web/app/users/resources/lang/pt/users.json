@@ -74,7 +74,8 @@
     "title": "Senha",
     "description": "Use uma senha longa e aleatória, que você não use em nenhum outro lugar.",
     "change": "Trocar senha",
-    "hint": "Use uma senha longa, que você não use em nenhum outro lugar."
+    "hint": "Use uma senha longa, que você não use em nenhum outro lugar.",
+    "impersonating": "Você está na conta desta pessoa: só ela troca a própria senha."
   },
   "profile": {
     "breadcrumbs": {
@@ -110,7 +111,8 @@
         "title": "Token Gerado",
         "description": "Agora você pode usar o token gerado para autenticar solicitações de API. Certifique-se de armazená-lo com segurança, pois ele não será exibido novamente."
       }
-    }
+    },
+    "impersonating": "Você está na conta desta pessoa: só ela cria tokens."
   },
   "action": {
     "create": {
@@ -193,7 +195,7 @@
     "confirm_button": "Assumir",
     "alert": {
       "title": "Atenção",
-      "description": "Você pode voltar à sua conta a qualquer momento pela faixa no topo da página."
+      "description": "Você pode voltar à sua conta a qualquer momento pela faixa no topo da página. Enquanto isso, não dá para trocar senha, e-mail ou papéis, nem criar tokens."
     },
     "toast": {
       "title": "Agora você está na conta deste usuário"

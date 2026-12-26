@@ -20,7 +20,7 @@ test.group('TokenPolicy', (group) => {
     await withRole(admin, ROLES.ADMIN)
     const p = await policy()
 
-    assert.isTrue(await p.create(admin))
+    assert.isTrue(await p.create(admin, null))
     assert.isTrue(await p.viewList(admin))
     assert.isTrue(await p.delete(admin))
   })
@@ -30,7 +30,7 @@ test.group('TokenPolicy', (group) => {
     await withRole(user, ROLES.USER)
     const p = await policy()
 
-    assert.isFalse(await p.create(user))
+    assert.isFalse(await p.create(user, null))
     assert.isFalse(await p.viewList(user))
     assert.isFalse(await p.delete(user))
   })
@@ -38,9 +38,10 @@ test.group('TokenPolicy', (group) => {
   test('each ability opens to its own capability and to no other', async ({ assert }) => {
     const actor = await UserFactory.makeStubbed()
 
-    assert.deepEqual(await capabilitiesOpening((authz) => new TokenPolicy(authz).create(actor)), [
-      CAPABILITIES_USERS.tokensCreate,
-    ])
+    assert.deepEqual(
+      await capabilitiesOpening((authz) => new TokenPolicy(authz).create(actor, null)),
+      [CAPABILITIES_USERS.tokensCreate]
+    )
     assert.deepEqual(await capabilitiesOpening((authz) => new TokenPolicy(authz).viewList(actor)), [
       CAPABILITIES_USERS.tokensViewList,
     ])

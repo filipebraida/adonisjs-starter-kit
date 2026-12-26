@@ -74,7 +74,8 @@
     "title": "Password",
     "description": "Use a long, random password that you use nowhere else.",
     "change": "Change password",
-    "hint": "Use a long password that you use nowhere else."
+    "hint": "Use a long password that you use nowhere else.",
+    "impersonating": "You are acting as this user: only they change their password."
   },
   "profile": {
     "breadcrumbs": {
@@ -110,7 +111,8 @@
         "title": "Token Generated",
         "description": "You can now use the generated token to authenticate API requests. Make sure to store it securely, as it will not be shown again."
       }
-    }
+    },
+    "impersonating": "You are acting as this user: only they create tokens."
   },
   "action": {
     "create": {
@@ -193,7 +195,7 @@
     "confirm_button": "Impersonate",
     "alert": {
       "title": "Note",
-      "description": "You can return to your own account at any time from the banner at the top of the page."
+      "description": "You can return to your own account at any time from the banner at the top of the page. Meanwhile you cannot change the password, e-mail or roles, nor create tokens."
     },
     "toast": {
       "title": "You are now signed in as this user"

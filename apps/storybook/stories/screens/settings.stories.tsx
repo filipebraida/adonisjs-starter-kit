@@ -174,6 +174,7 @@ const options = (
   component: "users/settings",
   as,
   props: {
+    can: { changePassword: true, createToken: true },
     profile: SIGNED_IN[as].user,
     tokens: [],
     newToken: null,
@@ -202,9 +203,33 @@ export const TokenJustCreated: Story = {
 
 export const RegularUser: Story = { render: () => page("user", {}) };
 
+/** Acting as someone: their password and new tokens are theirs alone, and the page says so. */
 export const WhileImpersonating: Story = {
   render: () =>
-    page("user", {}, { impersonation: { returnTo: "Ada Lovelace" } }),
+    page(
+      "admin",
+      {
+        tokens: TOKENS,
+        can: { changePassword: false, createToken: false },
+      },
+      { impersonation: { returnTo: "Grace Hopper" } },
+    ),
+  async play({ canvas }) {
+    await expect(
+      canvas.getByText(
+        "You are acting as this user: only they change their password.",
+      ),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Change password" }),
+    ).toBeNull();
+    await expect(
+      canvas.queryByRole("button", { name: "Create token" }),
+    ).toBeNull();
+    await expect(
+      canvas.getByRole("button", { name: "Return as Grace Hopper" }),
+    ).toBeVisible();
+  },
 };
 
 /** The profile reads until "Edit"; Cancel, or Esc, puts it back without saving. */

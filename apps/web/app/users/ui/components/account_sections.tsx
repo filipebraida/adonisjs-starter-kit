@@ -72,8 +72,11 @@ export function ProfileSection({ user }: { user: Data.Users.User.Variants['forPr
   )
 }
 
-/** The signed-in user's password: never shown; "Change password" opens the form in place. */
-export function PasswordSection() {
+/**
+ * The signed-in user's password: never shown; "Change password" opens the form
+ * in place. `canChange` is false while an admin is acting as this user.
+ */
+export function PasswordSection({ canChange }: { canChange: boolean }) {
   const { t } = useTranslation()
   const [changing, setChanging] = useState(false)
 
@@ -83,6 +86,10 @@ export function PasswordSection() {
         <PasswordForm onClose={() => setChanging(false)} />
       </Editing>
     )
+  }
+
+  if (!canChange) {
+    return <p className="text-sm text-muted-foreground">{t('users.password.impersonating')}</p>
   }
 
   return (

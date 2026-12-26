@@ -9,7 +9,7 @@ export default class UpdateProfileController {
   public async handle({ auth, bouncer, request, response }: HttpContext) {
     const user = auth.getUserOrFail()
 
-    await bouncer.with(UserPolicy).authorize('update', user)
+    await bouncer.with(UserPolicy).authorize('updateProfile', user)
 
     const payload = await request.validateUsing(updateProfileValidator)
 

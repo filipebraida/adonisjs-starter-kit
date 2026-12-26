@@ -35,7 +35,7 @@ export default class UsersController {
         usersData.map(async (user) => [
           user.id,
           {
-            update: await policy.allows('update', user),
+            update: await policy.allows('update', user, mark),
             delete: await policy.allows('delete', user),
             impersonate: await bouncer.with(ImpersonatePolicy).allows('create', user, mark),
           },
@@ -60,24 +60,28 @@ export default class UsersController {
     })
   }
 
-  public async create({ bouncer, inertia }: HttpContext) {
+  public async create({ auth, bouncer, inertia, session }: HttpContext) {
     await bouncer.with(UserPolicy).authorize('create')
+    const mark = currentImpersonation(session, auth.user!.id)
 
     return inertia.modal(
       'users/create',
       {
         institutionalRoles: await institutionalRoles(),
-        canManageRoles: await bouncer.with(UserPolicy).allows('manageRoles'),
-        canGrantAdmin: await bouncer.with(UserPolicy).allows('grantAdmin'),
+        canManageRoles: await bouncer.with(UserPolicy).allows('manageRoles', mark),
+        canGrantAdmin: await bouncer.with(UserPolicy).allows('grantAdmin', mark),
       },
       { route: 'users.index' }
     )
   }
 
-  public async store({ auth, bouncer, request, response }: HttpContext) {
+  public async store({ auth, bouncer, request, response, session }: HttpContext) {
     await bouncer.with(UserPolicy).authorize('create')
 
     const payload = await request.validateUsing(createUserValidator)
+    await bouncer
+      .with(UserPolicy)
+      .authorize('startWithRole', payload.role, currentImpersonation(session, auth.user!.id))
 
     await new CreateUser().handle({
       fullName: payload.fullName,
@@ -90,28 +94,30 @@ export default class UsersController {
     return response.redirect().toRoute('users.index')
   }
 
-  public async edit({ bouncer, inertia, params }: HttpContext) {
+  public async edit({ auth, bouncer, inertia, params, session }: HttpContext) {
     const user = await User.findOrFail(params.id)
     await user.load('roles')
 
-    await bouncer.with(UserPolicy).authorize('update', user)
+    const mark = currentImpersonation(session, auth.user!.id)
+    await bouncer.with(UserPolicy).authorize('update', user, mark)
 
     return inertia.modal(
       'users/edit',
       {
         user: UserTransformer.transform(user).useVariant('forEdit'),
         institutionalRoles: await institutionalRoles(),
-        canManageRoles: await bouncer.with(UserPolicy).allows('manageRoles'),
-        canGrantAdmin: await bouncer.with(UserPolicy).allows('grantAdmin'),
+        canManageRoles: await bouncer.with(UserPolicy).allows('manageRoles', mark),
+        canGrantAdmin: await bouncer.with(UserPolicy).allows('grantAdmin', mark),
       },
       { route: 'users.index' }
     )
   }
 
-  public async update({ auth, bouncer, params, request, response }: HttpContext) {
+  public async update({ auth, bouncer, params, request, response, session }: HttpContext) {
     const user = await User.findOrFail(params.id)
 
-    await bouncer.with(UserPolicy).authorize('update', user)
+    const mark = currentImpersonation(session, auth.user!.id)
+    await bouncer.with(UserPolicy).authorize('update', user, mark)
 
     const payload = await request.validateUsing(editUserValidator, { meta: { userId: params.id } })
 

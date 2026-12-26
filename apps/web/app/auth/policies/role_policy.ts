@@ -6,6 +6,7 @@ import Authorizer from '#core/authz/authorizer'
 
 import { CAPABILITIES_AUTH } from '#auth/enums/capability'
 import type User from '#auth/models/user'
+import type { ImpersonationMark } from '#auth/enums/impersonation'
 
 /** The roles page. It takes the capability to assign roles: whoever grants roles already decides privilege. */
 @inject()
@@ -18,7 +19,9 @@ export default class RolePolicy extends BasePolicy {
     return this.authz.can(currentUser, CAPABILITIES_AUTH.usersManageRoles)
   }
 
-  async manage(currentUser: User): Promise<AuthorizerResponse> {
+  /** Closed to an impersonated session: what a role grants outlives it. */
+  async manage(currentUser: User, mark: ImpersonationMark | null): Promise<AuthorizerResponse> {
+    if (mark !== null) return false
     return this.authz.can(currentUser, CAPABILITIES_AUTH.usersManageRoles)
   }
 }

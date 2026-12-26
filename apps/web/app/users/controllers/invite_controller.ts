@@ -2,6 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 
 import InviteUser from '#users/actions/invite_user'
 import { institutionalRoles } from '#auth/queries/roles_query'
+import { currentImpersonation } from '#auth/enums/impersonation'
 import UserPolicy from '#users/policies/user_policy'
 import { inviteUserValidator } from '#users/validators/users'
 
@@ -10,24 +11,28 @@ import { inviteUserValidator } from '#users/validators/users'
  * invitee a link to choose a password.
  */
 export default class InviteController {
-  public async show({ bouncer, inertia }: HttpContext) {
+  public async show({ auth, bouncer, inertia, session }: HttpContext) {
     await bouncer.with(UserPolicy).authorize('invite')
+    const mark = currentImpersonation(session, auth.user!.id)
 
     return inertia.modal(
       'users/invite',
       {
         institutionalRoles: await institutionalRoles(),
-        canManageRoles: await bouncer.with(UserPolicy).allows('manageRoles'),
-        canGrantAdmin: await bouncer.with(UserPolicy).allows('grantAdmin'),
+        canManageRoles: await bouncer.with(UserPolicy).allows('manageRoles', mark),
+        canGrantAdmin: await bouncer.with(UserPolicy).allows('grantAdmin', mark),
       },
       { route: 'users.index' }
     )
   }
 
-  public async store({ auth, i18n, bouncer, request, response }: HttpContext) {
+  public async store({ auth, i18n, bouncer, request, response, session }: HttpContext) {
     await bouncer.with(UserPolicy).authorize('invite')
 
     const payload = await request.validateUsing(inviteUserValidator)
+    await bouncer
+      .with(UserPolicy)
+      .authorize('startWithRole', payload.role, currentImpersonation(session, auth.user!.id))
 
     await new InviteUser().handle({
       email: payload.email,
