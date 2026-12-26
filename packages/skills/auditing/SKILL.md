@@ -16,7 +16,7 @@ Each row: actor (`user_type`/`user_id`), `event`, `auditable_type`/`auditable_id
 - **Two ways to record:**
   - **Model CRUD** — `compose(..., Auditable)` on the model records `created`/`updated`/`deleted` with the changed fields. Set `static auditableName` from `AUDITABLE_TYPES`, `auditMask` for secrets (`['password']`), `auditExclude` for noise.
   - **Security events** — `model.auditCustom(AUDIT_EVENTS.X, { old, new, metadata })` inside the action, for what is not a plain model write: role changes (assignments live in authz tables), impersonation, access tokens, invites.
-- **Write through the model** (`save()`, `delete()`) whenever the write must be audited. `Model.query().update()` / `.delete()` bypass the hooks and leave no row.
+- **Write through the model** (`save()`, `delete()`) whenever the write must be audited. `Model.query().update()` / `.delete()` run in the database: no instance is loaded, so no hook runs and no row is left. See [Bulk writes](#bulk-writes).
 - **Events are a closed list**: `AUDIT_EVENTS` in `app/auth/enums/audit_event.ts`. Add the value there and its label in `users.activity.events.<value>` (every locale). Never store a label in the enum.
 - **Inside a transaction**, record on the transaction: `model.useTransaction(trx).auditCustom(...)`, so a rollback drops the audit too.
 - **Record in the action, not in a listener** — the actor and request metadata come from the request's `HttpContext` (`useAsyncLocalStorage: true` in `config/app.ts`).
@@ -68,6 +68,27 @@ await invoice.auditCustom(AUDIT_EVENTS.INVOICE_VOIDED, {
 
 Add `INVOICE_VOIDED` to `AUDIT_EVENTS` and `users.activity.events.invoice_voided` to every locale.
 
+### Bulk writes
+
+The lint (`adonis/audited-bulk-write`) reports `Model.query()…update()/delete()/increment()` on an `Auditable` model. Choose by what the trail must answer:
+
+| The change                                                      | Write it as                                                                             |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Someone may ask who changed this row                            | Load the instances and `save()` / `delete()` each, on the action's transaction          |
+| One decision over many rows, and a query per row costs too much | Keep the bulk write and record the decision with `auditCustom`, on the same transaction |
+| Nobody's decision: a derived column, a counter the app rebuilds | Keep the bulk write; the trail does not need it                                         |
+
+The last two need the reason right above the write, one comment per write:
+
+```ts
+// audit-exempt: closing the month is recorded once, by auditCustom on the batch
+await Invoice.query({ client: trx }).where('batchId', batch.id).update({ status: 'closed' })
+```
+
+The marker is a claim a reviewer checks, never a way to get the lint green: if you cannot name who relies on the trail not having the row, write through the model.
+
+The lint does not see a write through a relation (`user.related('x').query().delete()`), a query kept in a variable or `db.from('users')`, and it cannot tell whether `auditCustom` ran or used the right transaction. Only a spec that reads the audit rows proves it.
+
 ### Test it
 
 ```ts
@@ -80,6 +101,7 @@ For the actor and request metadata, go through HTTP (`client.post(...).loginAs(u
 ## Anti-patterns
 
 - ❌ `query().update()` on an audited model — no audit row.
+- ❌ `audit-exempt` on a change a person made and nothing else records.
 - ❌ Recording the event in a listener — no actor, no IP.
 - ❌ A token value, password or hash in `auditCustom` payloads.
 - ❌ Event strings inline (`'voided'`) — use `AUDIT_EVENTS`.

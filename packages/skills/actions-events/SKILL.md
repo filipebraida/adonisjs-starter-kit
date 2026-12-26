@@ -22,6 +22,8 @@ Start with the user intent, the rule that must hold, and what must roll back tog
 
 **Deletion test:** remove one caller mentally. Would the other callers still use the same rule unchanged? If removing a feature means untangling flags in a shared class, keep the orchestration separate. Never duplicate a security invariant just to keep a file local.
 
+**A calculation stays a function.** Export it from `services/` without a class; a class earns its place when a test must replace it (an integration, a domain operation that does I/O). The lint only reads `async` and `Promise<...>` in the signature: it misses synchronous I/O and an inferred promise, so do not take a green lint as proof that a function is pure, and do not wrap one in a class to please it.
+
 Before extracting, read [architecture decisions and sources](references/architecture-decisions.md). For coupled writes or external effects, read [transactions and effects](references/transactions-and-effects.md).
 
 ## Dispatch or event?
@@ -207,7 +209,7 @@ One spec per layer, each in the folder that mirrors its source — see [[testing
 - ❌ Business logic in the controller (`if (user.isX) { ... } await something()`) — move it to an action.
 - ❌ Multiple public methods on an action — split into separate action files.
 - ❌ Listener that reaches into another module's DB directly — cross-module effects should emit their own domain event from the source module and be handled by a listener that owns the destination.
-- ❌ Emitting or dispatching from inside a `db.transaction(...)` — if the transaction rolls back, the effect is already on its way. Do it **after** the trx commits.
+- ❌ Emitting or dispatching from inside a `db.transaction(...)` — if the transaction rolls back, the effect is already on its way. Do it **after** the trx commits. The lint sees the callback of `transaction()`, not a helper called from it or a transaction opened by hand.
 
 ## Related skills
 

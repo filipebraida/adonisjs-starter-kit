@@ -34,7 +34,10 @@ Always wired: the `#<mod>/*` alias, the `#<mod>/routes` line in `start/routes.ts
 - **Preloads go in** `apps/web/adonisrc.ts` → `preloads`. Add `#<mod>/start/events` if the module binds listeners, `#<mod>/start/view` if it mounts edge templates.
 - **Migrations/seeders** paths append to `apps/web/config/database.ts` → `connections.postgres.migrations.paths` and `seeders.paths`.
 - **Durable workflows** — a module's `workflows/` folder is found on its own: `config/durable.ts` (`workflowsPath`) reads `moduleDirs(app.makePath(), 'workflows')` (`#core/utils/module_dirs`), and the engine scans those folders at boot.
-- **Lint** — `apps/web/module_dependencies.json` declares permitted imports. Use aliases even inside the same module. Justified exceptions belong in named blocks in `apps/web/eslint.config.js`.
+- **Lint** — `apps/web/module_dependencies.json` declares permitted imports. Use aliases even inside the same module; `eslint --fix <file>` rewrites a relative one when the target is certain. Justified exceptions belong in named blocks in `apps/web/eslint.config.js`.
+- **When a boundary fails**, ask who owns the behavior before touching the lists. Move it to a common dependency, or emit an event when the other module only reacts. A new entry in `module_dependencies.json` says the module cannot live without the other.
+- **Composition is not a module's business.** `composition` lists the few files that may import every module (shared props, navigation); `entrypoints`, the ones no module imports back, because through them it would depend on all. A module reaches what they carry through shared props or `#core/authz/authorizer`. `start/kernel.ts` and `config/auth.ts` are meant to be read by modules and are not entrypoints.
+- **Layers** are checked at runtime imports: services, models, queries, policies, transformers and validators never import an action. `import type` passes.
 - **i18n** — if the module has UI strings, drop JSON in `resources/lang/{en,pt}/<mod>.json`. Two locales are canonical; both must exist.
 
 ## Repo refs

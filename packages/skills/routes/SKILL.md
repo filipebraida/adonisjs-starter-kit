@@ -85,7 +85,7 @@ Two options, in order of preference:
 
 ## Anti-patterns
 
-- ❌ Numeric `:id` without `.where('id', router.matchers.number())` — 500 on any non-numeric URL. The lint checks string routes; a `router.resource(...)` needs the `.where(...)` by hand.
+- ❌ Numeric `:id` without `.where('id', router.matchers.number())` — 500 on any non-numeric URL. The lint checks string routes and `router.resource(...)`.
 - ❌ Direct `import XController from ...` instead of `controllers.<mod>.X` from `#generated/controllers`.
 - ❌ Route without `.as(...)` — no `urlFor` can reach it.
 - ❌ Verb action stuffed into the resource controller as an extra method — pollutes route naming and forces `.only([...])` to grow.

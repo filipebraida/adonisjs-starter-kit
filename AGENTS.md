@@ -7,7 +7,7 @@ AdonisJS 7 + Inertia/React 19 starter kit, pnpm monorepo. The app is `apps/web`;
 - **Copy the closest existing example.** The repo is consistent: search for the pattern first, then mirror it. Do not invent a new shape.
 - **Minimal diff.** No unrelated refactors, renames or import reshuffles. If the task grows, ask before expanding it.
 - **Never `eslint-disable`.** A justified exception is a named block in `apps/web/eslint.config.js` with a comment saying why.
-- **Import code by alias** under `app/`, including same-module imports and reexports. Relative paths are for assets (images, fonts, styles).
+- **Import code by alias** under `app/`, including same-module imports and reexports. Relative paths are for assets (images, fonts, styles). `eslint --fix <file>` writes the alias when the target is certain; otherwise choose it yourself.
 - **English** for identifiers, files, routes, comments and spec titles. User-facing text only through i18n keys, in every locale (`en`, `pt`).
 - **Comments only for a non-obvious why** (a hidden constraint, an invariant, a workaround). Never narrate what the code does.
 - **Prefer editing an existing file** to creating one. No README or doc files unless asked.
@@ -58,7 +58,8 @@ Only `core` has `utils/` (the one utils of the app), `authz/` and `hooks/`.
 
 ## Invariants the tools rely on
 
-- **Dependencies between modules:** `apps/web/module_dependencies.json` lists allowed imports. `core` imports no module; `auth` imports only `core`. Shared props and `core/ui/app/navigation.ts` compose modules. ESLint checks static paths, including literal `import()` calls and reexports.
+- **Dependencies between modules:** `apps/web/module_dependencies.json` lists allowed imports. `core` imports no module; `auth` imports only `core`. ESLint checks static paths, including literal `import()` calls and reexports.
+- **Composition and entrypoints** (`apps/web/eslint.config.js`): a `composition` file may import every module (the shared props, `core/ui/app/navigation.ts`). An `entrypoints` file is one no module imports back, except for its types (`config/capabilities.ts`, the Inertia middleware, `app.tsx`, `ssr.tsx`). Adding a file to either list is a design decision, not a lint fix.
 - **Names and places feed generated files.** Nothing errors when they are wrong; the entry is just missing. After adding one, run `pnpm ace codegen`:
   - `*_controller.ts` and `*_transformer.ts` are indexed into `#generated/controllers` and the shared props.
   - `*_policy.ts` is indexed into `#generated/policies`, the Bouncer registry.
@@ -108,7 +109,8 @@ Load the matching skill before working. The source is `packages/skills/`; instal
 - `pnpm dev` may already be running on `:3333`, on the developer's database. For a throwaway server, use another `PORT` and your own `DB_*`.
 - `.claude/settings.json` denies reading `.env` and asks before `git push`. A headless run (`claude -p`) cannot answer an ask, so an unattended pipeline that pushes must override that rule.
 - `app/core/database/schema.ts` and `.adonisjs/` are generated but committed: regenerate them, never edit them by hand.
-- `Model.query().update()` / `.delete()` skip the audit trail; write through the model when the change must be audited.
+- `Model.query().update()` / `.delete()` skip the audit trail; write through the model when the change must be audited. The lint reports the direct form on `Auditable` models; an exception is a decision, see the `auditing` skill.
+- The commit hook runs ESLint with a cache, on the staged files only: a model that becomes `Auditable` does not recheck the files that write to it. `pnpm lint` and CI run without the cache.
 - The inbox's own routes (`/_notifications/*`, mounted by `router.notifications()` in `app/notifications/routes.ts`) belong to the package, not a controller of the kit: they need a signed-in user and act only on that user's inbox, so no policy gates them.
 - The console of the durable workflows (`/workflows`, `config/durable_dashboard.ts`) belongs to the library, not an Inertia page: the admin menu opens it as an external link, and the config's `authorize` gates it by `workflows.view`, not a policy.
 - `lefthook` runs Prettier + ESLint on staged files at commit and the typecheck at push.
