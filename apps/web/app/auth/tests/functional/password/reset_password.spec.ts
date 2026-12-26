@@ -164,4 +164,62 @@ test.group('Endpoint /reset-password/:token', (group) => {
     assert.equal(audit.metadata?.url, '/reset-password/[redacted]')
     assert.notInclude(JSON.stringify(audit.serialize()), token)
   })
+
+  test('no answer of the link tells its URL to another request', async ({ client, assert }) => {
+    const user = await UserFactory.create()
+    const { token } = await new PasswordResetService().generateToken(user)
+    const url = `/reset-password/${token}`
+    const password = { password: 'senha-nova-456', passwordConfirmation: 'senha-nova-456' }
+
+    const answers = {
+      form: await client.get(url).withInertia(),
+      refused: await client
+        .post(url)
+        .withCsrfToken()
+        .redirects(0)
+        .json({ ...password, password: 'x' }),
+      done: await client.post(url).withCsrfToken().redirects(0).json(password),
+      usedUp: await client.get(url).redirects(0),
+      usedUpForm: await client.post(url).withCsrfToken().redirects(0).json(password),
+    }
+
+    for (const [name, answer] of Object.entries(answers)) {
+      assert.equal(answer.header('referrer-policy'), 'no-referrer', name)
+    }
+    // Only these pages: the rest of the app relies on the Referer.
+    const other = await client.get('/forgot-password').withInertia()
+    assert.isUndefined(other.header('referrer-policy'))
+  })
+
+  test('without a Referer, a refused form and a language switch come back to the link', async ({
+    client,
+    assert,
+  }) => {
+    const user = await UserFactory.create()
+    const { token } = await new PasswordResetService().generateToken(user)
+    const url = `/reset-password/${token}`
+
+    const refused = await client
+      .post(url)
+      .withCsrfToken()
+      .redirects(0)
+      .json({ password: 'x', passwordConfirmation: 'x' })
+    assert.equal(refused.header('location'), url)
+
+    const form = await client.get(url).withInertia()
+    const switched = await client
+      .post('/switch/pt')
+      .withSession(form.session())
+      .withCsrfToken()
+      .redirects(0)
+    assert.equal(switched.header('location'), url)
+
+    const done = await client
+      .post(url)
+      .withSession(form.session())
+      .withCsrfToken()
+      .redirects(0)
+      .json({ password: 'senha-nova-456', passwordConfirmation: 'senha-nova-456' })
+    assert.notInclude(JSON.stringify(done.session()), token)
+  })
 })

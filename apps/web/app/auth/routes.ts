@@ -33,10 +33,12 @@ router
 router
   .get('/reset-password/:token', [controllers.auth.ResetPassword, 'show'])
   .where('token', RESET_TOKEN)
+  .use(middleware.credentialLink())
   .as('auth.reset_password.show')
 router
   .post('/reset-password/:token', [controllers.auth.ResetPassword, 'store'])
   .where('token', RESET_TOKEN)
+  .use(middleware.credentialLink())
   .as('auth.reset_password.handle')
 
 router
