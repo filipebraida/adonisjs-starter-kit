@@ -4,6 +4,7 @@ import limiter from '@adonisjs/limiter/services/main'
 import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
 
+import { AUDIT_EVENTS } from '#auth/enums/audit_event'
 import PasswordResetService from '#auth/services/password_reset_service'
 import ResetPasswordToken from '#auth/models/reset_password_token'
 import { UserFactory } from '#auth/database/factories/user'
@@ -147,5 +148,20 @@ test.group('Endpoint /reset-password/:token', (group) => {
 
     const afterReset = await signIn('new-password-2')
     assert.notEqual(afterReset.header('location'), '/login')
+  })
+
+  test('the audit of a reset names the route, never the token', async ({ client, assert }) => {
+    const user = await UserFactory.create()
+    const { token } = await new PasswordResetService().generateToken(user)
+
+    await client
+      .post(`/reset-password/${token}?from=mail`)
+      .redirects(0)
+      .withCsrfToken()
+      .json({ password: 'new-password-2', passwordConfirmation: 'new-password-2' })
+
+    const audit = await user.audits().where('event', AUDIT_EVENTS.UPDATED).firstOrFail()
+    assert.equal(audit.metadata?.url, '/reset-password/[redacted]')
+    assert.notInclude(JSON.stringify(audit.serialize()), token)
   })
 })
