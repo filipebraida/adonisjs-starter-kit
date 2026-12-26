@@ -38,6 +38,10 @@ If it trips (exit `124`/`137`), rerun once with a longer timeout. Finishing then
 
 Never assume a table is empty or holds only your rows (a developer may have seeded `app_test`, a spec may commit outside the transaction), so a total, a "first row" or a fixed name or e-mail depends on its state (the lint rejects table totals). Assert on the rows this test created: `db.assertHas('users', { id: user.id })`, `user.inbox().where('type', 'UserWelcomeNotification')`. Make natural keys unique with `marker()` / `taggedEmail()` from `#tests/helpers/marker` (`const email = taggedEmail(marker('invite'))`). Entities come from factories, never hand-built rows.
 
+## Two requests at once
+
+The global transaction puts every query on one connection, so it can never show a race. A concurrency test goes in its own group, without `wrapInGlobalTransaction`, commits its rows and deletes them in `cleanup`. `contend` (`#tests/helpers/contention`) holds the lock the calls compete for until they all wait on it, so the overlap is real and not a matter of timing. Assert on what each call returned **and** on the rows left. Canonical: `app/auth/tests/unit/actions/reset_password.spec.ts`.
+
 ## Mandatory fakes by dependency
 
 Every side-effect dependency needs an explicit fake so no test reaches real infra:
@@ -222,7 +226,8 @@ const auth = { use: () => ({ login }) } as unknown as Parameters<Action['handle'
   setWorkflowEngineResolver(() => t.engine)
   cleanup(() => setWorkflowEngineResolver(undefined))
 
-  await new SendWelcome().handle({ user, token: 'invite-token', translations, message: 'Hi' })
+  const issued = await new PasswordResetService().generateToken(user)
+  await new SendWelcome().handle({ user, resetTokenId: issued.id, translations })
 
   const [run] = await t.store.listRuns({}) // the one run it scheduled
   await t.engine.waitForRun(run.id)
@@ -233,13 +238,14 @@ const auth = { use: () => ({ login }) } as unknown as Parameters<Action['handle'
   using mails = mail.fake()
   router.commit() // the mail signs a named route; only the functional suite's HTTP server commits them
   const user = await UserFactory.create()
+  const issued = await new PasswordResetService().generateToken(user)
 
   const t = createTestEngine()
   const { name, version } = SendWelcomeWorkflow.workflow
   t.engine.register(name, version, (ctx, input) =>
     new SendWelcomeWorkflow().run(ctx, input as SendWelcomeInput)
   )
-  await t.run(name, { userId: user.id, token: 'invite-token', translations }, 'run-1')
+  await t.run(name, { userId: user.id, resetTokenId: issued.id, translations }, 'run-1')
 
   await assertRunStatus(t.store, 'run-1', 'completed')
   mails.mails.assertSent(WelcomeNotification, (sent) => sent.message.hasTo(user.email))

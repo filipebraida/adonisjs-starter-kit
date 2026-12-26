@@ -124,13 +124,14 @@ using mails = mail.fake()
 // The mail signs a named route; only the functional suite's HTTP server commits them.
 router.commit()
 const user = await UserFactory.create()
+const issued = await new PasswordResetService().generateToken(user)
 
 const t = createTestEngine()
 const { name, version } = SendWelcomeWorkflow.workflow
 t.engine.register(name, version, (ctx, input) =>
   new SendWelcomeWorkflow().run(ctx, input as SendWelcomeInput)
 )
-await t.run(name, { userId: user.id, token: 'invite-token', translations }, 'run-1')
+await t.run(name, { userId: user.id, resetTokenId: issued.id, translations }, 'run-1')
 
 await assertRunStatus(t.store, 'run-1', 'completed')
 mails.mails.assertSent(WelcomeNotification, (sent) => sent.message.hasTo(user.email))

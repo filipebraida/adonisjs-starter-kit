@@ -26,7 +26,34 @@ Durability starts when the run is stored. The commit and the dispatch are two wr
 
 Raise a critical effect with the team before writing it. Do not claim exactly-once or guaranteed delivery from `await`.
 
+## A credential in a workflow
+
+Before a value enters an event, a run or an audit row, ask: is it a credential or an identifier? Where will it be stored, for how long, and who can read that history?
+
+A credential stays in its own table. The run carries the **id of that issue**, and the step reads the secret right before the effect (`PasswordResetService.issuedToken`). Do not look up "the current token of this user" instead: an old run would then mail a credential issued later, for another reason. Once the token was used, replaced, revoked or expired, the step ends without sending. Prove it with a marker value: the serialized run and checkpoints must not contain it, also when the step fails.
+
+Changing the input of a workflow that is live: the runs already stored have the old shape. Accept both while they last (`IssuedToken`), or bump `version` and drain.
+
+## Two at once
+
+Ask what must still be true after two of these run together, then pick the smallest guard:
+
+| The rule                                   | Guard                                                                                         | Canonical                                |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| A credential works once                    | Lock its owner's row, read the credential **again** under the lock, revoke it with the change | `auth/actions/reset_password.ts`         |
+| At most one row per owner                  | Lock the owner, plus a unique index for the writer that forgets                               | `auth/actions/request_password_reset.ts` |
+| At least one holder remains                | Lock the row every removal shares (the role), then count                                      | `RoleAssignments.requireAnotherAdmin`    |
+| Create if missing, and know who created it | `pg_advisory_xact_lock` on the name, then look: there is no row to lock yet                   | `auth/actions/create_role.ts`            |
+
+Take locks in one order everywhere (the user, then the role or the token), or two actions deadlock.
+
+## A library that writes on its own connection
+
+`useTransaction` on the model does not reach a provider that opens its own client: `User.accessTokens` (`@adonisjs/auth`) has no public way to receive one. Do not write to its table or override its internals. What is left is **compensation, not atomicity**: a crash between the writes leaves the first one alone. Do not call it a transaction. Order the writes so that a failure lands on the safe side, let the original error out, and log by id what could not be undone: a creation is taken back when its audit fails (`users/actions/create_token.ts`), a revocation stands (`delete_token.ts`).
+
 ## Prove it
+
+- `auth/tests/unit/actions/reset_password.spec.ts`: fail after the last write (a listener of `audit:created` that throws) and reload the password, the token and the audit; then use one link twice at once with `contend`.
 
 - `users/tests/unit/actions/update_user.spec.ts`: try self-demotion with a new name; then force a duplicate email after changing roles. Reload the user, assignments and audit rows.
 - `users/tests/unit/actions/invite_user.spec.ts`: fail token generation and assert that the account is absent and the emitter recorded nothing.

@@ -21,7 +21,8 @@ Each row: actor (`user_type`/`user_id`), `event`, `auditable_type`/`auditable_id
 - **Inside a transaction**, record on the transaction: `model.useTransaction(trx).auditCustom(...)`, so a rollback drops the audit too.
 - **Record in the action, not in a listener** — the actor and request metadata come from the request's `HttpContext` (`useAsyncLocalStorage: true` in `config/app.ts`).
 - **Actor under impersonation**: `user_id` is whoever is signed in — the target. The `impersonated_by` resolver adds the admin behind it from the session mark (`currentImpersonation`), and drops a stale mark.
-- **Never put a secret in `new`/`old`/`metadata`** — record a token's id and name, never its value.
+- **A row says something changed.** Attempt or change? The kit records changes: when an operation may find nothing to do (a role that exists, the same capabilities, a token already gone), learn that before recording, under the lock that keeps it true (`app/auth/actions/create_role.ts`).
+- **Never put a secret in `new`/`old`/`metadata`** — record a token's id and name, never its value. The `url` resolver hides a route's `:token` and leaves the query string out; a credential under another param name must be added there.
 - **Silence high-volume routes** with the `skipAudit` named middleware; escape it for one event with `auditing.withAuditing(...)`.
 - **Left to each application** (document the choice in the app):
   - Masking personal data (CPF, name, e-mail) per field: `static auditMask` with a strategy (`keep-last`, `keep-first`, custom `redact`).

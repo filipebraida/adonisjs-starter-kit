@@ -29,7 +29,8 @@ On the frontend the shared `authz` prop (`{ roles, permissions }`, built by `bui
 - **Escalation guards** are defense in depth on top of validators:
   - `createWithRole` requires `users.manage_roles` for any non-default initial role.
   - `replace` requires that capability for every actual change and throws `AdminLockoutException` on self-demotion. Unchanged roles need no extra capability or audit.
-  - Both use the action's transaction. An invalid profile update also rolls back its role change and audit.
+  - `requireAnotherAdmin` refuses to take the `admin` role from its last holder (`LastAdminException`), by `replace` or by `DeleteUser`, also when two removals run at once. It looks for another **account** with the role: an institutional role with the same capabilities does not count, nor would another kind of subject. The kit has no suspended accounts; an app that adds them must leave them out of that query. A new way to remove an account or a role must call it.
+  - All use the action's transaction. An invalid profile update also rolls back its role change and audit.
 - **Permission cache**: the library caches role and permission reads per request on its own (AsyncLocalStorage is on in `config/app.ts`), so every check in a request costs one read; outside a request each check reads the store. Don't pass a `cache` of your own. Grants changed mid-request apply from the next request.
 
 ## Repo refs
