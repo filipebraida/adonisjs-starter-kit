@@ -1,7 +1,9 @@
+import app from '@adonisjs/core/services/app'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
 import sinon from 'sinon'
 
+import { AuthzService } from '@adonis-agora/authz'
 import authz from '@adonis-agora/authz/services/main'
 
 import CreateRole from '#auth/actions/create_role'
@@ -15,6 +17,8 @@ import RoleNotFoundException from '#auth/exceptions/role_not_found_exception'
 import StructuralRoleException from '#auth/exceptions/structural_role_exception'
 import UnknownCapabilityException from '#auth/exceptions/unknown_capability_exception'
 import { UserFactory } from '#auth/database/factories/user'
+import { contend } from '#tests/helpers/contention'
+import { marker } from '#tests/helpers/marker'
 import { withRole } from '#tests/helpers/rbac'
 
 test.group('Role actions', (group) => {
@@ -132,5 +136,78 @@ test.group('Role actions', (group) => {
     const roles = await authz.store.listRoles()
     assert.notInclude(roles, 'auditor')
     assert.include(roles, 'reviewer')
+  })
+
+  test('creating a role that exists records no creation', async ({ assert }) => {
+    const admin = await UserFactory.create()
+    const other = await UserFactory.create()
+    await new CreateRole().handle({ name: 'auditor', executor: admin })
+
+    await new CreateRole().handle({ name: 'auditor', executor: other })
+
+    assert.include(await authz.store.listRoles(), 'auditor')
+    assert.isEmpty(await other.audits().where('event', AUDIT_EVENTS.ROLE_CREATED))
+  })
+
+  test('saving the same capabilities records no change', async ({ assert }) => {
+    const admin = await UserFactory.create()
+    await new CreateRole().handle({ name: 'auditor', executor: admin })
+    const input = {
+      role: 'auditor',
+      capabilities: [CAPABILITIES_AUTH.usersManageRoles],
+      executor: admin,
+    }
+
+    await new UpdateRoleCapabilities().handle(input)
+    await new UpdateRoleCapabilities().handle(input)
+
+    const audits = await admin.audits().where('event', AUDIT_EVENTS.ROLE_CAPABILITIES_CHANGED)
+    assert.lengthOf(audits, 1)
+  })
+})
+
+test.group('Role actions, two at once', () => {
+  test('one of two creations of the same name is recorded', async ({ assert, cleanup }) => {
+    const name = marker('role').toLowerCase()
+    const executors = await UserFactory.createMany(2)
+    cleanup(async () => {
+      await authz.store.deleteRole(name)
+      for (const executor of executors) await executor.delete()
+    })
+
+    await contend(
+      (trx) => trx.rawQuery('SELECT pg_advisory_xact_lock(hashtext(?))', [`role:${name}`]),
+      executors.map((executor) => () => new CreateRole().handle({ name, executor }))
+    )
+
+    const audits = await Promise.all(
+      executors.map((executor) =>
+        executor.audits().where('event', AUDIT_EVENTS.ROLE_CREATED).first()
+      )
+    )
+    assert.lengthOf(audits.filter(Boolean), 1)
+    assert.include(await authz.store.listRoles(), name)
+  })
+
+  test('a role being assigned is not deleted under its new member', async ({ assert, cleanup }) => {
+    const name = marker('role').toLowerCase()
+    const [member, executor] = await UserFactory.createMany(2)
+    cleanup(async () => {
+      await authz.store.deleteRole(name)
+      await member.delete()
+      await executor.delete()
+    })
+    await authz.store.createRole(name)
+
+    const service = await app.container.make(AuthzService)
+    const ref = service.refOf(member)!
+
+    const [result] = await contend(
+      (trx) => authz.store.withClient(trx).assignRole(ref, name),
+      [() => new DeleteRole().handle({ role: name, executor })]
+    )
+
+    assert.instanceOf((result as PromiseRejectedResult).reason, RoleHasMembersException)
+    assert.deepEqual(await member.getRoles(), [name])
   })
 })

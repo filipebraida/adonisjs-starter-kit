@@ -6,6 +6,7 @@ import { AUDIT_EVENTS } from '#auth/enums/audit_event'
 import { isStructuralRole } from '#auth/enums/role'
 import StructuralRoleException from '#auth/exceptions/structural_role_exception'
 import type User from '#auth/models/user'
+import { roleExists } from '#auth/queries/roles_query'
 
 export interface CreateRoleInput {
   name: string
@@ -15,7 +16,7 @@ export interface CreateRoleInput {
 /**
  * Creates an institutional role with no capability, and its audit row, in one
  * transaction: capabilities are ticked on the roles page. Creating one that
- * exists is not an error. A role has no auditable model, so the trail sits on
+ * exists is not an error, and records nothing. A role has no auditable model, so the trail sits on
  * the executor with the role in metadata.
  * @throws StructuralRoleException if the name is a role defined in code.
  */
@@ -25,6 +26,11 @@ export default class CreateRole {
     if (isStructuralRole(name)) throw new StructuralRoleException()
 
     await db.transaction(async (trx) => {
+      // The store does not say whether it created the role, and there is no row
+      // to lock yet: the lock on the name makes a second creation see the first.
+      await trx.rawQuery('SELECT pg_advisory_xact_lock(hashtext(?))', [`role:${name}`])
+      if (await roleExists(name, trx)) return
+
       await authz.store.withClient(trx).createRole(name)
       await executor
         .useTransaction(trx)

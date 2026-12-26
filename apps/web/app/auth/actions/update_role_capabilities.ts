@@ -19,7 +19,8 @@ export interface UpdateRoleCapabilitiesInput {
 
 /**
  * Sets an institutional role's capabilities to exactly the given list, with
- * its audit row, in one transaction: what is not listed is revoked.
+ * its audit row, in one transaction: what is not listed is revoked. The list
+ * it already has changes nothing and records nothing.
  * @throws StructuralRoleException if the role is defined in code.
  * @throws UnknownCapabilityException if a capability is outside the vocabulary.
  * @throws RoleNotFoundException if the role was never created.
@@ -41,14 +42,12 @@ export default class UpdateRoleCapabilities {
 
       const store = authz.store.withClient(trx)
       const current = await store.getRolePermissions(role)
+      const revoked = current.filter((capability) => !capabilities.includes(capability))
+      const granted = capabilities.filter((capability) => !current.includes(capability))
+      if (revoked.length === 0 && granted.length === 0) return
 
-      for (const capability of current) {
-        if (!capabilities.includes(capability))
-          await store.revokePermissionFromRole(role, capability)
-      }
-      for (const capability of capabilities) {
-        if (!current.includes(capability)) await store.givePermissionToRole(role, capability)
-      }
+      for (const capability of revoked) await store.revokePermissionFromRole(role, capability)
+      for (const capability of granted) await store.givePermissionToRole(role, capability)
 
       await executor.useTransaction(trx).auditCustom(AUDIT_EVENTS.ROLE_CAPABILITIES_CHANGED, {
         old: { capabilities: [...current].sort() },
