@@ -11,6 +11,8 @@ import { UserFactory } from '#auth/database/factories/user'
 import { assertForbiddenRedirect } from '#tests/helpers/http'
 import { marker, taggedEmail } from '#tests/helpers/marker'
 import { withRole } from '#tests/helpers/rbac'
+import { sessionIdentity } from '#auth/services/session_user_provider'
+import { impersonating, impersonationMark } from '#tests/helpers/session'
 
 test.group('Endpoint /users/impersonate/:id', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
@@ -36,7 +38,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
       .redirects(0)
 
     assertForbiddenRedirect(response)
-    assert.equal(response.session().auth_web, user.id)
+    assert.equal(response.session().auth_web, sessionIdentity(user))
     assert.isUndefined(response.session().impersonation)
   })
 
@@ -51,7 +53,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
       .redirects(0)
 
     assertForbiddenRedirect(response)
-    assert.equal(response.session().auth_web, admin.id)
+    assert.equal(response.session().auth_web, sessionIdentity(admin))
     assert.isUndefined(response.session().impersonation)
   })
 
@@ -72,11 +74,8 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
 
     response.assertStatus(302)
     assert.equal(response.header('location'), '/dashboard')
-    assert.equal(response.session().auth_web, alvo.id)
-    assert.deepEqual(response.session().impersonation, {
-      originalUserId: admin.id,
-      targetUserId: alvo.id,
-    })
+    assert.equal(response.session().auth_web, sessionIdentity(alvo))
+    assert.deepEqual(response.session().impersonation, impersonationMark(admin, alvo))
   })
 
   test('records who started the impersonation, as the admin', async ({ client, assert }) => {
@@ -103,7 +102,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
     await client
       .put('/settings/profile')
       .loginAs(alvo)
-      .withSession({ impersonation: { originalUserId: admin.id, targetUserId: alvo.id } })
+      .withSession(impersonating(admin, alvo))
       .withCsrfToken()
       .redirects(0)
       .json({ fullName: 'Changed in support', avatar: null })
@@ -125,7 +124,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
     await client
       .put('/settings/profile')
       .loginAs(alvo)
-      .withSession({ impersonation: { originalUserId: admin.id, targetUserId: outro.id } })
+      .withSession(impersonating(admin, outro))
       .withCsrfToken()
       .redirects(0)
       .json({ fullName: 'Changed in support', avatar: null })
@@ -139,7 +138,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
     assert,
   }) => {
     const [admin, target] = await UserFactory.createMany(2)
-    const mark = { originalUserId: admin.id, targetUserId: target.id }
+    const mark = impersonationMark(admin, target)
 
     const response = await client.get('/').loginAs(target).withSession({ impersonation: mark })
 
@@ -153,14 +152,14 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
 
     const response = await client
       .delete('/users/impersonate')
-      .withSession({ impersonation: { originalUserId: admin.id, targetUserId: target.id } })
+      .withSession(impersonating(admin, target))
       .loginAs(target)
       .withCsrfToken()
       .redirects(0)
 
     response.assertStatus(302)
     assert.equal(response.header('location'), '/users')
-    assert.equal(response.session().auth_web, admin.id)
+    assert.equal(response.session().auth_web, sessionIdentity(admin))
     assert.isUndefined(response.session().impersonation)
     const audit = await target
       .audits()
@@ -178,7 +177,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
     const otherAdmin = await UserFactory.create()
     await withRole(otherAdmin, ROLES.ADMIN)
     const third = await UserFactory.create()
-    const mark = { originalUserId: admin.id, targetUserId: otherAdmin.id }
+    const mark = impersonationMark(admin, otherAdmin)
 
     const response = await client
       .post(`/users/impersonate/${third.id}`)
@@ -188,7 +187,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
       .redirects(0)
 
     assertForbiddenRedirect(response)
-    assert.equal(response.session().auth_web, otherAdmin.id)
+    assert.equal(response.session().auth_web, sessionIdentity(otherAdmin))
     assert.deepEqual(response.session().impersonation, mark)
   })
 
@@ -202,7 +201,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
       .redirects(0)
 
     assertForbiddenRedirect(response)
-    assert.equal(response.session().auth_web, user.id)
+    assert.equal(response.session().auth_web, sessionIdentity(user))
   })
 
   test('under impersonation the policies weigh the target, not the admin behind it', async ({
@@ -216,7 +215,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
     const response = await client
       .get('/users')
       .loginAs(target)
-      .withSession({ impersonation: { originalUserId: admin.id, targetUserId: target.id } })
+      .withSession(impersonating(admin, target))
       .redirects(0)
 
     assertForbiddenRedirect(response)
@@ -235,7 +234,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
     const send = (request: ApiRequest, body: object) =>
       request
         .loginAs(target)
-        .withSession({ impersonation: { originalUserId: admin.id, targetUserId: target.id } })
+        .withSession(impersonating(admin, target))
         .withCsrfToken()
         .redirects(0)
         .json(body)
@@ -284,7 +283,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
     const impersonated = await client
       .get('/settings')
       .loginAs(target)
-      .withSession({ impersonation: { originalUserId: admin.id, targetUserId: target.id } })
+      .withSession(impersonating(admin, target))
       .withInertia()
     assert.deepEqual(impersonated.inertiaProps.can, { changePassword: false, createToken: false })
   })

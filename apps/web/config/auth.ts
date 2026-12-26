@@ -1,7 +1,9 @@
 import { defineConfig } from '@adonisjs/auth'
-import { sessionGuard, sessionUserProvider } from '@adonisjs/auth/session'
+import { sessionGuard } from '@adonisjs/auth/session'
 import type { InferAuthenticators, InferAuthEvents, Authenticators } from '@adonisjs/auth/types'
 import { tokensGuard, tokensUserProvider } from '@adonisjs/auth/access_tokens'
+
+import SessionUserProvider from '#auth/services/session_user_provider'
 
 export const afterAuthRedirectRoute = 'dashboard.show'
 export const afterAuthLogoutRedirectRoute = 'marketing.show'
@@ -11,7 +13,8 @@ const authConfig = defineConfig({
   guards: {
     web: sessionGuard({
       useRememberMeTokens: false,
-      provider: sessionUserProvider({
+      // Ends the other sessions of an account whose password changes.
+      provider: new SessionUserProvider({
         model: () => import('#auth/models/user'),
       }),
     }),

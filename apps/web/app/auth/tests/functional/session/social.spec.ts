@@ -6,6 +6,7 @@ import sinon from 'sinon'
 import User from '#auth/models/user'
 import { UserFactory } from '#auth/database/factories/user'
 import { marker, taggedEmail } from '#tests/helpers/marker'
+import { sessionIdentity } from '#auth/services/session_user_provider'
 
 function makeDriver(overrides: {
   accessDenied?: boolean
@@ -99,7 +100,7 @@ test.group('Endpoint /:provider (social)', (group) => {
       avatar_url: 'https://cdn/x.png',
     })
     const user = await User.findByOrFail('email', email)
-    assert.equal(response.session().auth_web, user.id)
+    assert.equal(response.session().auth_web, sessionIdentity(user))
   })
 
   test('successful callback reuses the existing user by email', async ({ client, db, assert }) => {
@@ -119,6 +120,6 @@ test.group('Endpoint /:provider (social)', (group) => {
     response.assertStatus(302)
     assert.equal(response.header('location'), '/dashboard')
     await db.assertHas('users', { email: existente.email }, 1)
-    assert.equal(response.session().auth_web, existente.id)
+    assert.equal(response.session().auth_web, sessionIdentity(existente))
   })
 })

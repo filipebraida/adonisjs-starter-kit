@@ -49,7 +49,7 @@ Take locks in one order everywhere (the user, then the role or the token), or tw
 
 ## A library that writes on its own connection
 
-`useTransaction` on the model does not reach a provider that opens its own client: `User.accessTokens` (`@adonisjs/auth`) has no public way to receive one. Do not write to its table or override its internals. What is left is **compensation, not atomicity**: a crash between the writes leaves the first one alone. Do not call it a transaction. Order the writes so that a failure lands on the safe side, let the original error out, and log by id what could not be undone: a creation is taken back when its audit fails (`users/actions/create_token.ts`), a revocation stands (`delete_token.ts`).
+`useTransaction` on the model does not reach a provider that opens its own client: `User.accessTokens` (`@adonisjs/auth`) has no public way to receive one. Do not create its rows by hand or override its internals. Ending every token of an account is the exception: a plain delete by owner in a table of our own migration, so it joins the transaction that sets the password (`User.revokeAccessTokens`). For the rest, what is left is **compensation, not atomicity**: a crash between the writes leaves the first one alone. Do not call it a transaction. Order the writes so that a failure lands on the safe side, let the original error out, and log by id what could not be undone: a creation is taken back when its audit fails (`users/actions/create_token.ts`), a revocation stands (`delete_token.ts`).
 
 ## Prove it
 

@@ -9,6 +9,7 @@ import { CAPABILITIES_USERS } from '#users/enums/capability'
 import { ROLES } from '#auth/enums/role'
 import { UserFactory } from '#auth/database/factories/user'
 import { capabilitiesOpening, withRole } from '#tests/helpers/rbac'
+import { impersonationMark } from '#tests/helpers/session'
 
 async function policy() {
   return app.container.make(UserPolicy)
@@ -92,7 +93,7 @@ test.group('UserPolicy', (group) => {
     const [admin, target, behind] = await UserFactory.createMany(3)
     await withRole(admin, ROLES.ADMIN)
     const p = await policy()
-    const mark = { originalUserId: behind.id, targetUserId: admin.id }
+    const mark = impersonationMark(behind, admin)
 
     assert.isFalse(await p.changePassword(admin, mark))
     assert.isFalse(await p.update(admin, admin, mark))

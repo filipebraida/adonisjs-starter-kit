@@ -3,6 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { afterAuthRedirectRoute } from '#config/auth'
 
 import SignIn from '#auth/actions/sign_in'
+import { IMPERSONATION_SESSION_KEY } from '#auth/enums/impersonation'
 import LoginLimiter from '#auth/services/login_limiter'
 import { returnToKey } from '#auth/middleware/auth_middleware'
 import { signInValidator } from '#auth/validators/auth'
@@ -47,6 +48,8 @@ export default class SignInController {
     }
 
     session.regenerate()
+    // Whoever signs in here takes the browser over from an impersonation.
+    session.forget(IMPERSONATION_SESSION_KEY)
     await auth.use('web').login(user)
 
     if (user.locale) {

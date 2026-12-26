@@ -4,6 +4,12 @@ In the **Password** section of Settings, type the new password. The confirmation
 
 The password needs at least 8 characters. Both fields are cleared after saving, and also if something goes wrong.
 
+## What a new password ends
+
+Changing it signs you out everywhere else and keeps you signed in here. Your API tokens go on working: revoke the ones you no longer trust in **API tokens**.
+
+A password set by the email link, or by an administrator, also deletes your API tokens, and you sign in again.
+
 ## A good password
 
 > [!TIP]

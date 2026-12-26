@@ -3,6 +3,7 @@ import { test } from '@japa/runner'
 
 import { returnToKey } from '#auth/middleware/auth_middleware'
 import { UserFactory } from '#auth/database/factories/user'
+import { sessionIdentity } from '#auth/services/session_user_provider'
 
 const email = 'alice@example.test'
 const password = 'senha-secreta-123'
@@ -25,8 +26,8 @@ test.group('Endpoint /login', (group) => {
     response.assertStatus(302)
     assert.equal(response.header('location'), '/dashboard')
 
-    // Session key `auth_web` holds the user id: that's what the guard reads on subsequent requests.
-    assert.equal(response.session().auth_web, user.id)
+    // Session key `auth_web` holds the user's session identity: that's what the guard reads on subsequent requests.
+    assert.equal(response.session().auth_web, sessionIdentity(user))
   })
 
   test('honors a safe internal returnTo stored in the session', async ({ client, assert }) => {

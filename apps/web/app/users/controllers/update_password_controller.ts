@@ -16,7 +16,10 @@ export default class UpdatePasswordController {
 
     const payload = await request.validateUsing(updatePasswordValidator)
 
-    await new UpdatePassword().handle({ target: user, password: payload.password })
+    const updated = await new UpdatePassword().handle({ target: user, password: payload.password })
+
+    // The new password ends every session of the account; this one is renewed.
+    await auth.use('web').login(updated)
 
     return response.redirect().toRoute('settings.index')
   }

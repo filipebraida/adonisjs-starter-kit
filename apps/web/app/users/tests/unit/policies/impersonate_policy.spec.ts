@@ -7,6 +7,7 @@ import { CAPABILITIES_USERS } from '#users/enums/capability'
 import { ROLES } from '#auth/enums/role'
 import { UserFactory } from '#auth/database/factories/user'
 import { capabilitiesOpening, delegate, withRole } from '#tests/helpers/rbac'
+import { impersonationMark } from '#tests/helpers/session'
 
 async function policy() {
   return app.container.make(ImpersonatePolicy)
@@ -59,9 +60,7 @@ test.group('ImpersonatePolicy', (group) => {
     const target = await UserFactory.create()
     const p = await policy()
 
-    assert.isFalse(
-      await p.create(admin, target, { originalUserId: target.id + 1, targetUserId: admin.id })
-    )
+    assert.isFalse(await p.create(admin, target, impersonationMark(target, admin)))
   })
 
   test('impersonating opens to its own capability and to no other', async ({ assert }) => {

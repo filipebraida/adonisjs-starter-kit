@@ -3,6 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { afterAuthRedirectRoute } from '#config/auth'
 
 import AuthenticateWithSocial from '#auth/actions/authenticate_with_social'
+import { IMPERSONATION_SESSION_KEY } from '#auth/enums/impersonation'
 
 import { setUserLocaleCookie } from '#core/utils/user_locale'
 
@@ -43,6 +44,7 @@ export default class AuthenticateWithSocialController {
       locale: i18n.locale,
     })
 
+    session.forget(IMPERSONATION_SESSION_KEY)
     await auth.use('web').login(user)
 
     if (user.locale) {

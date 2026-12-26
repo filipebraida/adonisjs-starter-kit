@@ -12,7 +12,8 @@ export interface ResetPasswordInput {
 
 /**
  * Resets a password from a reset token, which the new password revokes in the
- * same transaction: both hold or neither does. Returns null for an unknown,
+ * same transaction: both hold or neither does. It also ends the account's
+ * sessions, which the new password closes, and its API tokens. Returns null for an unknown,
  * expired or already used token; a success also clears the sign in rate limit.
  */
 export default class ResetPassword {
@@ -29,7 +30,9 @@ export default class ResetPassword {
       if (!holder || current?.id !== found.id) return null
 
       holder.password = input.password
-      return holder.save()
+      await holder.save()
+      await holder.revokeAccessTokens(trx)
+      return holder
     })
     if (!user) return null
 

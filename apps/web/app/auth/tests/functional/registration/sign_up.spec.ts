@@ -3,6 +3,7 @@ import { test } from '@japa/runner'
 import limiter from '@adonisjs/limiter/services/main'
 
 import { UserFactory } from '#auth/database/factories/user'
+import { sessionIdentity } from '#auth/services/session_user_provider'
 import User from '#auth/models/user'
 
 const payload = {
@@ -31,7 +32,7 @@ test.group('Endpoint /sign-up', (group) => {
     const user = await User.findByOrFail('email', payload.email)
     assert.isNotNull(user.password)
     assert.notEqual(user.password, payload.password)
-    assert.equal(response.session().auth_web, user.id)
+    assert.equal(response.session().auth_web, sessionIdentity(user))
   })
 
   test('rejects an already registered email and keeps only the original user', async ({

@@ -121,7 +121,7 @@ export default class UsersController {
 
     const payload = await request.validateUsing(editUserValidator, { meta: { userId: params.id } })
 
-    await new UpdateUser().handle({
+    const updated = await new UpdateUser().handle({
       target: user,
       fullName: payload.fullName,
       email: payload.email,
@@ -129,6 +129,9 @@ export default class UsersController {
       password: payload.password,
       executor: auth.user!,
     })
+
+    // One's own new password ends every session of the account; this one is renewed.
+    if (payload.password && updated.id === auth.user!.id) await auth.use('web').login(updated)
 
     return response.redirect().toRoute('users.index')
   }

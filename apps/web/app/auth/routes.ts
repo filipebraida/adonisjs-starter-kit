@@ -29,15 +29,14 @@ router
 router
   .post('/forgot-password', [controllers.auth.ForgotPassword, 'store'])
   .as('auth.forgot_password.handle')
+// Open to who is signed in too: a social account sets its first password by the link.
 router
   .get('/reset-password/:token', [controllers.auth.ResetPassword, 'show'])
   .where('token', RESET_TOKEN)
-  .use(middleware.guest())
   .as('auth.reset_password.show')
 router
   .post('/reset-password/:token', [controllers.auth.ResetPassword, 'store'])
   .where('token', RESET_TOKEN)
-  .use(middleware.guest())
   .as('auth.reset_password.handle')
 
 router

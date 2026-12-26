@@ -12,7 +12,8 @@ export interface UpdateUserInput {
 }
 
 /**
- * Updates profile, role and audit together. A missing password keeps the current one.
+ * Updates profile, role and audit together. A missing password keeps the current
+ * one; a new one ends the account's sessions and, set by someone else, its API tokens.
  * @throws ManageRolesUnauthorizedException if the executor may not manage roles.
  * @throws AdminLockoutException if the executor would remove their own admin role.
  * @throws LastAdminException if nobody else holds the admin role being removed.
@@ -33,7 +34,12 @@ export default class UpdateUser {
       })
       target.merge({ fullName: input.fullName, email: input.email })
       if (input.password !== undefined) target.password = input.password
-      return target.save()
+      await target.save()
+      // Someone else set the password, so what the account had open ends with the old one.
+      if (input.password !== undefined && target.id !== input.executor.id) {
+        await target.revokeAccessTokens(trx)
+      }
+      return target
     })
   }
 }

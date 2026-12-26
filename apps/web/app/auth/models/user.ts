@@ -2,6 +2,7 @@ import hash from '@adonisjs/core/services/hash'
 import { compose } from '@adonisjs/core/helpers'
 import { beforeSave, beforeUpdate, column, hasMany, manyToMany } from '@adonisjs/lucid/orm'
 import { withAuthFinder } from '@adonisjs/auth/mixins/lucid'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
 import { DbAccessTokensProvider } from '@adonisjs/auth/access_tokens'
 
@@ -14,6 +15,7 @@ import { withInbox } from 'adonis-inertia-notifications'
 import BaseModel from '#core/models/base_model'
 
 import { AUDITABLE_TYPES } from '#auth/enums/auditable_type'
+import { AUDIT_EVENTS } from '#auth/enums/audit_event'
 import { ROLES } from '#auth/enums/role'
 import AuthzRole from '#auth/models/authz_role'
 import ResetPasswordToken from '#auth/models/reset_password_token'
@@ -98,6 +100,24 @@ export default class User extends compose(
   async mayAdminister(target: User): Promise<boolean> {
     if (target.id === this.id || !(await target.isAdministrator())) return true
     return this.isAdministrator()
+  }
+
+  /**
+   * Ends every API token of the account, each on the trail. For a password set
+   * from outside the account, by a reset or an admin: whoever had it before may
+   * have left a token behind, and it ends with the password or not at all.
+   */
+  async revokeAccessTokens(trx: TransactionClientContract) {
+    // The provider's own table has no model, and the provider takes no transaction.
+    const revoked: { id: number; name: string | null }[] = await trx
+      .from('auth_access_tokens')
+      .where('tokenable_id', this.id)
+      .delete(['id', 'name'])
+    for (const { id, name } of revoked) {
+      await this.useTransaction(trx).auditCustom(AUDIT_EVENTS.TOKEN_REVOKED, {
+        old: { tokenId: String(id), name },
+      })
+    }
   }
 
   /** Facteur's target per channel; the inbox channel also pushes the SSE event itself. */

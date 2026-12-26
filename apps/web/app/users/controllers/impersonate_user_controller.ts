@@ -20,7 +20,7 @@ export default class ImpersonateUserController {
 
     await new ImpersonateUser().handle({
       impersonated: impersonatedUser,
-      originalUserId: auth.user!.id,
+      original: auth.user!,
       session,
       auth,
     })

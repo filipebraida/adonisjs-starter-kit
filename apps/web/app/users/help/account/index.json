@@ -59,7 +59,7 @@
       "category": "security",
       "order": 1,
       "file": "password.md",
-      "updatedAt": "2026-11-15"
+      "updatedAt": "2026-12-26"
     },
     {
       "slug": "api-tokens",
@@ -72,7 +72,7 @@
       "order": 2,
       "file": "api-tokens.md",
       "capability": "tokens.view_list",
-      "updatedAt": "2026-11-15"
+      "updatedAt": "2026-12-26"
     }
   ]
 }

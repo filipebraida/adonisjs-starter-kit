@@ -10,3 +10,5 @@ Clique em **Criar token**, dê um nome que diga onde ele vai ser usado (por exem
 ## Acompanhar e revogar
 
 A lista mostra cada token com a data de criação e a última vez que foi usado. Um token que você não reconhece, ou que não usa mais, pode ser excluído: o programa que o usava perde o acesso na hora.
+
+Trocar a sua própria senha mantém os tokens. Se você a recupera por e-mail, ou um administrador define uma nova, todos são excluídos.

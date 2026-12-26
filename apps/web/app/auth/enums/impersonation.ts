@@ -6,6 +6,8 @@ export const IMPERSONATION_SESSION_KEY = 'impersonation'
 /** Who started the impersonation and whom it targets, kept in the session. */
 export interface ImpersonationMark {
   originalUserId: number
+  /** The admin's own session identity: once it no longer stands, neither does this. */
+  originalSession: string
   targetUserId: number
 }
 

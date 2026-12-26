@@ -2,6 +2,7 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
 
 import { UserFactory } from '#auth/database/factories/user'
+import { impersonating } from '#tests/helpers/session'
 
 test.group('Endpoint /logout', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
@@ -30,7 +31,7 @@ test.group('Endpoint /logout', (group) => {
       .post('/logout')
       .redirects(0)
       .loginAs(target)
-      .withSession({ impersonation: { originalUserId: admin.id, targetUserId: target.id } })
+      .withSession(impersonating(admin, target))
       .withCsrfToken()
 
     response.assertStatus(302)

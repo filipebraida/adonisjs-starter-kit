@@ -4,6 +4,12 @@ Na seção **Senha** de Configurações, escreva a nova senha. O campo de confir
 
 A senha precisa ter pelo menos 8 caracteres. Os dois campos se esvaziam depois de salvar, e também se algo der errado.
 
+## O que uma senha nova encerra
+
+Trocar a senha encerra a sua sessão em todos os outros lugares e mantém você conectado aqui. Os seus tokens de API continuam valendo: revogue em **Tokens de API** os que não forem mais de confiança.
+
+Uma senha criada pelo link do e-mail, ou por um administrador, também exclui os seus tokens de API, e você entra de novo.
+
 ## Uma boa senha
 
 > [!TIP]
