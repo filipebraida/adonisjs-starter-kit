@@ -3,13 +3,18 @@ import { test } from '@japa/runner'
 
 import AdminLockoutException from '#auth/exceptions/admin_lockout_exception'
 import ManageRolesUnauthorizedException from '#auth/exceptions/manage_roles_unauthorized_exception'
-import SyncUserRoles from '#auth/actions/sync_user_roles'
+import db from '@adonisjs/lucid/services/db'
+import RoleAssignments from '#auth/services/role_assignments'
 import { AUDIT_EVENTS } from '#auth/enums/audit_event'
 import { ROLES } from '#auth/enums/role'
 import { UserFactory } from '#auth/database/factories/user'
 import { withRole } from '#tests/helpers/rbac'
 
-test.group('SyncUserRoles', (group) => {
+function replace(input: Parameters<RoleAssignments['replace']>[0]) {
+  return db.transaction((trx) => new RoleAssignments(trx).replace(input))
+}
+
+test.group('RoleAssignments', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
 
   test('admin promotes a regular user to admin', async ({ assert }) => {
@@ -18,7 +23,7 @@ test.group('SyncUserRoles', (group) => {
     const alvo = await UserFactory.create()
     await withRole(alvo, ROLES.USER)
 
-    await new SyncUserRoles().handle({
+    await replace({
       target: alvo,
       desiredRoles: [ROLES.ADMIN],
       executor: admin,
@@ -34,7 +39,7 @@ test.group('SyncUserRoles', (group) => {
     const outroAdmin = await UserFactory.create()
     await withRole(outroAdmin, ROLES.ADMIN)
 
-    await new SyncUserRoles().handle({
+    await replace({
       target: outroAdmin,
       desiredRoles: [ROLES.USER],
       executor: admin,
@@ -52,7 +57,7 @@ test.group('SyncUserRoles', (group) => {
 
     await assert.rejects(
       () =>
-        new SyncUserRoles().handle({
+        replace({
           target: alvo,
           desiredRoles: [ROLES.ADMIN],
           executor,
@@ -70,7 +75,7 @@ test.group('SyncUserRoles', (group) => {
 
     await assert.rejects(
       () =>
-        new SyncUserRoles().handle({
+        replace({
           target: admin,
           desiredRoles: [ROLES.USER],
           executor: admin,
@@ -86,7 +91,7 @@ test.group('SyncUserRoles', (group) => {
     const admin = await UserFactory.create()
     await withRole(admin, ROLES.ADMIN)
 
-    await new SyncUserRoles().handle({
+    await replace({
       target: admin,
       desiredRoles: [ROLES.ADMIN],
       executor: admin,
@@ -102,7 +107,7 @@ test.group('SyncUserRoles', (group) => {
     const alvo = await UserFactory.create()
     await withRole(alvo, ROLES.USER)
 
-    await new SyncUserRoles().handle({ target: alvo, desiredRoles: [ROLES.ADMIN], executor: admin })
+    await replace({ target: alvo, desiredRoles: [ROLES.ADMIN], executor: admin })
 
     const audit = await alvo.audits().where('event', AUDIT_EVENTS.ROLES_SYNCED).firstOrFail()
     assert.deepEqual(audit.oldValues, { roles: [ROLES.USER] })
@@ -116,7 +121,7 @@ test.group('SyncUserRoles', (group) => {
     const alvo = await UserFactory.create()
     await withRole(alvo, ROLES.USER)
 
-    await new SyncUserRoles().handle({ target: alvo, desiredRoles: [ROLES.USER], executor: admin })
+    await replace({ target: alvo, desiredRoles: [ROLES.USER], executor: admin })
 
     const audits = await alvo.audits().where('event', AUDIT_EVENTS.ROLES_SYNCED)
     assert.lengthOf(audits, 0)

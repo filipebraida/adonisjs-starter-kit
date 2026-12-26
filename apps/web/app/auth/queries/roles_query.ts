@@ -1,4 +1,5 @@
 import config from '@adonisjs/core/services/config'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 
 import authz from '@adonis-agora/authz/services/main'
 
@@ -26,9 +27,9 @@ export async function existingRoles(): Promise<string[]> {
 }
 
 /** Whether a role can be assigned: defined in code or created on the roles page. */
-export async function roleExists(role: string): Promise<boolean> {
+export async function roleExists(role: string, trx?: TransactionClientContract): Promise<boolean> {
   if (isStructuralRole(role)) return true
-  const stored = await authz.store.listRoles()
+  const stored = await authz.store.listRoles({ client: trx })
   return stored.includes(role)
 }
 

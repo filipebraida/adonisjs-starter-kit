@@ -1,7 +1,8 @@
 import string from '@adonisjs/core/helpers/string'
 
-import { requireExistingRole, requireManageRolesIfEscalating } from '#auth/actions/sync_user_roles'
-import User from '#auth/models/user'
+import db from '@adonisjs/lucid/services/db'
+import RoleAssignments from '#auth/services/role_assignments'
+import type User from '#auth/models/user'
 
 export interface CreateUserInput {
   fullName: string
@@ -19,19 +20,13 @@ export interface CreateUserInput {
  */
 export default class CreateUser {
   async handle(input: CreateUserInput): Promise<User> {
-    await requireManageRolesIfEscalating(input.executor, [input.role])
-    await requireExistingRole(input.role)
-
-    const user = new User()
-    user.merge({
+    const attributes = {
       fullName: input.fullName,
       email: input.email,
       password: input.password ?? string.random(32),
-    })
-    await user.save()
-
-    await user.assignRole(input.role)
-
-    return user
+    }
+    return db.transaction((trx) =>
+      new RoleAssignments(trx).createWithRole(attributes, input.role, input.executor)
+    )
   }
 }

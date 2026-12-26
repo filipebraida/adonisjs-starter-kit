@@ -3,6 +3,8 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
 
 import authz from '@adonis-agora/authz/services/main'
+import AdminLockoutException from '#auth/exceptions/admin_lockout_exception'
+import { AUDIT_EVENTS } from '#auth/enums/audit_event'
 
 import ManageRolesUnauthorizedException from '#auth/exceptions/manage_roles_unauthorized_exception'
 import RoleNotFoundException from '#auth/exceptions/role_not_found_exception'
@@ -14,6 +16,46 @@ import { withRole } from '#tests/helpers/rbac'
 
 test.group('UpdateUser', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
+
+  test('refusing self-demotion also preserves the original profile', async ({ assert }) => {
+    const admin = await UserFactory.create()
+    await withRole(admin, ROLES.ADMIN)
+    const original = admin.fullName
+    await assert.rejects(
+      () =>
+        new UpdateUser().handle({
+          target: admin,
+          executor: admin,
+          role: ROLES.USER,
+          fullName: 'Rejected',
+          email: admin.email,
+        }),
+      AdminLockoutException
+    )
+    const persisted = await User.findOrFail(admin.id)
+    assert.equal(persisted.fullName, original)
+  })
+
+  test('a duplicate email rolls back the role change and its audit', async ({ assert }) => {
+    const admin = await UserFactory.create()
+    await withRole(admin, ROLES.ADMIN)
+    const target = await UserFactory.create()
+    await withRole(target, ROLES.USER)
+    await assert.rejects(
+      () =>
+        new UpdateUser().handle({
+          target,
+          executor: admin,
+          role: ROLES.ADMIN,
+          fullName: 'Rejected',
+          email: admin.email,
+        }),
+      /duplicate key/
+    )
+    const persisted = await User.findOrFail(target.id)
+    assert.deepEqual(await persisted.getRoles(), [ROLES.USER])
+    assert.isEmpty(await persisted.audits().where('event', AUDIT_EVENTS.ROLES_SYNCED))
+  })
 
   test('admin updates fullName, email and role of the target', async ({ assert }) => {
     const admin = await UserFactory.create()

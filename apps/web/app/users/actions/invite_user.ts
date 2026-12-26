@@ -1,12 +1,10 @@
-import app from '@adonisjs/core/services/app'
 import emitter from '@adonisjs/core/services/emitter'
 import db from '@adonisjs/lucid/services/db'
 import type { I18n } from '@adonisjs/i18n'
-import { AuthzService } from '@adonis-agora/authz'
 
-import { requireExistingRole, requireManageRolesIfEscalating } from '#auth/actions/sync_user_roles'
+import RoleAssignments from '#auth/services/role_assignments'
 import { AUDIT_EVENTS } from '#auth/enums/audit_event'
-import User from '#auth/models/user'
+import type User from '#auth/models/user'
 import PasswordResetService from '#auth/services/password_reset_service'
 
 // The person invited is not waiting at the inbox, as someone who asked for a reset is.
@@ -30,13 +28,12 @@ export interface InviteUserInput {
  */
 export default class InviteUser {
   async handle(input: InviteUserInput): Promise<User> {
-    await requireManageRolesIfEscalating(input.executor, [input.role])
-    await requireExistingRole(input.role)
-
-    const authz = await app.container.make(AuthzService)
     const { user, token } = await db.transaction(async (trx) => {
-      const created = await User.create({ email: input.email }, { client: trx })
-      await authz.store.withClient(trx).assignRole(authz.refOf(created)!, input.role)
+      const created = await new RoleAssignments(trx).createWithRole(
+        { email: input.email },
+        input.role,
+        input.executor
+      )
       await created.auditCustom(AUDIT_EVENTS.USER_INVITED, { new: { role: input.role } })
       return {
         user: created,
