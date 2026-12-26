@@ -81,6 +81,20 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Scaffold modules in a disposable app
+        run: |
+          pnpm --filter web test:prepare
+          timeout -k 5 180 node scripts/check_module.mjs --functional
+
+      - name: Build
+        run: pnpm build
+
+      - name: Install and boot standalone release outside the monorepo
+        run: node scripts/check_release.mjs
+        env:
+          DB_DATABASE: app_test
+          REDIS_PORT: 6379
+
       # The typecheck holds each story to its page's props; the build also
       # compiles the MDX rule pages, which no typecheck reads.
       - name: Storybook builds

@@ -18,6 +18,7 @@ set("shared_dirs", ["storage", "logs", "tmp"]);
 set("adonisjs_path", "");
 
 task("deploy:build", async () => {
+  await local("node scripts/prepare_release.mjs");
   await local("cp ecosystem.config.cjs apps/web/build/ecosystem.config.cjs");
   await local("cp compose.prod.yaml apps/web/build/compose.prod.yaml");
 });
@@ -25,13 +26,8 @@ before("deploy:update_code", "deploy:build");
 
 task("deploy:install", () => {
   cd("{{release_path}}");
-  // Vite already bundled @workspace/ui into the build, and `workspace:*` does
-  // not resolve outside the monorepo, so the artifact drops it before installing.
-  run(
-    `node -e "const fs=require('fs'),p=JSON.parse(fs.readFileSync('package.json'));delete p.dependencies['@workspace/ui'];fs.writeFileSync('package.json',JSON.stringify(p,null,2))"`,
-  );
-  // The build has no lockfile of its own, so the install cannot be frozen.
-  run("pnpm install --prod --no-frozen-lockfile");
+  // The versions CI tested; the lockfile comes from scripts/prepare_release.mjs.
+  run("pnpm install --prod --frozen-lockfile");
 });
 
 export default defineConfig({

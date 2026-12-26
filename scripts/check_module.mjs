@@ -12,6 +12,13 @@ import {
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 
+if (
+  process.argv.includes("--functional") &&
+  process.env.DB_DATABASE &&
+  !process.env.DB_DATABASE.endsWith("_test")
+) {
+  throw new Error("Functional checks need a DB_DATABASE ending in _test");
+}
 const root = join(import.meta.dirname, "..");
 const sandbox = mkdtempSync(join(tmpdir(), "starter-module-"));
 const cwd = join(sandbox, "apps/web");
