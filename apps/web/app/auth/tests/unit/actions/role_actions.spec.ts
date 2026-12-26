@@ -1,5 +1,6 @@
 import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
+import sinon from 'sinon'
 
 import authz from '@adonis-agora/authz/services/main'
 
@@ -18,6 +19,7 @@ import { withRole } from '#tests/helpers/rbac'
 
 test.group('Role actions', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
+  group.each.teardown(() => sinon.restore())
 
   test('creates an institutional role and records it on the executor', async ({ assert }) => {
     const admin = await UserFactory.create()
@@ -27,6 +29,21 @@ test.group('Role actions', (group) => {
     assert.include(await authz.store.listRoles(), 'auditor')
     const audit = await admin.audits().where('event', AUDIT_EVENTS.ROLE_CREATED).firstOrFail()
     assert.deepEqual(audit.metadata?.role, 'auditor')
+  })
+
+  test('a role whose audit fails is not created', async ({ assert }) => {
+    const admin = await UserFactory.create()
+    const audit = sinon.stub(admin, 'auditCustom').rejects(new Error('audit store down'))
+
+    await assert.rejects(
+      () => new CreateRole().handle({ name: 'unaudited', executor: admin }),
+      'audit store down'
+    )
+
+    sinon.assert.calledOnceWithExactly(audit, AUDIT_EVENTS.ROLE_CREATED, {
+      metadata: { role: 'unaudited' },
+    })
+    assert.notInclude(await authz.store.listRoles(), 'unaudited')
   })
 
   test('refuses to create, edit or delete a role defined in code', async ({ assert }) => {

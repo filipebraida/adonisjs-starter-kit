@@ -8,6 +8,7 @@ import RoleAssignments from '#auth/services/role_assignments'
 import { AUDIT_EVENTS } from '#auth/enums/audit_event'
 import { ROLES } from '#auth/enums/role'
 import { UserFactory } from '#auth/database/factories/user'
+import { marker, taggedEmail } from '#tests/helpers/marker'
 import { withRole } from '#tests/helpers/rbac'
 
 function replace(input: Parameters<RoleAssignments['replace']>[0]) {
@@ -111,6 +112,24 @@ test.group('RoleAssignments', (group) => {
 
     const audit = await alvo.audits().where('event', AUDIT_EVENTS.ROLES_SYNCED).firstOrFail()
     assert.deepEqual(audit.oldValues, { roles: [ROLES.USER] })
+    assert.deepEqual(audit.newValues, { roles: [ROLES.ADMIN] })
+    assert.equal(audit.metadata?.executorId, admin.id)
+  })
+
+  test('records the role a new account starts with', async ({ assert }) => {
+    const admin = await UserFactory.create()
+    await withRole(admin, ROLES.ADMIN)
+
+    const created = await db.transaction((trx) =>
+      new RoleAssignments(trx).createWithRole(
+        { email: taggedEmail(marker('granted')) },
+        ROLES.ADMIN,
+        admin
+      )
+    )
+
+    const audit = await created.audits().where('event', AUDIT_EVENTS.ROLES_SYNCED).firstOrFail()
+    assert.deepEqual(audit.oldValues, { roles: [] })
     assert.deepEqual(audit.newValues, { roles: [ROLES.ADMIN] })
     assert.equal(audit.metadata?.executorId, admin.id)
   })

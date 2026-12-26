@@ -39,9 +39,11 @@ export default class RoleAssignments {
     const user = await User.create(attributes, { client: this.trx })
     const authz = await app.container.make(AuthzService)
     await authz.store.withClient(this.trx).assignRole(authz.refOf(user)!, role)
+    await this.record(user, [], [role], executor)
     return user
   }
 
+  /** The caller locks the target's row, or a concurrent change is compared with stale roles. */
   async replace({
     target,
     desiredRoles,
@@ -69,9 +71,14 @@ export default class RoleAssignments {
     for (const role of desired) {
       if (!current.includes(role)) await store.assignRole(ref, role)
     }
+    await this.record(target, current, [...desired], executor)
+  }
+
+  /** The assignments live in authz tables, outside any auditable model. */
+  private async record(target: User, before: string[], after: string[], executor: User) {
     await target.useTransaction(this.trx).auditCustom(AUDIT_EVENTS.ROLES_SYNCED, {
-      old: { roles: [...current].sort() },
-      new: { roles: [...desired].sort() },
+      old: { roles: [...before].sort() },
+      new: { roles: [...after].sort() },
       metadata: { executorId: executor.id },
     })
   }
