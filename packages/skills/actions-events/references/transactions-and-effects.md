@@ -16,7 +16,15 @@ See `users/actions/update_user.ts` and `auth/services/role_assignments.ts` under
 
 In `users/actions/invite_user.ts` the account, grant, invite audit and token belong together. The event follows successful completion of the transaction. Do not dispatch mail or a workflow inside a transaction callback. If a caller owns a larger transaction, that caller owns post-commit scheduling too.
 
-Durability starts when the run is stored. A crash after commit but before dispatch can still lose an effect. If loss is unacceptable, specify idempotency and a recovery mechanism such as a transactional outbox or reconciliation. Do not claim exactly-once delivery from `await`.
+Durability starts when the run is stored. The commit and the dispatch are two writes: a crash or a Redis or Postgres failure between them loses the effect, and nothing in this kit recovers it. Choose by what the loss costs:
+
+| If the effect never runs                                      | Kind        | What it needs                                                                                          |
+| ------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------ |
+| Nobody is blocked: a notice to the admins                     | Secondary   | Dispatch after the commit                                                                              |
+| Someone can ask again: the link of a password reset           | Recoverable | The same, plus a visible failure and a way to repeat it without duplicating                            |
+| Money, access or a legal record is left wrong: a payment sent | Critical    | State in the database that says it is pending, an idempotent effect and a reconciliation that reads it |
+
+Raise a critical effect with the team before writing it. Do not claim exactly-once or guaranteed delivery from `await`.
 
 ## Prove it
 

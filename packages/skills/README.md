@@ -5,7 +5,7 @@ A collection of skills for AI coding assistants (Claude Code, OpenCode, Cursor, 
 ## Available Skills
 
 - `git-commit` — semantic commits following this repo's `AGENTS.md` conventions (see [`git-commit/SKILL.md`](./git-commit/SKILL.md)).
-- `module-scaffolding` — how to add a new `app/<mod>/` module end-to-end (alias, preload, migration paths).
+- `module-scaffolding` — how to add a new `app/<mod>/` module end-to-end (alias, route import, dependencies, migration paths).
 - `crud` — build a resource CRUD stack (route → controller → validator → policy → action → transformer → Inertia page).
 - `queries` — read side: list queries (Lucid paginator) + per-concept read models composed by the controller (`Promise.all`).
 - `actions-events` — action pattern (`.handle(input)`) and side effects: durable workflows do the effect, scheduled by the action or, through an event, by a listener.

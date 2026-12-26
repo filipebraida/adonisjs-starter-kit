@@ -7,7 +7,7 @@ allowed-tools: Read, Edit, Write, Bash, Grep, Glob
 
 # Mail
 
-Emails are classes that extend `@adonisjs/mail`'s `BaseMail`. The `prepare()` method sets recipients, subject, and calls `this.message.htmlView('<mod>::emails/<template>', {...})`. Templates are `.edge` files at `app/<mod>/ui/emails/<name>.edge` that consume a shared `@email.layout` component. The layout owns fonts, colors, button styles, header, and footer; each template only fills the body slot. Raw `<html><head><style>` blocks are never authored — MJML with the shared layout is mandatory. Emails are never sent from actions or listeners: the action emits a domain event, its listener schedules a durable workflow, and the workflow calls `mail.send(...)` inside a checkpointed `ctx.localStep` that retries while the provider is down (see [[actions-events]]).
+Emails are classes that extend `@adonisjs/mail`'s `BaseMail`. The `prepare()` method sets recipients, subject, and calls `this.message.htmlView('<mod>::emails/<template>', {...})`. Templates are `.edge` files at `app/<mod>/ui/emails/<name>.edge` that consume a shared `@email.layout` component. The layout owns fonts, colors, button styles, header, and footer; each template only fills the body slot. Raw `<html><head><style>` blocks are never authored — MJML with the shared layout is mandatory. Emails are never sent from actions or listeners: the action dispatches a durable workflow, or emits an event whose listener does, and the workflow calls `mail.send(...)` inside a checkpointed `ctx.localStep` that retries while the provider is down (see [[actions-events]]).
 
 ## Rules
 

@@ -26,6 +26,8 @@ Before extracting, read [architecture decisions and sources](references/architec
 
 ## Dispatch or event?
 
+First ask: **what happens to the business if this effect never runs?** Nothing: a secondary effect, schedule it after the commit. Someone can trigger it again: recoverable, make the failure visible and the retry possible. The business is left wrong: critical, a dispatch after the commit is not enough, because it is not atomic with the commit. See [transactions and effects](references/transactions-and-effects.md).
+
 | The effect                                                                      | The action                                                                         | Canonical                                    |
 | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------- |
 | One reaction, in the same module, from this action alone                        | `await XWorkflow.dispatch(plainData)`                                              | `app/auth/actions/request_password_reset.ts` |
@@ -38,18 +40,17 @@ Dispatching keeps the next step visible in the action; the event keeps modules a
 - **Location**: `app/<mod>/actions/<verb_noun>.ts` — one file per action.
 - **Shape**: default-export a class with a single public method `async handle(input): Promise<Result | void>`. `input` is a plain `interface`. No `HttpContext`.
 - **Return or throw**: return the primary value (a model, an id, void). Throw domain exceptions from `app/<mod>/exceptions/` for expected failure paths (rate limits, permission denials, invariant violations).
-- **Side effects go through a workflow**, never inline (see the table above for who dispatches it). This applies to every kind of effect without exception:
+- **Side effects go through a workflow**, never inline (see the table above for who dispatches it). The audit is not one of them: `auditCustom` is part of the change and runs in the action's transaction ([[auditing]]).
 
-  | Kind                     | Example call the action must **not** make                             |
-  | ------------------------ | --------------------------------------------------------------------- |
-  | Mail                     | `mail.send(new WelcomeEmail(...))`                                    |
-  | In-app notification      | `facteur.notification(...).send()`                                    |
-  | SSE / realtime broadcast | `transmit.broadcast(channel, payload)`                                |
-  | External HTTP            | `fetch('https://api.stripe.com/...')`                                 |
-  | Audit log write          | any write to an `audits` / `activity_logs` table that's cross-cutting |
+  | Kind                     | Example call the action must **not** make |
+  | ------------------------ | ----------------------------------------- |
+  | Mail                     | `mail.send(new WelcomeEmail(...))`        |
+  | In-app notification      | `facteur.notification(...).send()`        |
+  | SSE / realtime broadcast | `transmit.broadcast(channel, payload)`    |
+  | External HTTP            | `fetch('https://api.stripe.com/...')`     |
 
 - **Bindings** live in `app/<mod>/start/events.ts`, and only there: `emitter.on('event:name', [listeners.<mod>.<Name>Listener])` from `#generated/listeners` (a lazy import of the listener class), never an inline closure. Preload the file from `adonisrc.ts` so it wires at boot (see [[module-scaffolding]]).
-- **Listeners only schedule.** `app/<mod>/listeners/<verb_object>_listener.ts` default-exports a class whose `handle(event)` calls `XWorkflow.dispatch({...})` with plain, serializable data (ids, tokens, already-translated strings), never a Lucid model. No `mail.send`, no `facteur`, no `transmit`, no DB read or write in the listener.
+- **Listeners only schedule.** `app/<mod>/listeners/<verb_object>_listener.ts` default-exports a class whose `handle(event)` calls `XWorkflow.dispatch({...})` with plain, serializable data (ids, already-translated strings), never a Lucid model. The run stores its input and the console shows it: the token in the two mail workflows is a known debt, do not copy it. No `mail.send`, no `facteur`, no `transmit`, no DB read or write in the listener.
 - **Workflows do the effect.** `app/<mod>/workflows/<verb_object>_workflow.ts` extends `BaseWorkflow` with `static workflow = { name: '<mod>.<verb-object>', version: '1' }` and a `run(ctx, input)` whose every side effect sits in its own `ctx.localStep('<name>', fn, { retries, backoff })`. Each step is checkpointed, so a retry of a failed step does not repeat the steps that already succeeded. Reload models by id inside the step. The folder is found on its own: `moduleDirs` in `config/durable.ts`, scanned by the engine at boot.
 - **Dispatched steps** (`ctx.step`), for work that must run as its own unit (its own retries, its own queue, another process), are `@Step` classes in `app/<mod>/steps/` (`stepsPath` in `config/durable.ts`). A mail or a notification stays a `ctx.localStep`.
 - **Controllers call actions**: `await new Action().handle(input)`. Never import another action for its helpers, even through a service.
@@ -60,7 +61,7 @@ Dispatching keeps the next step visible in the action; the event keeps modules a
 - Initial grants and protected role changes: `app/auth/services/role_assignments.ts`.
 - Event typing (declaration merge): `app/users/types/events.ts`; binding: `app/users/start/events.ts`.
 - Listener that only schedules: `app/users/listeners/send_welcome_listener.ts`. Workflow with two steps (mail + in-app notification): `app/users/workflows/send_welcome_workflow.ts`. Single-step workflow: `app/auth/workflows/send_password_reset_workflow.ts`.
-- Durable config (Postgres transport + store, embedded worker, retention of mail runs): `config/durable.ts`.
+- Durable config (BullMQ transport, Postgres store, embedded worker, retention of mail runs): `config/durable.ts`.
 
 ## Doc refs
 
@@ -90,7 +91,7 @@ Dispatching keeps the next step visible in the action; the event keeps modules a
 Only when the table above asks for one. Inside the action, at the point the side effect should trigger:
 
 ```ts
-emitter.emit('<mod>:<event>', payload)
+await emitter.emit('<mod>:<event>', payload)
 ```
 
 Naming: `<mod>:<past-tense-verb>` — `user:registered`, `invoice:issued`, `role:changed`.

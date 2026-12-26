@@ -28,7 +28,7 @@ Always wired: the `#<mod>/*` alias, the `#<mod>/routes` line in `start/routes.ts
 
 ## Conventions
 
-- **Module dir tree & existing modules** — see AGENTS.md → "Architecture — module per bounded context" (always in context). Create only the pieces you need; `routes.ts` is the only mandatory file.
+- **Module dir tree & existing modules** — see AGENTS.md → "Where code goes". Create only the pieces you need; `routes.ts` is the only mandatory file.
 - **Aliases go in** `apps/web/package.json` → `"imports"`. Add `"#<mod>/*": "./app/<mod>/*.js"`.
 - **Routes are registered in** `apps/web/start/routes.ts`, one `await import('#<mod>/routes')` per module, in order. Never as a preload: Adonis imports the preloads in parallel, so the route order (and the precedence of overlapping routes) would depend on which file loads first.
 - **Preloads go in** `apps/web/adonisrc.ts` → `preloads`. Add `#<mod>/start/events` if the module binds listeners, `#<mod>/start/view` if it mounts edge templates.
@@ -98,7 +98,7 @@ Prefer `node ace make:module <mod> [--db] [--events]` (see Quick start). The ste
 
 ### Add a route to an existing module
 
-Just edit `app/<mod>/routes.ts`. `router.get/post/...` calls in that file are picked up because the file is preloaded.
+Just edit `app/<mod>/routes.ts`. `router.get/post/...` calls in that file are picked up because `start/routes.ts` imports the file.
 
 ### Delete a module cleanly
 
@@ -106,11 +106,11 @@ Remove routes, preloads, alias, migration path and dependency entries, then dele
 
 ## Anti-patterns
 
-- ❌ Assuming autoloader — everything is explicit. If it's not in the alias + preload, it doesn't exist.
+- ❌ Assuming autoloader — everything is explicit. A missing alias, route import or events preload is a missing feature, not an error.
 - ❌ Adding migrations without appending to `config/database.ts` — migrations won't run.
 - ❌ Adding two modules with overlapping aliases (`#user/*` vs `#users/*`) — pick one.
 - ❌ Copying a whole module and forgetting to update the alias references inside — every internal import in a copied module still points to the source.
-- ❌ Creating `routes.ts` but not preloading it — routes silently disappear.
+- ❌ Creating `routes.ts` without importing it in `start/routes.ts` — routes silently disappear.
 
 ## Related skills
 

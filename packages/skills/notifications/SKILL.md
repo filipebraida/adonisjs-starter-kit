@@ -94,7 +94,7 @@ Count independent reactions, not channels. Password reset schedules one workflow
    }
    ```
    Add `.once(`order-shipped:${orderId}`)` if the send may be retried or repeated.
-2. **Schedule it** from the action: `NotifyOrderShippedWorkflow.dispatch(...)` when this is the only reaction and lives in the same module (skip step 3's listener), otherwise emit an event ([[actions-events]]): `emitter.emit('order:shipped', { user, orderId, trackingUrl })`.
+2. **Schedule it** from the action: `NotifyOrderShippedWorkflow.dispatch(...)` when this is the only reaction and lives in the same module (skip step 3's listener), otherwise emit an event ([[actions-events]]): `await emitter.emit('order:shipped', { user, orderId, trackingUrl })`.
 3. **Listener + workflow** — the listener (`app/<mod>/listeners/notify_order_shipped_listener.ts`, bound in `<mod>/start/events.ts`) only calls `NotifyOrderShippedWorkflow.dispatch({ userId: user.id, orderId, trackingUrl })`; the workflow sends:
    ```ts
    async run(ctx: WorkflowCtx, input: NotifyOrderShippedInput) {
@@ -157,7 +157,7 @@ See [[testing]].
 
 ## Gotchas
 
-- **`initNotifications` runs in the browser entry, before `createInertiaApp`** (`app/core/ui/app/notifications.ts`, called from `app.tsx`). The first page's props reach only listeners attached already; started later, the first counts are missed. Not in SSR (`ssr.tsx`).
+- **`initNotifications` runs in the browser entry, before `createInertiaApp`** (`app/core/ui/app/notifications.tsx`, called from `app.tsx`). The first page's props reach only listeners attached already; started later, the first counts are missed. Not in SSR (`ssr.tsx`).
 - **Provider in both entries, same position**: a component that renders differently on the server (the bell's count, the list's tabs) needs `<NotificationsRoot>` in `ssr.tsx` exactly where `app.tsx` has it, and the same siblings (`<Toaster />` after `<App>`): otherwise `useId` shifts and the hydration fails. Check it in a dev build (`config/ssr.ts` lists the server-rendered pages: `notifications`, `analytics/dashboard` and `help` show the bell). The settings page (its theme picker reads the stored theme) and the admin layout (its sidebar reads the `sidebar_state` cookie in the browser) do not hydrate cleanly and stay client-rendered.
 - **Never `setTranslations()` on the server**: the table is global; concurrent SSR requests in two locales would mix. Texts that render on the server go through the provider's `labels` (`<NotificationsRoot>`).
 - **Nothing needs awaiting before navigating** (`void read(id)`, then visit): counts are ordered by the server time they were read at (`counts.at`), so an older page prop, answer or message never brings back a number once the change's own answer is in (a page rendered before the server stored a read can show the previous count until then).
