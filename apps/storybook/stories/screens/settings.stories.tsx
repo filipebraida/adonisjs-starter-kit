@@ -175,7 +175,7 @@ const options = (
   as,
   props: {
     can: { changePassword: true, createToken: true },
-    profile: SIGNED_IN[as].user,
+    profile: { ...SIGNED_IN[as].user, hasPassword: true },
     tokens: [],
     newToken: null,
     notificationPreferences: null,
@@ -241,6 +241,101 @@ export const EditingTheProfile: Story = {
     await expect(canvas.getByLabelText("Full name")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
     await expect(canvas.queryByLabelText("Full name")).toBeNull();
+  },
+};
+
+const openPasswordForm: Story["play"] = async ({ canvas, userEvent }) => {
+  await userEvent.click(
+    canvas.getByRole("button", { name: "Change password" }),
+  );
+  await userEvent.type(
+    canvas.getByLabelText("Current password"),
+    "old-password",
+  );
+  await userEvent.type(canvas.getByLabelText("New password"), "new-password-2");
+  await userEvent.type(
+    canvas.getByLabelText("Confirm password"),
+    "new-password-2",
+  );
+};
+
+/** The current password comes first, and a password manager tells the three apart. */
+export const ChangingThePassword: Story = {
+  beforeEach({ msw }) {
+    msw.use(
+      inertiaRoute(
+        "/settings/password",
+        SettingsPage,
+        () => ({ ...options("user", {}), url: "/settings" }),
+        "put",
+      ),
+    );
+  },
+  render: () => page("user", {}),
+  async play(context) {
+    const { canvas, userEvent } = context;
+    await openPasswordForm(context);
+    await expect(canvas.getByLabelText("Current password")).toHaveAttribute(
+      "autocomplete",
+      "current-password",
+    );
+    await expect(canvas.getByLabelText("New password")).toHaveAttribute(
+      "autocomplete",
+      "new-password",
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    // Closes back to reading, and says so.
+    await waitFor(() =>
+      expect(canvas.queryByLabelText("Current password")).toBeNull(),
+    );
+  },
+};
+
+/** A wrong current password: the error under its field, the form open and emptied. */
+export const WrongCurrentPassword: Story = {
+  beforeEach({ msw }) {
+    msw.use(
+      inertiaRoute(
+        "/settings/password",
+        SettingsPage,
+        () => ({
+          ...options("user", {}),
+          url: "/settings",
+          errors: { currentPassword: "This is not your current password." },
+        }),
+        "put",
+      ),
+    );
+  },
+  render: () => page("user", {}),
+  async play(context) {
+    const { canvas, userEvent } = context;
+    await openPasswordForm(context);
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await expect(
+      await canvas.findByText("This is not your current password."),
+    ).toBeVisible();
+    await expect(canvas.getByLabelText("Current password")).toHaveValue("");
+    await expect(canvas.getByLabelText("Current password")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    );
+  },
+};
+
+/** Signs in with a provider only: there is no password to confirm, so it is set by the mailed link. */
+export const WithoutAPassword: Story = {
+  render: () =>
+    page("user", {
+      profile: { ...SIGNED_IN.user.user, hasPassword: false },
+    }),
+  async play({ canvas }) {
+    await expect(
+      canvas.getByRole("button", { name: "Send me the link" }),
+    ).toBeVisible();
+    await expect(
+      canvas.queryByRole("button", { name: "Change password" }),
+    ).toBeNull();
   },
 };
 

@@ -75,7 +75,10 @@
     "description": "Use a long, random password that you use nowhere else.",
     "change": "Change password",
     "hint": "Use a long password that you use nowhere else.",
-    "impersonating": "You are acting as this user: only they change their password."
+    "impersonating": "You are acting as this user: only they change their password.",
+    "new": "New password",
+    "not_set": "You sign in with a provider, so this account has no password. To set one, open the link we send to your e-mail.",
+    "send_link": "Send me the link"
   },
   "profile": {
     "breadcrumbs": {
@@ -147,6 +150,10 @@
       "token": {
         "label": "Token name",
         "placeholder": "Enter token name"
+      },
+      "current_password": {
+        "label": "Current password",
+        "hint": "Needed only to change your e-mail or password."
       }
     },
     "actions": {

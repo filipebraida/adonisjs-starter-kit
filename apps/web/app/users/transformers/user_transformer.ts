@@ -37,6 +37,8 @@ export default class UserTransformer extends BaseTransformer<User> {
     return {
       ...this.toObject(),
       avatarUrl: this.avatarUrl(),
+      // An account that only signs in with a provider has none.
+      hasPassword: this.resource.password !== null,
     }
   }
 

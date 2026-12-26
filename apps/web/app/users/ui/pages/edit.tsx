@@ -16,6 +16,8 @@ import type { Data } from '@generated/data'
 
 type PageProps = InertiaProps<{
   user: Data.Users.User.Variants['forEdit']
+  /** Editing one's own account: its e-mail and password ask for the current password. */
+  isSelf: boolean
   institutionalRoles: string[]
   canManageRoles: boolean
   canGrantAdmin: boolean
@@ -23,6 +25,7 @@ type PageProps = InertiaProps<{
 
 export default function EditUserPage({
   user,
+  isSelf,
   institutionalRoles,
   canManageRoles,
   canGrantAdmin,
@@ -50,7 +53,7 @@ export default function EditUserPage({
             route="users.update"
             routeParams={{ id: user.id }}
             options={{ preserveScroll: true }}
-            resetOnError={['password', 'passwordConfirmation']}
+            resetOnError={['password', 'passwordConfirmation', 'currentPassword']}
             onSuccess={() => {
               const { email } = formRef.current?.getData() ?? {}
               close()
@@ -67,6 +70,7 @@ export default function EditUserPage({
                   }}
                   errors={errors}
                   roles={roles}
+                  confirmsPassword={isSelf}
                 />
 
                 <footer className="flex justify-end gap-2 pt-4">

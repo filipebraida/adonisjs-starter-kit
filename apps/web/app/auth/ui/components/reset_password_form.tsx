@@ -32,7 +32,7 @@ export function ResetPasswordForm({ token, className }: { token: string; classNa
                 <FieldLabel htmlFor="password">
                   {t('auth.reset_password.form.password.label')}
                 </FieldLabel>
-                <PasswordInput id="password" name="password" required />
+                <PasswordInput id="password" name="password" autoComplete="new-password" required />
                 <FieldError />
               </Field>
 
@@ -40,7 +40,12 @@ export function ResetPasswordForm({ token, className }: { token: string; classNa
                 <FieldLabel htmlFor="passwordConfirmation">
                   {t('auth.reset_password.form.password_confirmation.label')}
                 </FieldLabel>
-                <PasswordInput id="passwordConfirmation" name="passwordConfirmation" required />
+                <PasswordInput
+                  id="passwordConfirmation"
+                  name="passwordConfirmation"
+                  autoComplete="new-password"
+                  required
+                />
                 <FieldError />
               </Field>
 

@@ -1,6 +1,8 @@
+// useForm and not <Form>: the button that asks for the link has no field to type in.
+import { useForm } from '@inertiajs/react'
 import { useState } from 'react'
 import { useAuthz } from '@adonis-agora/authz-react'
-import { KeyRound, Pencil } from 'lucide-react'
+import { KeyRound, Mail, Pencil } from 'lucide-react'
 
 import { Button } from '@workspace/ui/components/button'
 import { KeyValue, KeyValueList } from '@workspace/ui/components/key-value'
@@ -10,6 +12,8 @@ import { useTranslation } from '#core/ui/hooks/use_translation'
 import { PasswordForm } from '#users/ui/components/password_form'
 import { ProfileForm } from '#users/ui/components/profile_form'
 import { roleLabel } from '#users/ui/components/users_types'
+
+import { urlFor } from '~/app/client'
 
 import { displayRole } from '#auth/enums/role'
 
@@ -74,11 +78,36 @@ export function ProfileSection({ user }: { user: Data.Users.User.Variants['forPr
 
 /**
  * The signed-in user's password: never shown; "Change password" opens the form
- * in place. `canChange` is false while an admin is acting as this user.
+ * in place. `canChange` is false while an admin is acting as this user. An
+ * account without one, which signs in with a provider, sets it by the mailed link.
  */
-export function PasswordSection({ canChange }: { canChange: boolean }) {
+export function PasswordSection({
+  user,
+  canChange,
+}: {
+  user: Data.Users.User.Variants['forProfile']
+  canChange: boolean
+}) {
   const { t } = useTranslation()
   const [changing, setChanging] = useState(false)
+  const link = useForm({ email: user.email })
+
+  if (!user.hasPassword) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <p className="text-sm text-muted-foreground">{t('users.password.not_set')}</p>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={link.processing}
+          onClick={() => link.post(urlFor('auth.forgot_password.handle'), { preserveScroll: true })}
+        >
+          <Mail data-icon="inline-start" />
+          {t('users.password.send_link')}
+        </Button>
+      </div>
+    )
+  }
 
   if (changing) {
     return (

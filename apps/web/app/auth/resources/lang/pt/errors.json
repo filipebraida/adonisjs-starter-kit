@@ -9,5 +9,11 @@
   "E_LAST_ADMIN": "O último administrador não pode ser removido nem rebaixado. Antes, torne outra pessoa administradora.",
   "E_UNKNOWN_CAPABILITY": "Capacidade desconhecida: {capability}.",
   "E_UNAUTHORIZED_ACCESS": "Entre para continuar.",
-  "E_BAD_CSRF_TOKEN": "A página ficou aberta tempo demais. Tente de novo."
+  "E_BAD_CSRF_TOKEN": "A página ficou aberta tempo demais. Tente de novo.",
+  "E_CURRENT_PASSWORD": {
+    "not_set": "Esta conta ainda não tem senha. Peça um link nas configurações para criar uma.",
+    "required": "Digite a sua senha atual.",
+    "incorrect": "Esta não é a sua senha atual.",
+    "throttled": "Muitas tentativas. Espere um minuto e tente de novo."
+  }
 }

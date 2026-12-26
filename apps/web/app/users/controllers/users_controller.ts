@@ -105,6 +105,7 @@ export default class UsersController {
       'users/edit',
       {
         user: UserTransformer.transform(user).useVariant('forEdit'),
+        isSelf: user.id === auth.user!.id,
         institutionalRoles: await institutionalRoles(),
         canManageRoles: await bouncer.with(UserPolicy).allows('manageRoles', mark),
         canGrantAdmin: await bouncer.with(UserPolicy).allows('grantAdmin', mark),
@@ -127,6 +128,7 @@ export default class UsersController {
       email: payload.email,
       role: payload.role,
       password: payload.password,
+      currentPassword: payload.currentPassword,
       executor: auth.user!,
     })
 

@@ -49,7 +49,7 @@ test.group('Sessions after a new password', (group) => {
 
     const response = await client
       .put('/settings/password')
-      .json(NEW)
+      .json({ currentPassword: OLD, ...NEW })
       .withSession(here)
       .withCsrfToken()
       .redirects(0)

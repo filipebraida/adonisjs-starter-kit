@@ -1,8 +1,8 @@
 ## Trocar a senha
 
-Na seção **Senha** de Configurações, escreva a nova senha. O campo de confirmação libera assim que você começa a digitar: repita a mesma senha nele e clique em **Salvar**.
+Na seção **Senha** de Configurações, escreva a sua senha atual e depois a nova. O campo de confirmação libera assim que você começa a digitar: repita a mesma senha nele e clique em **Salvar**.
 
-A senha precisa ter pelo menos 8 caracteres. Os dois campos se esvaziam depois de salvar, e também se algo der errado.
+A senha precisa ter pelo menos 8 caracteres. Os campos se esvaziam depois de salvar, e também se algo der errado. Depois de cinco senhas atuais erradas, espere um minuto para tentar de novo.
 
 ## O que uma senha nova encerra
 
@@ -14,6 +14,10 @@ Uma senha criada pelo link do e-mail, ou por um administrador, também exclui os
 
 > [!TIP]
 > Uma senha longa e aleatória, que você não usa em nenhum outro lugar, vale mais que uma curta cheia de símbolos. Um gerenciador de senhas cria e guarda uma para você.
+
+## Se você nunca teve uma
+
+Quem entra por um provedor, como o Google, não tem senha aqui. Clique em **Enviar o link**, na mesma seção, e abra-o pelo seu e-mail para criar uma.
 
 ## Se esqueceu a senha
 

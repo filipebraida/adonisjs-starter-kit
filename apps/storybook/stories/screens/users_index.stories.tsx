@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, waitFor } from "storybook/test";
 
 import CreateUserPage from "@web/app/users/ui/pages/create";
+import EditUserPage from "@web/app/users/ui/pages/edit";
 import ListUsersPage from "@web/app/users/ui/pages/index";
 
 import { helpRoutes } from "../../src/help_server";
@@ -221,5 +222,39 @@ export const CreateModal: Story = {
       ).toBeVisible(),
     );
     await expect(canvas.getByRole("heading", { name: "Users" })).toBeVisible();
+  },
+};
+
+/** Editing one's own account: a new e-mail or password asks for the current one. */
+export const EditingOneself: Story = {
+  render: () =>
+    inertiaPage(ListUsersPage, {
+      url: "/users",
+      ...usersPage("admin", new URLSearchParams()),
+      modal: {
+        component: "users/edit",
+        Page: EditUserPage,
+        props: {
+          user: {
+            id: 1,
+            fullName: "Ada Lovelace",
+            email: "ada@example.com",
+            roles: ["admin"],
+          },
+          isSelf: true,
+          institutionalRoles: ["reviewer"],
+          canManageRoles: true,
+          canGrantAdmin: true,
+        },
+      },
+    }),
+  async play() {
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { name: "Edit User" })).toBeVisible(),
+    );
+    await expect(screen.getByLabelText("Current password")).toBeInTheDocument();
+    await expect(
+      screen.getByText("Needed only to change your e-mail or password."),
+    ).toBeInTheDocument();
   },
 };

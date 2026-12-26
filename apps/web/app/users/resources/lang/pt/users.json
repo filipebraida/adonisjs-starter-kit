@@ -75,7 +75,10 @@
     "description": "Use uma senha longa e aleatória, que você não use em nenhum outro lugar.",
     "change": "Trocar senha",
     "hint": "Use uma senha longa, que você não use em nenhum outro lugar.",
-    "impersonating": "Você está na conta desta pessoa: só ela troca a própria senha."
+    "impersonating": "Você está na conta desta pessoa: só ela troca a própria senha.",
+    "new": "Nova senha",
+    "not_set": "Você entra por um provedor, então esta conta não tem senha. Para criar uma, abra o link que enviamos ao seu e-mail.",
+    "send_link": "Enviar o link"
   },
   "profile": {
     "breadcrumbs": {
@@ -147,6 +150,10 @@
       "token": {
         "label": "Nome do token",
         "placeholder": "Digite o nome do token"
+      },
+      "current_password": {
+        "label": "Senha atual",
+        "hint": "Só é necessária para trocar o seu e-mail ou a sua senha."
       }
     },
     "actions": {

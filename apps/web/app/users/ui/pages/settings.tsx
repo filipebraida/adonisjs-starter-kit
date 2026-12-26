@@ -58,7 +58,7 @@ export default function SettingsPage({
           help={<HelpLink anchor="users.settings_password" />}
           description={t('users.password.description')}
         >
-          <PasswordSection canChange={can.changePassword} />
+          <PasswordSection user={profile} canChange={can.changePassword} />
         </SettingsSection>
 
         <SettingsSection

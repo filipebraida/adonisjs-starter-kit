@@ -23,7 +23,7 @@ export default class ForgotPasswordController {
     return inertia.render('auth/forgot_password', {})
   }
 
-  async store({ request, response, session, i18n }: HttpContext) {
+  async store({ auth, request, response, session, i18n, toast }: HttpContext) {
     const payload = await request.validateUsing(forgotPasswordValidator)
 
     const sent = await this.forgotPasswordLimiter.attempt(
@@ -35,12 +35,21 @@ export default class ForgotPasswordController {
     )
 
     if (!sent) {
+      if (await auth.check()) {
+        toast.error('errors.E_TOO_MANY_REQUESTS')
+        return response.redirect().back()
+      }
       session.flash('error', i18n.t('errors.E_TOO_MANY_REQUESTS'))
       return response.redirect().toRoute('auth.forgot_password.show')
     }
 
     // The same answer whether or not the e-mail has an account, so the form
     // cannot tell who has one.
+    if (await auth.check()) {
+      // Asked from the settings, by someone whose account has no password yet.
+      toast.success('auth.forgot_password.sent')
+      return response.redirect().back()
+    }
     session.flash('success', i18n.t('auth.forgot_password.sent'))
     return response.redirect().toRoute('auth.forgot_password.show')
   }

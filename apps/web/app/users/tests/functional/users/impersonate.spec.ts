@@ -238,7 +238,11 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
         .withCsrfToken()
         .redirects(0)
         .json(body)
-    const password = { password: 'left-behind-1', passwordConfirmation: 'left-behind-1' }
+    const password = {
+      currentPassword: 'x',
+      password: 'left-behind-1',
+      passwordConfirmation: 'left-behind-1',
+    }
     const account = { fullName: 'Taken', email: 'taken@example.test', role: ROLES.ADMIN }
 
     for (const refused of [

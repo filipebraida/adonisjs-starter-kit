@@ -18,6 +18,7 @@ export function PasswordForm({ onClose }: { onClose?: () => void }) {
   const { t } = useTranslation()
 
   const { data, setData, errors, put, reset, processing } = useForm({
+    currentPassword: '',
     password: '',
     passwordConfirmation: '',
   })
@@ -48,9 +49,24 @@ export function PasswordForm({ onClose }: { onClose?: () => void }) {
       <FieldSet>
         <FieldGroup>
           <Field>
-            <FieldLabel htmlFor="password">{t('users.action.form.password.label')}</FieldLabel>
+            <FieldLabel htmlFor="currentPassword">
+              {t('users.action.form.current_password.label')}
+            </FieldLabel>
+            <PasswordInput
+              id="currentPassword"
+              autoComplete="current-password"
+              value={data.currentPassword}
+              onChange={(element) => setData('currentPassword', element.target.value)}
+              aria-invalid={!!errors?.currentPassword}
+            />
+            <FieldErrorBag errors={errors} field="currentPassword" />
+          </Field>
+
+          <Field>
+            <FieldLabel htmlFor="password">{t('users.password.new')}</FieldLabel>
             <PasswordInput
               id="password"
+              autoComplete="new-password"
               placeholder={t('users.action.form.password.placeholder')}
               value={data.password}
               onChange={(element) => setData('password', element.target.value)}
@@ -65,6 +81,7 @@ export function PasswordForm({ onClose }: { onClose?: () => void }) {
             </FieldLabel>
             <PasswordInput
               id="passwordConfirmation"
+              autoComplete="new-password"
               disabled={data.password === ''}
               placeholder={t('users.action.form.password_confirmation.placeholder')}
               value={data.passwordConfirmation}

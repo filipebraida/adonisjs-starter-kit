@@ -31,12 +31,23 @@ test.group('UserTransformer', (group) => {
     assert.deepEqual(Object.keys(out).sort(), ['avatarUrl', 'email', 'fullName', 'id'])
   })
 
-  test('forProfile has the same shape as forSharedProps', async ({ assert }) => {
+  test('forProfile adds whether there is a password, and never the password', async ({
+    assert,
+  }) => {
     const user = await UserFactory.create()
 
     const out = new UserTransformer(user).forProfile()
 
-    assert.deepEqual(Object.keys(out).sort(), ['avatarUrl', 'email', 'fullName', 'id'])
+    assert.deepEqual(Object.keys(out).sort(), [
+      'avatarUrl',
+      'email',
+      'fullName',
+      'hasPassword',
+      'id',
+    ])
+    assert.isTrue(out.hasPassword)
+    user.password = null
+    assert.isFalse(new UserTransformer(user).forProfile().hasPassword)
   })
 
   test('forList includes preloaded roles + ISO createdAt', async ({ assert }) => {

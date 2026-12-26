@@ -95,6 +95,8 @@ type PageOptions<P> = {
   as?: keyof typeof SIGNED_IN;
   props: OwnProps<P>;
   flash?: { error?: string; success?: string };
+  /** What a refused form gets back, by field name. */
+  errors?: Record<string, string>;
   impersonation?: { returnTo: string } | null;
   locale?: "en" | "pt";
   /** A page-modal open over this page, as `inertia.modal(...)` sends it. */
@@ -113,7 +115,7 @@ type ModalOptions = {
 /** What the Inertia middleware shares, typed by it: a new shared prop fails here until the stories send it. */
 function sharedProps(options: PageOptions<unknown>): Data.SharedProps {
   return {
-    errors: {},
+    errors: options.errors ?? {},
     csrf: "storybook",
     locale: options.locale ?? "en",
     fallbackLocale: "en",
@@ -232,7 +234,7 @@ export function inertiaRoute<P>(
     query: URLSearchParams,
     url: URL,
   ) => Omit<PageOptions<P>, "url"> & { url?: string },
-  method: "get" | "post" = "get",
+  method: "get" | "post" | "put" = "get",
 ) {
   return http[method](path, ({ request }) => {
     const url = new URL(request.url);

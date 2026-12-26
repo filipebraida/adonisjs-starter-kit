@@ -24,7 +24,8 @@ export const createUserValidator = vine.create({
 
 /**
  * A user edited by an admin. The email stays unique among the other users,
- * and without a password the current one is kept.
+ * and without a password the current one is kept. Whether the current password
+ * is needed depends on what changed: the action asks for it.
  */
 export const editUserValidator = vine.withMetaData<{ userId: number }>().create({
   fullName: vine.string().trim().minLength(3).maxLength(255),
@@ -44,6 +45,7 @@ export const editUserValidator = vine.withMetaData<{ userId: number }>().create(
     .maxLength(255)
     .confirmed({ confirmationField: 'passwordConfirmation' })
     .optional(),
+  currentPassword: vine.string().maxLength(255).optional(),
 })
 
 /** Filters of the users list: search, roles and sort, paginated. */
@@ -72,8 +74,9 @@ export const updateProfileValidator = vine.create({
     .nullable(),
 })
 
-/** The signed-in user's new password, typed twice. */
+/** The signed-in user's new password, typed twice, and the current one. */
 export const updatePasswordValidator = vine.create({
+  currentPassword: vine.string().maxLength(255),
   password: vine
     .string()
     .minLength(8)

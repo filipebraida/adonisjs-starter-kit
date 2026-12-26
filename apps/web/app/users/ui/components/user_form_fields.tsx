@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { FieldLabel } from '@workspace/ui/components/field'
+import { FieldDescription, FieldLabel } from '@workspace/ui/components/field'
 import { Input } from '@workspace/ui/components/input'
 import {
   Select,
@@ -26,10 +26,17 @@ interface Props {
   defaults: UserFormDefaults
   errors: Partial<Record<string, string>>
   roles: Role[]
+  /** One's own account: a new e-mail or password asks for the current one. */
+  confirmsPassword?: boolean
 }
 
 /** Shared fields of the create and edit modals, inside a `<Form>`. */
-export default function UserFormFields({ defaults, errors, roles }: Props) {
+export default function UserFormFields({
+  defaults,
+  errors,
+  roles,
+  confirmsPassword = false,
+}: Props) {
   const { t } = useTranslation()
   // The confirmation stays disabled until a password is typed.
   const [hasPassword, setHasPassword] = useState(false)
@@ -87,6 +94,7 @@ export default function UserFormFields({ defaults, errors, roles }: Props) {
         <PasswordInput
           id="password"
           name="password"
+          autoComplete="new-password"
           placeholder={t('users.action.form.password.placeholder')}
           onChange={(e) => setHasPassword(e.target.value !== '')}
           aria-invalid={!!errors.password}
@@ -101,12 +109,29 @@ export default function UserFormFields({ defaults, errors, roles }: Props) {
         <PasswordInput
           id="passwordConfirmation"
           name="passwordConfirmation"
+          autoComplete="new-password"
           disabled={!hasPassword}
           placeholder={t('users.action.form.password_confirmation.placeholder')}
           aria-invalid={!!errors.passwordConfirmation}
         />
         <FieldError />
       </Field>
+
+      {confirmsPassword && (
+        <Field name="currentPassword">
+          <FieldLabel htmlFor="currentPassword">
+            {t('users.action.form.current_password.label')}
+          </FieldLabel>
+          <PasswordInput
+            id="currentPassword"
+            name="currentPassword"
+            autoComplete="current-password"
+            aria-invalid={!!errors.currentPassword}
+          />
+          <FieldDescription>{t('users.action.form.current_password.hint')}</FieldDescription>
+          <FieldError />
+        </Field>
+      )}
     </div>
   )
 }

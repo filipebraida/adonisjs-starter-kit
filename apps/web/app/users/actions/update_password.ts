@@ -1,22 +1,31 @@
 import db from '@adonisjs/lucid/services/db'
 
-import type User from '#auth/models/user'
+import User from '#auth/models/user'
+import PasswordConfirmation from '#auth/services/password_confirmation'
 
 export interface UpdatePasswordInput {
   target: User
+  currentPassword: string
   password: string
 }
 
 /**
- * Sets a user's password, with its audit and the end of any reset link still
- * out, in one transaction. The model hashes it and revokes the link on save.
+ * Changes a user's own password once they confirm the current one, with its
+ * audit and the end of any reset link still out, in one transaction. The model
+ * hashes it and revokes the link on save.
+ * @throws CurrentPasswordException if the current password is not confirmed.
  */
 export default class UpdatePassword {
   async handle(input: UpdatePasswordInput): Promise<User> {
-    return db.transaction((trx) => {
-      input.target.useTransaction(trx)
-      input.target.password = input.password
-      return input.target.save()
+    return db.transaction(async (trx) => {
+      // Confirmed under the lock: of two changes at once, the second no longer knows the password.
+      const target = await User.query({ client: trx })
+        .where('id', input.target.id)
+        .forUpdate()
+        .firstOrFail()
+      await new PasswordConfirmation().confirm(target, input.currentPassword)
+      target.password = input.password
+      return target.save()
     })
   }
 }
