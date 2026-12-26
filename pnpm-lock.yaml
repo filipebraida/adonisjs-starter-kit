@@ -497,8 +497,8 @@ importers:
         specifier: ^10.6.0
         version: 10.6.0
       '@filipebraida/eslint-config-adonis':
-        specifier: ^0.7.0
-        version: 0.7.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(prettier@3.10.3)(typescript@6.0.3)
+        specifier: ^0.8.0
+        version: 0.8.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(prettier@3.10.3)(typescript@6.0.3)
       '@japa/api-client':
         specifier: ^3.2.1
         version: 3.2.1(@japa/assert@4.2.0(@japa/runner@5.4.0))(@japa/runner@5.4.0)
@@ -1892,8 +1892,8 @@ packages:
       '@adonisjs/assembler':
         optional: true
 
-  '@filipebraida/eslint-config-adonis@0.7.0':
-    resolution: {integrity: sha512-8+/nr5hJV9JxC7XXoHr0sIF0hsYNuHvTzD+t3GuydybxgGjM0a4HDtHMaI/rqu8DPWmGsNltSHemdiTa+zthAg==}
+  '@filipebraida/eslint-config-adonis@0.8.0':
+    resolution: {integrity: sha512-ZZf4L5wQy1thPr0dNUQOyt8eSwm6uvGuple9j/5TS6iaoOmgsJAdmqBoWFgMi8f+d7+e/GO1kPNk4RjJHE4Ibw==}
     engines: {node: '>=24'}
     peerDependencies:
       eslint: '>=10'
@@ -10361,7 +10361,7 @@ snapshots:
     optionalDependencies:
       '@adonisjs/assembler': 8.6.2(typescript@6.0.3)
 
-  '@filipebraida/eslint-config-adonis@0.7.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(prettier@3.10.3)(typescript@6.0.3)':
+  '@filipebraida/eslint-config-adonis@0.8.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(prettier@3.10.3)(typescript@6.0.3)':
     dependencies:
       '@adonisjs/eslint-ast-grep': 1.0.0(eslint@10.17.0(jiti@2.7.0))
       '@adonisjs/eslint-config': 3.1.0(eslint-plugin-react-hooks@7.1.1(eslint@10.17.0(jiti@2.7.0)))(eslint-plugin-react@7.37.5(eslint@10.17.0(jiti@2.7.0)))(eslint@10.17.0(jiti@2.7.0))(prettier@3.10.3)(typescript@6.0.3)

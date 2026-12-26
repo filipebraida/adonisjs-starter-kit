@@ -10,6 +10,7 @@ export default configApp(
     indexedListeners: true,
     boundaries: {
       dependencies,
+      layers: true,
       composition: [
         'app/core/middleware/inertia_middleware.ts',
         'app/core/ui/app/navigation.ts',
