@@ -1,46 +1,74 @@
-import emitter from '@adonisjs/core/services/emitter'
+import { setWorkflowEngineResolver } from '@adonis-agora/durable'
+import { createTestEngine } from '@adonis-agora/durable/testing'
+import mail from '@adonisjs/mail/services/main'
+import router from '@adonisjs/core/services/router'
 import testUtils from '@adonisjs/core/services/test_utils'
 import i18nManager from '@adonisjs/i18n/services/main'
 import { test } from '@japa/runner'
+import sinon from 'sinon'
 
 import RequestPasswordReset from '#auth/actions/request_password_reset'
+import ResetPasswordNotification from '#auth/mails/reset_password_notification'
 import ResetPasswordToken from '#auth/models/reset_password_token'
+import SendPasswordResetWorkflow, {
+  type SendPasswordResetInput,
+} from '#auth/workflows/send_password_reset_workflow'
 import { UserFactory } from '#auth/database/factories/user'
 
 test.group('RequestPasswordReset', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
+  group.each.teardown(() => sinon.restore())
 
   const i18n = () => i18nManager.locale(i18nManager.defaultLocale)
 
-  test('emits auth:forgot_password with a new token for a known email', async ({ assert }) => {
-    using fake = emitter.fake(['auth:forgot_password'])
+  test('schedules the mail that reaches the user', async ({ assert, cleanup }) => {
+    using mails = mail.fake()
+    // The reset mail signs a named route; only the functional suite's HTTP server commits them.
+    router.commit()
+    const user = await UserFactory.create()
+    const t = createTestEngine()
+    const { name, version } = SendPasswordResetWorkflow.workflow
+    t.engine.register(name, version, (ctx, input) =>
+      new SendPasswordResetWorkflow().run(ctx, input as SendPasswordResetInput)
+    )
+    setWorkflowEngineResolver(() => t.engine)
+    cleanup(() => setWorkflowEngineResolver(undefined))
+
+    await new RequestPasswordReset().handle({ email: user.email, i18n: i18n() })
+
+    const [run] = await t.store.listRuns({})
+    assert.exists(run)
+    await t.engine.waitForRun(run.id)
+    mails.mails.assertSent(ResetPasswordNotification, (sent) => sent.message.hasTo(user.email))
+  })
+
+  test('schedules the mail with a new token for a known email', async ({ assert }) => {
+    const dispatch = sinon.stub(SendPasswordResetWorkflow, 'dispatch')
     const user = await UserFactory.create()
 
     await new RequestPasswordReset().handle({ email: user.email, i18n: i18n() })
 
-    fake.assertEmitted('auth:forgot_password')
-
     const token = await ResetPasswordToken.query().where('userId', user.id).firstOrFail()
-    assert.isNotEmpty(token.token)
     assert.isTrue(token.expiresAt.diffNow('minutes').minutes > 30)
+    sinon.assert.calledOnceWithMatch(dispatch, { userId: user.id, token: token.token })
   })
 
   test('silent no-op when the email does not exist (does not leak the user)', async () => {
-    using fake = emitter.fake(['auth:forgot_password'])
+    const dispatch = sinon.stub(SendPasswordResetWorkflow, 'dispatch')
+
     await new RequestPasswordReset().handle({
       email: 'nao-existe@example.test',
       i18n: i18n(),
     })
 
-    fake.assertNoneEmitted()
+    sinon.assert.notCalled(dispatch)
   })
 
   test('a second request while the link is valid sends the same link, so it cancels none', async ({
     db,
     assert,
   }) => {
-    // The real listener's mail.prepare() calls urlFor and needs a live router.
-    using _events = emitter.fake(['auth:forgot_password'])
+    const dispatch = sinon.stub(SendPasswordResetWorkflow, 'dispatch')
     const user = await UserFactory.create()
 
     await new RequestPasswordReset().handle({ email: user.email, i18n: i18n() })
@@ -51,5 +79,6 @@ test.group('RequestPasswordReset', (group) => {
     await db.assertHas('reset_password_tokens', { user_id: user.id }, 1)
     const current = await ResetPasswordToken.query().where('userId', user.id).firstOrFail()
     assert.equal(current.token, first.token)
+    sinon.assert.calledTwice(dispatch)
   })
 })

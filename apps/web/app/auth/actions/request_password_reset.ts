@@ -1,8 +1,8 @@
-import emitter from '@adonisjs/core/services/emitter'
 import type { I18n } from '@adonisjs/i18n'
 
 import User from '#auth/models/user'
 import PasswordResetService from '#auth/services/password_reset_service'
+import SendPasswordResetWorkflow from '#auth/workflows/send_password_reset_workflow'
 
 export interface RequestPasswordResetInput {
   email: string
@@ -10,9 +10,9 @@ export interface RequestPasswordResetInput {
 }
 
 /**
- * Requests a password reset: issues a token and emits `auth:forgot_password`,
- * whose listener mails the link. An unknown email is a silent no-op, so the
- * form cannot be used to find out who has an account.
+ * Requests a password reset: issues a token and schedules the workflow that
+ * mails the link. An unknown email is a silent no-op, so the form cannot be
+ * used to find out who has an account.
  */
 export default class RequestPasswordReset {
   async handle(input: RequestPasswordResetInput): Promise<void> {
@@ -33,6 +33,6 @@ export default class RequestPasswordReset {
       defaultMessage: input.i18n.t('auth.emails.reset_password.default_message'),
     }
 
-    await emitter.emit('auth:forgot_password', { user, token, translations })
+    await SendPasswordResetWorkflow.dispatch({ userId: user.id, token, translations })
   }
 }

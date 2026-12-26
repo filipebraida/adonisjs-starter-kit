@@ -8,7 +8,7 @@ export interface PasswordResetRequestedParams {
 }
 
 /**
- * Delivered on auth:forgot_password, next to the reset mail: whoever is
+ * Delivered next to the password reset mail: whoever is
  * signed in to the account sees that a reset was asked for, even when the
  * mail went to an inbox they do not watch. The texts are translation keys,
  * resolved in the reader's language when the inbox is read. A security

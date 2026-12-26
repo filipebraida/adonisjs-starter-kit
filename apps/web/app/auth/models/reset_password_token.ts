@@ -1,7 +1,7 @@
 import { BaseModel, belongsTo, column } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { DateTime } from 'luxon'
-import User from './user.js'
+import User from '#auth/models/user'
 
 export default class ResetPasswordToken extends BaseModel {
   @column({ isPrimary: true })

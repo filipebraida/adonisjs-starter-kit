@@ -99,7 +99,6 @@ export default defineConfig({
 
     //auth
     () => import('#auth/start/view'),
-    () => import('#auth/start/events'),
 
     //users
     () => import('#users/start/view'),

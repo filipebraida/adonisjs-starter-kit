@@ -1,21 +1,23 @@
-import emitter from '@adonisjs/core/services/emitter'
 import testUtils from '@adonisjs/core/services/test_utils'
 import limiter from '@adonisjs/limiter/services/main'
 import { test } from '@japa/runner'
+import sinon from 'sinon'
 
 import ResetPasswordToken from '#auth/models/reset_password_token'
+import SendPasswordResetWorkflow from '#auth/workflows/send_password_reset_workflow'
 import { UserFactory } from '#auth/database/factories/user'
 import { marker } from '#tests/helpers/marker'
 
 test.group('Endpoint /forgot-password', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
   group.each.setup(() => limiter.clear())
+  group.each.teardown(() => sinon.restore())
 
-  test('generates a token and emits the event for a registered email', async ({
+  test('generates a token and schedules the mail for a registered email', async ({
     client,
     assert,
   }) => {
-    using fake = emitter.fake(['auth:forgot_password'])
+    const dispatch = sinon.stub(SendPasswordResetWorkflow, 'dispatch')
     const user = await UserFactory.create()
 
     const response = await client
@@ -27,7 +29,7 @@ test.group('Endpoint /forgot-password', (group) => {
     response.assertStatus(302)
     assert.equal(response.header('location'), '/forgot-password')
 
-    fake.assertEmitted('auth:forgot_password')
+    sinon.assert.calledOnce(dispatch)
 
     const token = await ResetPasswordToken.query().where('userId', user.id).firstOrFail()
     assert.isNotEmpty(token.token)
@@ -37,7 +39,7 @@ test.group('Endpoint /forgot-password', (group) => {
     client,
     assert,
   }) => {
-    using fake = emitter.fake(['auth:forgot_password'])
+    const dispatch = sinon.stub(SendPasswordResetWorkflow, 'dispatch')
     const user = await UserFactory.create()
 
     const known = await client
@@ -45,7 +47,7 @@ test.group('Endpoint /forgot-password', (group) => {
       .redirects(0)
       .withCsrfToken()
       .json({ email: user.email })
-    fake.assertEmittedCount('auth:forgot_password', 1)
+    sinon.assert.calledOnce(dispatch)
 
     const unknown = await client
       .post('/forgot-password')
@@ -53,7 +55,7 @@ test.group('Endpoint /forgot-password', (group) => {
       .withCsrfToken()
       .json({ email: 'missing@example.test' })
 
-    fake.assertEmittedCount('auth:forgot_password', 1)
+    sinon.assert.calledOnce(dispatch)
     assert.equal(unknown.status(), known.status())
     assert.equal(unknown.header('location'), known.header('location'))
     assert.isString(unknown.flashMessages().success)
@@ -61,7 +63,7 @@ test.group('Endpoint /forgot-password', (group) => {
   })
 
   test('finds the account whatever the e-mail looks like after normalizing', async ({ client }) => {
-    using fake = emitter.fake(['auth:forgot_password'])
+    const dispatch = sinon.stub(SendPasswordResetWorkflow, 'dispatch')
     const local = marker('ada')
     await UserFactory.merge({ email: `${local.toLowerCase()}+work@googlemail.com` }).create()
 
@@ -71,7 +73,7 @@ test.group('Endpoint /forgot-password', (group) => {
       .withCsrfToken()
       .json({ email: `${local}+work@googlemail.com` })
 
-    fake.assertEmitted('auth:forgot_password')
+    sinon.assert.calledOnce(dispatch)
   })
 
   test('rejects a malformed email', async ({ client }) => {
@@ -89,7 +91,7 @@ test.group('Endpoint /forgot-password', (group) => {
     client,
     assert,
   }) => {
-    using fake = emitter.fake(['auth:forgot_password'])
+    const dispatch = sinon.stub(SendPasswordResetWorkflow, 'dispatch')
     const user = await UserFactory.create()
     const ask = () =>
       client.post('/forgot-password').redirects(0).withCsrfToken().json({ email: user.email })
@@ -99,6 +101,6 @@ test.group('Endpoint /forgot-password', (group) => {
 
     assert.equal(sixth.header('location'), '/forgot-password')
     assert.isString(sixth.flashMessages().error)
-    fake.assertEmittedCount('auth:forgot_password', 5)
+    sinon.assert.callCount(dispatch, 5)
   })
 })
