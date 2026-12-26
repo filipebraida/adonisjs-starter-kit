@@ -3,9 +3,10 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
 
 import TokenPolicy from '#users/policies/token_policy'
+import { CAPABILITIES_USERS } from '#users/enums/capability'
 import { ROLES } from '#auth/enums/role'
 import { UserFactory } from '#auth/database/factories/user'
-import { withRole } from '#tests/helpers/rbac'
+import { capabilitiesOpening, withRole } from '#tests/helpers/rbac'
 
 async function policy() {
   return app.container.make(TokenPolicy)
@@ -32,5 +33,19 @@ test.group('TokenPolicy', (group) => {
     assert.isFalse(await p.create(user))
     assert.isFalse(await p.viewList(user))
     assert.isFalse(await p.delete(user))
+  })
+
+  test('each ability opens to its own capability and to no other', async ({ assert }) => {
+    const actor = await UserFactory.makeStubbed()
+
+    assert.deepEqual(await capabilitiesOpening((authz) => new TokenPolicy(authz).create(actor)), [
+      CAPABILITIES_USERS.tokensCreate,
+    ])
+    assert.deepEqual(await capabilitiesOpening((authz) => new TokenPolicy(authz).viewList(actor)), [
+      CAPABILITIES_USERS.tokensViewList,
+    ])
+    assert.deepEqual(await capabilitiesOpening((authz) => new TokenPolicy(authz).delete(actor)), [
+      CAPABILITIES_USERS.tokensDelete,
+    ])
   })
 })

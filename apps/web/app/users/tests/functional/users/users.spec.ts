@@ -138,6 +138,28 @@ test.group('Endpoint /users', (group) => {
     await db.assertMissing('users', { email })
   })
 
+  test('POST /users rejects a malformed email before creating the account', async ({
+    client,
+    assert,
+    db,
+  }) => {
+    const admin = await UserFactory.create()
+    await withRole(admin, ROLES.ADMIN)
+    const email = marker('missing-domain')
+
+    const response = await client
+      .post('/users')
+      .loginAs(admin)
+      .withCsrfToken()
+      .accept('json')
+      .redirects(0)
+      .json({ fullName: 'Invalid address', email, role: ROLES.USER })
+
+    response.assertStatus(422)
+    assert.equal(response.body().errors[0].field, 'email')
+    await db.assertMissing('users', { email })
+  })
+
   test('POST /users with duplicate email returns 422 on the email field', async ({
     client,
     assert,

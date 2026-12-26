@@ -63,7 +63,7 @@ test.group('ListUsers', (group) => {
     assert.notInclude(nomes, `${tag}-user`)
   })
 
-  test('sorts by fullName asc + id asc tiebreaker', async ({ assert }) => {
+  test('sorts the matching names in both directions', async ({ assert }) => {
     const tag = marker('sort')
     await UserFactory.merge({ fullName: `${tag}-charlie` }).create()
     await UserFactory.merge({ fullName: `${tag}-alpha` }).create()
@@ -74,10 +74,19 @@ test.group('ListUsers', (group) => {
       { page: 1, perPage: 50 }
     )
 
-    const nomes = result.all().map((u) => u.fullName)
-    const idx = (n: string) => nomes.indexOf(`${tag}-${n}`)
-    assert.isTrue(idx('alpha') < idx('bravo'))
-    assert.isTrue(idx('bravo') < idx('charlie'))
+    const descending = await new ListUsers().handle(
+      { q: tag, sort: 'fullName', order: 'desc' },
+      { page: 1, perPage: 50 }
+    )
+    const names = [`${tag}-alpha`, `${tag}-bravo`, `${tag}-charlie`]
+    assert.deepEqual(
+      result.all().map((user) => user.fullName),
+      names
+    )
+    assert.deepEqual(
+      descending.all().map((user) => user.fullName),
+      names.toReversed()
+    )
   })
 
   test('roles preload comes populated', async ({ assert }) => {

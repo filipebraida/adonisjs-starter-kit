@@ -3,9 +3,11 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
 
 import UserPolicy from '#users/policies/user_policy'
+import { CAPABILITIES_AUTH } from '#auth/enums/capability'
+import { CAPABILITIES_USERS } from '#users/enums/capability'
 import { ROLES } from '#auth/enums/role'
 import { UserFactory } from '#auth/database/factories/user'
-import { withRole } from '#tests/helpers/rbac'
+import { capabilitiesOpening, withRole } from '#tests/helpers/rbac'
 
 async function policy() {
   return app.container.make(UserPolicy)
@@ -68,5 +70,39 @@ test.group('UserPolicy', (group) => {
     assert.isFalse(await p.update(semRole, alvo))
     assert.isFalse(await p.delete(semRole, alvo))
     assert.isFalse(await p.invite(semRole))
+  })
+
+  test('each ability opens to its own capability and to no other', async ({ assert }) => {
+    const [actor, target] = await UserFactory.makeStubbedMany(2)
+
+    assert.deepEqual(await capabilitiesOpening((authz) => new UserPolicy(authz).viewList(actor)), [
+      CAPABILITIES_USERS.usersViewList,
+    ])
+    assert.deepEqual(
+      await capabilitiesOpening((authz) => new UserPolicy(authz).view(actor, target)),
+      [CAPABILITIES_USERS.usersViewList]
+    )
+    assert.deepEqual(await capabilitiesOpening((authz) => new UserPolicy(authz).create(actor)), [
+      CAPABILITIES_USERS.usersCreate,
+    ])
+    assert.deepEqual(
+      await capabilitiesOpening((authz) => new UserPolicy(authz).update(actor, target)),
+      [CAPABILITIES_USERS.usersUpdate]
+    )
+    assert.deepEqual(
+      await capabilitiesOpening((authz) => new UserPolicy(authz).delete(actor, target)),
+      [CAPABILITIES_USERS.usersDelete]
+    )
+    assert.deepEqual(await capabilitiesOpening((authz) => new UserPolicy(authz).invite(actor)), [
+      CAPABILITIES_USERS.usersInvite,
+    ])
+    assert.deepEqual(
+      await capabilitiesOpening((authz) => new UserPolicy(authz).viewActivity(actor)),
+      [CAPABILITIES_USERS.usersAudit]
+    )
+    assert.deepEqual(
+      await capabilitiesOpening((authz) => new UserPolicy(authz).manageRoles(actor)),
+      [CAPABILITIES_AUTH.usersManageRoles]
+    )
   })
 })

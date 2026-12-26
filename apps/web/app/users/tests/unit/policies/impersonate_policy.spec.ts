@@ -3,9 +3,10 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
 
 import ImpersonatePolicy from '#users/policies/impersonate_policy'
+import { CAPABILITIES_USERS } from '#users/enums/capability'
 import { ROLES } from '#auth/enums/role'
 import { UserFactory } from '#auth/database/factories/user'
-import { withRole } from '#tests/helpers/rbac'
+import { capabilitiesOpening, withRole } from '#tests/helpers/rbac'
 
 async function policy() {
   return app.container.make(ImpersonatePolicy)
@@ -48,6 +49,17 @@ test.group('ImpersonatePolicy', (group) => {
 
     assert.isFalse(
       await p.create(admin, target, { originalUserId: target.id + 1, targetUserId: admin.id })
+    )
+  })
+
+  test('impersonating opens to its own capability and to no other', async ({ assert }) => {
+    const [actor, target] = await UserFactory.makeStubbedMany(2)
+
+    assert.deepEqual(
+      await capabilitiesOpening((authz) =>
+        new ImpersonatePolicy(authz).create(actor, target, null)
+      ),
+      [CAPABILITIES_USERS.usersImpersonate]
     )
   })
 })
