@@ -8,6 +8,7 @@ export default configApp(
     layout: 'modules',
     aliasesOnly: true,
     indexedListeners: true,
+    auditedWrites: true,
     boundaries: {
       dependencies,
       layers: true,
@@ -16,6 +17,16 @@ export default configApp(
         'app/core/ui/app/navigation.ts',
         // Core's specs build fixtures with auth's factories.
         'app/core/tests/**',
+        // Checks the capabilities the help cites against the registry of every module.
+        'app/help/tests/unit/services/help_capabilities.spec.ts',
+      ],
+      // They compose the modules and nothing in one needs them back. The files
+      // a module does read stay out: start/kernel.ts, config/auth.ts and the
+      // navigation, which the shells render.
+      entrypoints: [
+        'app/core/middleware/inertia_middleware.ts',
+        'app/core/ui/app/{app,ssr}.tsx',
+        'config/capabilities.ts',
       ],
     },
   }),
@@ -25,11 +36,5 @@ export default configApp(
     name: 'Drawings and brand marks keep their own colors',
     files: ['app/core/ui/components/icons/theme_*.tsx', 'app/auth/ui/components/login_form.tsx'],
     rules: { 'shadcn/no-raw-colors': 'off' },
-  },
-  {
-    // The validated path saved by auth middleware has no route name.
-    name: 'Sign-in returns to the saved URL',
-    files: ['app/auth/controllers/sign_in_controller.ts'],
-    rules: { 'adonis/redirect-by-route': 'off' },
   }
 )
