@@ -187,4 +187,32 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
     assertForbiddenRedirect(response)
     assert.equal(response.session().auth_web, user.id)
   })
+
+  test('under impersonation the policies weigh the target, not the admin behind it', async ({
+    client,
+  }) => {
+    const admin = await UserFactory.create()
+    await withRole(admin, ROLES.ADMIN)
+    const target = await UserFactory.create()
+    await withRole(target, ROLES.USER)
+
+    const response = await client
+      .get('/users')
+      .loginAs(target)
+      .withSession({ impersonation: { originalUserId: admin.id, targetUserId: target.id } })
+      .redirects(0)
+
+    assertForbiddenRedirect(response)
+  })
+
+  test('a role taken away stops the next request of an open session', async ({ client }) => {
+    const admin = await UserFactory.create()
+    await withRole(admin, ROLES.ADMIN)
+    const before = await client.get('/users').loginAs(admin).withInertia()
+    before.assertStatus(200)
+
+    await admin.removeRole(ROLES.ADMIN)
+
+    assertForbiddenRedirect(await client.get('/users').loginAs(admin).redirects(0))
+  })
 })
