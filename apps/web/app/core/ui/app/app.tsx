@@ -8,17 +8,17 @@ import { ModalStackProvider } from 'adonis-inertia-modal/react'
 import { Toaster } from 'adonis-inertia-notifications/react'
 import 'adonis-inertia-modal/styles.css'
 import '../css/app.css'
-import { client } from './client'
+import { client } from '#core/ui/app/client'
 
 import { isSSREnableForPage } from 'config/ssr'
 import { I18nextProvider } from 'react-i18next'
-import { createI18n, loadResources } from './i18n'
+import { createI18n, loadResources } from '#core/ui/app/i18n'
 import {
   NotificationsRoot,
   drawLucideIcons,
   startNotifications,
   translateNotifications,
-} from './notifications'
+} from '#core/ui/app/notifications'
 
 const appName = import.meta.env.VITE_APP_NAME || 'AdonisJS Starter Kit'
 

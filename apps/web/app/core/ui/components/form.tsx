@@ -1,7 +1,7 @@
 import React from 'react'
 import { Form as InertiaForm } from '@adonisjs/inertia/react'
 
-import { FormErrors, FormErrorsContext } from '#core/ui/components/form_context'
+import { type FormErrors, FormErrorsContext } from '#core/ui/components/form_context'
 
 export { Field } from '#core/ui/components/field'
 export { FieldError } from '#core/ui/components/field_error'

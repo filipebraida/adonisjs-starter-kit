@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 
 import { BaseCommand, args, flags } from '@adonisjs/core/ace'
@@ -7,11 +7,11 @@ import type { CommandOptions } from '@adonisjs/core/types/ace'
 /**
  * Scaffold a new bounded-context module AND wire every manual registration
  * step, so the touchpoints that otherwise fail silently at runtime (routes, preloads,
- * migration paths, tsconfig include) are never forgotten.
+ * migration paths, module dependencies) are never forgotten.
  *
  * @example
  *   node ace make:module billing
- *   node ace make:module billing --db --i18n --events
+ *   node ace make:module billing --db --events
  */
 export default class MakeModule extends BaseCommand {
   static commandName = 'make:module'
@@ -24,12 +24,6 @@ export default class MakeModule extends BaseCommand {
   @flags.boolean({ description: 'Add database/migrations and register its path' })
   declare db: boolean
 
-  @flags.boolean({
-    flagName: 'i18n',
-    description: 'Add resources/lang (en/pt)',
-  })
-  declare i18n: boolean
-
   @flags.boolean({ description: 'Add start/events.ts + types/events.ts and preload them' })
   declare events: boolean
 
@@ -40,112 +34,167 @@ export default class MakeModule extends BaseCommand {
       .join('')
   }
 
-  /** Create a file under app/<name>/, skipping (never overwriting) if it exists. */
-  private make(relInModule: string, contents: string): void {
-    const path = this.app.makePath('app', this.name, relInModule)
-    const rel = `app/${this.name}/${relInModule}`
-    if (existsSync(path)) {
-      this.logger.info(`skip   ${rel} (exists)`)
-      return
-    }
-    mkdirSync(dirname(path), { recursive: true })
-    writeFileSync(path, contents)
-    this.logger.success(`create ${rel}`)
+  /** The key the codegen gives the module in `controllers`. */
+  private get camel(): string {
+    return this.pascal.charAt(0).toLowerCase() + this.pascal.slice(1)
   }
 
-  /** Insert `insertion` into `configRel` right before `anchor`, once. */
-  private wire(configRel: string, alreadyThere: string, anchor: string, insertion: string): void {
-    const path = this.app.makePath(configRel)
-    const src = readFileSync(path, 'utf-8')
-    if (src.includes(alreadyThere)) {
-      this.logger.info(`skip   ${configRel} (already wired)`)
-      return
+  private get title(): string {
+    return this.name.charAt(0).toUpperCase() + this.name.slice(1).replaceAll('_', ' ')
+  }
+
+  private files = new Map<string, string>()
+  private configs = new Map<string, { before: string; after: string }>()
+
+  private make(relInModule: string, contents: string): void {
+    this.files.set(this.app.makePath('app', this.name, relInModule), contents)
+  }
+
+  /** Validate all registrations before creating the directory. Roll back on write errors. */
+  private save(): void {
+    const root = this.app.makePath('app', this.name)
+    mkdirSync(root)
+    const touched: string[] = []
+    try {
+      for (const [path, contents] of this.files) {
+        mkdirSync(dirname(path), { recursive: true })
+        writeFileSync(path, contents, { flag: 'wx' })
+      }
+      for (const [path, { before, after }] of this.configs) {
+        if (readFileSync(path, 'utf8') !== before)
+          throw new Error(`${path} changed during generation`)
+        touched.push(path)
+        writeFileSync(path, after)
+      }
+    } catch (error) {
+      for (const path of touched) writeFileSync(path, this.configs.get(path)!.before)
+      rmSync(root, { recursive: true })
+      throw error
     }
-    if (!src.includes(anchor)) {
-      this.logger.error(`could not wire ${configRel}: anchor not found — wire ${this.name} by hand`)
-      return
+  }
+
+  private async registerModule(): Promise<void> {
+    const manifestPath = this.app.makePath('package.json')
+    const manifest = readFileSync(manifestPath, 'utf8')
+    const pkg = JSON.parse(manifest)
+    const alias = `#${this.name}/*`
+    const path = this.app.makePath('module_dependencies.json')
+    const before = readFileSync(path, 'utf8')
+    const dependencies = JSON.parse(before)
+    if (Object.hasOwn(pkg.imports, alias) || Object.hasOwn(dependencies, this.name)) {
+      throw new Error(`Module or alias already registered: ${this.name}`)
     }
-    writeFileSync(path, src.replace(anchor, `${insertion}${anchor}`))
-    this.logger.success(`wire   ${configRel}`)
+    pkg.imports[alias] = `./app/${this.name}/*.js`
+    dependencies[this.name] = ['core', 'auth']
+    const { format } = await import('prettier')
+    this.configs.set(manifestPath, { before: manifest, after: `${JSON.stringify(pkg, null, 2)}\n` })
+    this.configs.set(path, {
+      before,
+      after: await format(JSON.stringify(dependencies), { parser: 'json' }),
+    })
   }
 
   async run(): Promise<void> {
-    if (!/^[a-z][a-z0-9_]*$/.test(this.name)) {
+    if (!/^[a-z][a-z0-9]*(?:_[a-z][a-z0-9]*)*$/.test(this.name)) {
       this.logger.error(`Invalid module name "${this.name}" — use lowercase snake_case`)
       this.exitCode = 1
       return
     }
     if (existsSync(this.app.makePath('app', this.name))) {
-      this.logger.error(`app/${this.name}/ already exists`)
+      this.logger.error(`Module or alias already exists: ${this.name}`)
       this.exitCode = 1
       return
     }
 
-    const { name, pascal } = this
+    const { name, pascal, camel } = this
+    await this.registerModule()
 
     // ---- base skeleton -----------------------------------------------------
     this.make(
       'routes.ts',
       `import router from '@adonisjs/core/services/router'\n\n` +
-        `import { controllers } from '#generated/controllers'\n\n` +
-        `const { ${pascal} } = controllers.${name}\n\n` +
-        `router.get('/${name}', [${pascal}, 'index']).as('${name}.index')\n`
+        `import { controllers } from '#generated/controllers'\n` +
+        `import { middleware } from '#start/kernel'\n\n` +
+        `router\n` +
+        `  .get('/${name}', [controllers.${camel}.${pascal}, 'index'])\n` +
+        `  .middleware(middleware.auth())\n` +
+        `  .as('${name}.index')\n`
     )
     this.make(
       `controllers/${name}_controller.ts`,
       `import type { HttpContext } from '@adonisjs/core/http'\n\n` +
+        `import ${pascal}Policy from '#${name}/policies/${name}_policy'\n\n` +
+        `/** The ${name} page. */\n` +
         `export default class ${pascal}Controller {\n` +
-        `  async index({ inertia }: HttpContext) {\n` +
+        `  async index({ bouncer, inertia }: HttpContext) {\n` +
+        `    await bouncer.with(${pascal}Policy).authorize('viewList')\n\n` +
         `    return inertia.render('${name}/index', {})\n` +
         `  }\n}\n`
     )
     this.make(
-      'ui/pages/index.tsx',
-      `export default function ${pascal}IndexPage() {\n` + `  return <h1>${pascal}</h1>\n}\n`
+      `policies/${name}_policy.ts`,
+      `import { BasePolicy } from '@adonisjs/bouncer'\n` +
+        `import type { AuthorizerResponse } from '@adonisjs/bouncer/types'\n\n` +
+        `/** Access to the ${name} page: no capability gates it and guests are denied. */\n` +
+        `export default class ${pascal}Policy extends BasePolicy {\n` +
+        `  /** Every signed-in user. */\n` +
+        `  viewList(): AuthorizerResponse {\n` +
+        `    return true\n` +
+        `  }\n}\n`
     )
     this.make(
-      `tests/functional/${name}.spec.ts`,
-      `import { test } from '@japa/runner'\n\n` +
-        `test.group('${pascal} index', () => {\n` +
-        `  test('GET /${name} renders', async ({ client }) => {\n` +
-        `    const response = await client.get('/${name}')\n` +
+      'ui/pages/index.tsx',
+      `import { Head } from '@inertiajs/react'\n\n` +
+        `import Heading from '#core/ui/components/heading'\n` +
+        `import { Main } from '#core/ui/components/main'\n` +
+        `import { useTranslation } from '#core/ui/hooks/use_translation'\n` +
+        `import AuthenticatedLayout from '#core/ui/layouts/authenticated'\n\n` +
+        `export default function Page() {\n` +
+        `  const { t } = useTranslation()\n\n` +
+        `  return (\n` +
+        `    <AuthenticatedLayout>\n` +
+        `      <Head title={t('${name}.title')} />\n` +
+        `      <Main>\n` +
+        `        <Heading title={t('${name}.title')} />\n` +
+        `      </Main>\n` +
+        `    </AuthenticatedLayout>\n` +
+        `  )\n}\n`
+    )
+    for (const locale of ['en', 'pt']) {
+      // config/i18n.ts and the frontend find the folder on their own.
+      this.make(
+        `resources/lang/${locale}/${name}.json`,
+        `${JSON.stringify({ title: this.title }, null, 2)}\n`
+      )
+    }
+    this.make(
+      `tests/functional/${name}/${name}.spec.ts`,
+      `import testUtils from '@adonisjs/core/services/test_utils'\n` +
+        `import { test } from '@japa/runner'\n\n` +
+        `import { UserFactory } from '#auth/database/factories/user'\n\n` +
+        `test.group('Endpoint GET /${name}', (group) => {\n` +
+        `  group.each.setup(() => testUtils.db().wrapInGlobalTransaction())\n\n` +
+        `  test('without auth redirects to /login', async ({ client, assert }) => {\n` +
+        `    const response = await client.get('/${name}').redirects(0)\n\n` +
+        `    response.assertStatus(302)\n` +
+        `    assert.equal(response.header('location'), '/login')\n` +
+        `  })\n\n` +
+        `  test('authenticated renders ${name}/index', async ({ client }) => {\n` +
+        `    const user = await UserFactory.create()\n\n` +
+        `    const response = await client.get('/${name}').loginAs(user).withInertia().redirects(0)\n\n` +
         `    response.assertStatus(200)\n` +
+        `    response.assertInertiaComponent('${name}/index')\n` +
         `  })\n})\n`
     )
 
     // ---- always-on wiring ---------------------------------------------------
-    this.wire(
-      'package.json',
-      `"#${name}/*"`,
-      `    "#providers/*":`,
-      `    "#${name}/*": "./app/${name}/*.js",\n`
-    )
     this.wireRoutes()
     if (this.events) this.wirePreloads()
-    // The client tsconfig needs each module's ui/ globs, plus its types/ glob
-    // when the module augments EventsList — without it the events declaration
-    // merge is invisible to the client tsc and typecheck breaks.
-    let tsInclude = `    "../../${name}/ui/**/*.ts",\n    "../../${name}/ui/**/*.tsx",\n`
-    if (this.events) tsInclude += `    "../../${name}/types/**/*.ts",\n`
-    this.wire(
-      'app/core/ui/tsconfig.json',
-      `../../${name}/ui/`,
-      `    "../../../config/auth.ts"`,
-      tsInclude
-    )
 
     // ---- optional: database -------------------------------------------------
     if (this.db) {
       this.make('database/migrations/.gitkeep', '')
       this.wireDatabasePath()
-    }
-
-    // ---- optional: i18n -----------------------------------------------------
-    if (this.i18n) {
-      // config/i18n.ts and the frontend find the folder on their own.
-      for (const locale of ['en', 'pt']) {
-        this.make(`resources/lang/${locale}/${name}.json`, '{}\n')
-      }
     }
 
     // ---- optional: events ---------------------------------------------------
@@ -163,30 +212,26 @@ export default class MakeModule extends BaseCommand {
           `// durable workflow (see the actions-events skill), e.g.:\n` +
           `//   import emitter from '@adonisjs/core/services/emitter'\n` +
           `//   import { listeners } from '#generated/listeners'\n` +
-          `//   emitter.on('${name}:created', [listeners.${name}.NotifyCreatedListener])\n\n` +
+          `//   emitter.on('${name}:created', [listeners.${camel}.NotifyCreatedListener])\n\n` +
           `export {}\n`
       )
     }
 
+    this.save()
     this.nextSteps()
   }
 
   /** Append the module's routes to `start/routes.ts`, which registers them in order. */
   private wireRoutes(): void {
     const path = this.app.makePath('start/routes.ts')
-    const src = readFileSync(path, 'utf-8')
-    const line = `await import('#${this.name}/routes')`
-    if (src.includes(line)) {
-      this.logger.info('skip   start/routes.ts (already wired)')
-      return
-    }
-    const anchor = '\n\nexport {}'
-    if (!src.includes(anchor)) {
-      this.logger.error(`could not wire start/routes.ts — add ${line} by hand`)
-      return
-    }
-    writeFileSync(path, src.replace(anchor, `\n${line}${anchor}`))
-    this.logger.success('wire   start/routes.ts')
+    const before = readFileSync(path, 'utf8')
+    const route = `#${this.name}/routes`
+    if (before.includes(route)) throw new Error(`Route already registered: ${route}`)
+    const lines = before.trimEnd().split('\n')
+    const last = lines.findLastIndex((line) => line.startsWith('await import('))
+    if (last === -1) throw new Error('Cannot locate module routes in start/routes.ts')
+    lines.splice(last + 1, 0, `await import('${route}')`)
+    this.configs.set(path, { before, after: `${lines.join('\n')}\n` })
   }
 
   /** Inject the events preload into the preloads array specifically (not commands/providers). */
@@ -194,8 +239,7 @@ export default class MakeModule extends BaseCommand {
     const path = this.app.makePath('adonisrc.ts')
     const src = readFileSync(path, 'utf-8')
     if (src.includes(`#${this.name}/start/events`)) {
-      this.logger.info('skip   adonisrc.ts (already wired)')
-      return
+      throw new Error('Events already registered in adonisrc.ts')
     }
     const block = `\n\n    //${this.name}\n    () => import('#${this.name}/start/events'),`
 
@@ -205,11 +249,9 @@ export default class MakeModule extends BaseCommand {
       (_match, open, body, close) => `${open}${body}${block}${close}`
     )
     if (updated === src) {
-      this.logger.error('could not wire adonisrc.ts preloads — add the events preload by hand')
-      return
+      throw new Error('Cannot locate preloads in adonisrc.ts')
     }
-    writeFileSync(path, updated)
-    this.logger.success('wire   adonisrc.ts')
+    this.configs.set(path, { before: src, after: updated })
   }
 
   private wireDatabasePath(): void {
@@ -217,20 +259,17 @@ export default class MakeModule extends BaseCommand {
     const src = readFileSync(path, 'utf-8')
     const needle = `app/${this.name}/database/migrations`
     if (src.includes(needle)) {
-      this.logger.info('skip   config/database.ts (already wired)')
-      return
+      throw new Error('Migration path already registered in config/database.ts')
     }
     const updated = src.replace(
       /(migrations:\s*\{[^}]*paths:\s*\[)([^\]]*)(\])/,
       (_match, pre, list, post) =>
-        `${pre}${list.trimEnd().replace(/,\s*$/, '')}, '${needle}'${post}`
+        `${pre}${list.trimEnd().replace(/,$/, '')},\n          '${needle}',\n        ${post}`
     )
     if (updated === src) {
-      this.logger.error('could not wire config/database.ts — add the migrations path by hand')
-      return
+      throw new Error('Cannot locate migration paths in config/database.ts')
     }
-    writeFileSync(path, updated)
-    this.logger.success('wire   config/database.ts')
+    this.configs.set(path, { before: src, after: updated })
   }
 
   private nextSteps(): void {
@@ -240,7 +279,7 @@ export default class MakeModule extends BaseCommand {
     this.logger.info('then `pnpm typecheck`.')
     if (this.db)
       this.logger.info(
-        'DB: add migrations under database/migrations, then `pnpm ace migration:fresh`.'
+        'DB: add migrations under database/migrations, review `pnpm ace migration:status`, then `pnpm ace migration:run`.'
       )
   }
 }

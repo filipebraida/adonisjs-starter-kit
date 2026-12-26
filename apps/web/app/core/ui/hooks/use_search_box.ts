@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { SearchDebounce } from '#core/utils/search_debounce'
 
@@ -14,8 +14,7 @@ export function useSearchBox(term: string | null | undefined, onSearch: (value: 
   const incoming = term ?? ''
   const [search, setSearch] = useState(incoming)
   const [seen, setSeen] = useState(incoming)
-  const onSearchRef = useRef(onSearch)
-  const [debounce] = useState(() => new SearchDebounce(() => onSearchRef.current, incoming))
+  const [debounce] = useState(() => new SearchDebounce(onSearch, incoming))
 
   // A new term from the props, adjusted during render rather than in an effect.
   if (incoming !== seen) {
@@ -24,8 +23,8 @@ export function useSearchBox(term: string | null | undefined, onSearch: (value: 
   }
 
   useEffect(() => {
-    onSearchRef.current = onSearch
-  })
+    debounce.setSubmit(onSearch)
+  }, [debounce, onSearch])
   useEffect(() => {
     debounce.received(incoming)
   }, [debounce, incoming])

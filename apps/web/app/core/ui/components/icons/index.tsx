@@ -1,3 +1,3 @@
-export * from './theme_dark'
-export * from './theme_light'
-export * from './theme_system'
+export * from '#core/ui/components/icons/theme_dark'
+export * from '#core/ui/components/icons/theme_light'
+export * from '#core/ui/components/icons/theme_system'

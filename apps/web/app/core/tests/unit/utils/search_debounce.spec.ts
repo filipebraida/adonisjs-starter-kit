@@ -28,7 +28,7 @@ test.group('SearchDebounce', () => {
   test('keystrokes replace the pending search; only the last one runs, trimmed', ({ assert }) => {
     const timers = fakeTimers()
     const searched: string[] = []
-    const box = new SearchDebounce(() => (value) => searched.push(value), '', 300, timers.scheduler)
+    const box = new SearchDebounce((value) => searched.push(value), '', 300, timers.scheduler)
 
     box.type('f')
     box.type('fo')
@@ -42,16 +42,15 @@ test.group('SearchDebounce', () => {
   test('the search runs with the callback current when it fires, not when typed', ({ assert }) => {
     const timers = fakeTimers()
     const searched: string[] = []
-    let filters = 'stage=qa'
     const box = new SearchDebounce(
-      () => (value) => searched.push(`${filters}&search=${value}`),
+      (value) => searched.push(`stage=qa&search=${value}`),
       '',
       300,
       timers.scheduler
     )
 
     box.type('bug')
-    filters = 'stage=qa&priority=high'
+    box.setSubmit((value) => searched.push(`stage=qa&priority=high&search=${value}`))
     timers.run()
 
     assert.deepEqual(searched, ['stage=qa&priority=high&search=bug'])
@@ -62,7 +61,7 @@ test.group('SearchDebounce', () => {
   }) => {
     const timers = fakeTimers()
     const searched: string[] = []
-    const box = new SearchDebounce(() => (value) => searched.push(value), '', 300, timers.scheduler)
+    const box = new SearchDebounce((value) => searched.push(value), '', 300, timers.scheduler)
 
     box.type('foo')
     timers.run()
@@ -79,7 +78,7 @@ test.group('SearchDebounce', () => {
   test('cancel drops the pending search', ({ assert }) => {
     const timers = fakeTimers()
     const searched: string[] = []
-    const box = new SearchDebounce(() => (value) => searched.push(value), '', 300, timers.scheduler)
+    const box = new SearchDebounce((value) => searched.push(value), '', 300, timers.scheduler)
 
     box.type('foo')
     box.cancel()
@@ -91,12 +90,7 @@ test.group('SearchDebounce', () => {
   test('now searches at once and drops the pending search', ({ assert }) => {
     const timers = fakeTimers()
     const searched: string[] = []
-    const box = new SearchDebounce(
-      () => (value) => searched.push(value),
-      'foo',
-      300,
-      timers.scheduler
-    )
+    const box = new SearchDebounce((value) => searched.push(value), 'foo', 300, timers.scheduler)
 
     box.type('fo')
     box.now('')

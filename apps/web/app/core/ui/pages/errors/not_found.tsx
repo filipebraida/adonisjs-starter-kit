@@ -3,6 +3,7 @@ import { Head, router } from '@inertiajs/react'
 import { Button } from '@workspace/ui/components/button'
 
 import { useTranslation } from '#core/ui/hooks/use_translation'
+import { urlFor } from '#core/ui/app/client'
 
 export default function NotFoundError() {
   const { t } = useTranslation()
@@ -20,7 +21,9 @@ export default function NotFoundError() {
           <Button variant="outline" onClick={() => window.history.back()}>
             {t('core.errors.actions.back')}
           </Button>
-          <Button onClick={() => router.visit('/')}>{t('core.errors.actions.home')}</Button>
+          <Button onClick={() => router.visit(urlFor('marketing.show'))}>
+            {t('core.errors.actions.home')}
+          </Button>
         </div>
       </div>
     </div>

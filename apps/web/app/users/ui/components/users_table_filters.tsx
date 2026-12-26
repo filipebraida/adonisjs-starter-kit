@@ -4,7 +4,7 @@ import { TableToolbar, TableToolbarSearch } from '@workspace/ui/components/table
 
 import { useSearchBox } from '#core/ui/hooks/use_search_box'
 import { useTranslation } from '#core/ui/hooks/use_translation'
-import { Role } from '#users/ui/components/users_types'
+import type { Role } from '#users/ui/components/users_types'
 
 export type UsersFilters = { q: string; roles: string[] }
 

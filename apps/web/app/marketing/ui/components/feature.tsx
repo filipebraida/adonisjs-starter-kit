@@ -13,7 +13,8 @@ export default function FeatureSection() {
             Packed with developer-first features
           </h2>
           <p className="text-lg text-muted-foreground">
-            We didn't stop at the basics. Experience a fully loaded starter kit designed for scale.
+            We didn&apos;t stop at the basics. Experience a fully loaded starter kit designed for
+            scale.
           </p>
         </div>
 

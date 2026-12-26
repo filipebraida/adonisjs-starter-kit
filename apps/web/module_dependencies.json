@@ -1,0 +1,9 @@
+{
+  "core": [],
+  "auth": ["core"],
+  "notifications": ["core", "auth"],
+  "help": ["core", "auth"],
+  "users": ["core", "auth", "help"],
+  "analytics": ["core", "auth"],
+  "marketing": ["core", "auth"]
+}

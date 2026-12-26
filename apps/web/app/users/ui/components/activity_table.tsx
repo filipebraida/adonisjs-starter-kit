@@ -4,7 +4,7 @@ import { useDebounceCallback } from 'usehooks-ts'
 import { X } from 'lucide-react'
 
 import { Button } from '@workspace/ui/components/button'
-import { ColumnDef } from '@workspace/ui/components/data-table'
+import type { ColumnDef } from '@workspace/ui/components/data-table'
 import { FilterPanel, FiltersButton } from '@workspace/ui/components/filter-panel'
 import { Input } from '@workspace/ui/components/input'
 import { TableToolbar, TableToolbarSearch } from '@workspace/ui/components/table-toolbar'
@@ -81,8 +81,8 @@ export default function ActivityTable({ audits, events, q, actor, event }: Activ
 
   const remoteTableOptions = useDataTable({
     data: audits,
-    visit: ({ page, perPage }) =>
-      visit({ q: querySearch, event: selectedEvent, actorId: actor?.id, page, perPage }),
+    visit: ({ page, perPage: size }) =>
+      visit({ q: querySearch, event: selectedEvent, actorId: actor?.id, page, perPage: size }),
   })
 
   const eventOptions = events.map((value) => ({
@@ -138,10 +138,10 @@ export default function ActivityTable({ audits, events, q, actor, event }: Activ
       id: 'event',
       header: t('users.activity.table.columns.event'),
       cell: ({ row }) => {
-        const { event, changes } = row.original
+        const { event: auditEvent, changes } = row.original
         return (
           <div className="min-w-0">
-            <div className="text-sm">{t(`users.activity.events.${event}`)}</div>
+            <div className="text-sm">{t(`users.activity.events.${auditEvent}`)}</div>
             <Changes changes={changes} />
             {/* Who and when have their own columns from sm up; below, they ride here. */}
             <div className="mt-0.5 truncate text-xs text-muted-foreground @xl:hidden">

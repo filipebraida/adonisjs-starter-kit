@@ -1,6 +1,6 @@
-import { LucideIcon, Shield, Tag, User, UserCog } from 'lucide-react'
+import { type LucideIcon, Shield, Tag, User, UserCog } from 'lucide-react'
 
-import { TFunction } from '#core/ui/hooks/use_translation'
+import type { TFunction } from '#core/ui/hooks/use_translation'
 
 import { isStructuralRole, ROLES } from '#auth/enums/role'
 

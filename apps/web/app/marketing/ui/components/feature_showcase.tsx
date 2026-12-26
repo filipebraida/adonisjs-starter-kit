@@ -78,8 +78,8 @@ export default function FeatureShowcase() {
               Authentication that just works
             </h2>
             <p className="text-lg text-muted-foreground text-balance">
-              Don't spend weeks building login forms. We provide a complete authentication system
-              with social login, password recovery, and secure sessions.
+              Don&apos;t spend weeks building login forms. We provide a complete authentication
+              system with social login, password recovery, and secure sessions.
             </p>
             <ul className="flex flex-col gap-3 mt-4 text-muted-foreground">
               <li className="flex items-center gap-2">

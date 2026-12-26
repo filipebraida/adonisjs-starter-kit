@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react'
 import React from 'react'
 
-import { ColumnDef, type OnChangeFn, type SortingState } from '@workspace/ui/components/data-table'
+import type { ColumnDef, OnChangeFn, SortingState } from '@workspace/ui/components/data-table'
 import { useDataTable } from '@workspace/ui/hooks/use-data-table'
 import { Button } from '@workspace/ui/components/button'
 import {
@@ -23,7 +23,7 @@ import UsersTableToolbar, {
   UsersTableFilterPanel,
   type UsersFilters,
 } from '#users/ui/components/users_table_filters'
-import { Role } from '#users/ui/components/users_types'
+import type { Role } from '#users/ui/components/users_types'
 
 import { displayRole, ROLES } from '#auth/enums/role'
 import type { SortDirection, UsersSortBy } from '#users/enums/sort'

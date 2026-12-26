@@ -4,7 +4,7 @@ import { Link } from '@inertiajs/react'
 import { ModalLink } from 'adonis-inertia-modal/react'
 
 import { Button } from '@workspace/ui/components/button'
-import { DataTableRowActionsProps } from '@workspace/ui/components/data-table'
+import type { DataTableRowActionsProps } from '@workspace/ui/components/data-table'
 import {
   DropdownMenu,
   DropdownMenuContent,

@@ -12,7 +12,7 @@ const TIMERS: Scheduler = {
 /**
  * The search box's debounce, outside React so it lives once per box: each
  * keystroke replaces the pending search, which runs `delay` ms after the
- * last one through `submit()` read at that moment (the latest filters, not
+ * last one through the current callback (the latest filters, not
  * the ones of the render that typed). `received` says whether a value the
  * server sent back came from elsewhere (back/forward, another link), so the
  * box takes it, rather than from this box's own search, which may already be
@@ -23,7 +23,7 @@ export class SearchDebounce {
   private sent: string
 
   constructor(
-    private submit: () => (value: string) => void,
+    private submit: (value: string) => void,
     initial: string,
     private delay = 300,
     private timers: Scheduler = TIMERS
@@ -31,12 +31,16 @@ export class SearchDebounce {
     this.sent = initial
   }
 
+  setSubmit(submit: (value: string) => void) {
+    this.submit = submit
+  }
+
   type(value: string) {
     this.cancel()
     this.pending = this.timers.set(() => {
       this.pending = null
       this.sent = value.trim()
-      this.submit()(this.sent)
+      this.submit(this.sent)
     }, this.delay)
   }
 
@@ -44,7 +48,7 @@ export class SearchDebounce {
   now(value: string) {
     this.cancel()
     this.sent = value.trim()
-    this.submit()(this.sent)
+    this.submit(this.sent)
   }
 
   /** Whether `value`, from the page's props, is this box's own last search coming back. */
