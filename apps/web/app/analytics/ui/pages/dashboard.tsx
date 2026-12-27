@@ -1,5 +1,6 @@
 import { Head, router } from '@inertiajs/react'
 
+import { MetricStrip } from '@workspace/ui/components/metric-strip'
 import { Segmented } from '@workspace/ui/components/segmented'
 
 import { urlFor } from '~/app/client'
@@ -10,7 +11,7 @@ import { Main } from '#core/ui/components/main'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 import { formatCurrency, formatNumber, formatPercent } from '#core/ui/format/number'
 
-import { KpiCard } from '#analytics/ui/components/kpi_card'
+import { Kpi } from '#analytics/ui/components/kpi'
 import { SeriesCard } from '#analytics/ui/components/series_card'
 
 import type { InertiaProps } from '#core/ui/app/types'
@@ -76,22 +77,22 @@ export default function Page({ period, revenue, users, subscriptions }: PageProp
           />
         </Heading>
         <div className="flex flex-1 flex-col gap-6 pt-4">
-          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <KpiCard
+          <MetricStrip>
+            <Kpi
               label={t('analytics.dashboard.kpi.revenue')}
               value={formatValue(revenue.revenue.value, revenue.revenue.format, language)}
               change={revenue.revenue.change}
               goodWhen={revenue.revenue.goodWhen}
               data={revenue.revenue.trend}
             />
-            <KpiCard
+            <Kpi
               label={t('analytics.dashboard.kpi.activeUsers')}
               value={formatValue(users.activeUsers.value, users.activeUsers.format, language)}
               change={users.activeUsers.change}
               goodWhen={users.activeUsers.goodWhen}
               data={users.activeUsers.trend}
             />
-            <KpiCard
+            <Kpi
               label={t('analytics.dashboard.kpi.subscriptions')}
               value={formatValue(
                 subscriptions.subscriptions.value,
@@ -102,14 +103,14 @@ export default function Page({ period, revenue, users, subscriptions }: PageProp
               goodWhen={subscriptions.subscriptions.goodWhen}
               data={subscriptions.subscriptions.trend}
             />
-            <KpiCard
+            <Kpi
               label={t('analytics.dashboard.kpi.churn')}
               value={formatValue(subscriptions.churn.value, subscriptions.churn.format, language)}
               change={subscriptions.churn.change}
               goodWhen={subscriptions.churn.goodWhen}
               data={subscriptions.churn.trend}
             />
-          </section>
+          </MetricStrip>
 
           <section className="grid gap-4 lg:grid-cols-2">
             <SeriesCard

@@ -76,7 +76,7 @@ export function SeriesCard({ title, description, period, points, format }: Serie
               stroke="var(--color-value)"
               strokeWidth={2}
               fill="var(--color-value)"
-              fillOpacity={0.35}
+              fillOpacity={0.14}
               isAnimationActive={false}
             />
           </AreaChart>

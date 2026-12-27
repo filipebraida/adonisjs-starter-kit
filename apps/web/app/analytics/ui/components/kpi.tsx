@@ -1,19 +1,13 @@
 import { ArrowDown, ArrowUp } from 'lucide-react'
 
-import {
-  Card,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@workspace/ui/components/card'
+import { Metric } from '@workspace/ui/components/metric-strip'
 import { cn } from '@workspace/ui/lib/utils'
 
 import { useTranslation } from '#core/ui/hooks/use_translation'
 import type { GoodWhen } from '#analytics/enums/metric'
 import { Sparkline } from '#analytics/ui/components/sparkline'
 
-interface KpiCardProps {
+interface KpiProps {
   label: string
   value: string
   change: number
@@ -22,38 +16,35 @@ interface KpiCardProps {
   data: readonly number[]
 }
 
-export function KpiCard({ label, value, change, goodWhen, data }: KpiCardProps) {
+/** One metric of the dashboard, inside a `MetricStrip`. */
+export function Kpi({ label, value, change, goodWhen, data }: KpiProps) {
   const { t } = useTranslation()
   const Arrow = change > 0 ? ArrowUp : ArrowDown
   const outcome =
     change === 0 ? 'same' : change > 0 === (goodWhen === 'up') ? 'improved' : 'worsened'
 
   return (
-    <Card>
-      <CardHeader>
-        <CardDescription>{label}</CardDescription>
-        <CardTitle className="text-3xl font-semibold tabular-nums">{value}</CardTitle>
-      </CardHeader>
-      <CardFooter className="flex items-center justify-between gap-2">
+    <Metric
+      label={label}
+      value={value}
+      detail={
         <span
           className={cn(
-            'text-xs font-medium tabular-nums',
+            'inline-flex items-center gap-1 text-xs font-medium tabular-nums',
             outcome === 'improved' && 'text-success-foreground',
             outcome === 'worsened' && 'text-destructive',
             outcome === 'same' && 'text-muted-foreground'
           )}
         >
-          <span className="flex items-center gap-1">
-            {change !== 0 && <Arrow className="size-3" />}
-            {change > 0 && '+'}
-            {change}%
-          </span>
-          {t(`analytics.dashboard.outcome.${outcome}`)}
+          {change !== 0 && <Arrow className="size-3" />}
+          {change > 0 && '+'}
+          {change}% {t(`analytics.dashboard.outcome.${outcome}`)}
         </span>
-        <div className="w-24">
-          <Sparkline data={data} height={28} />
-        </div>
-      </CardFooter>
-    </Card>
+      }
+    >
+      <div className="mt-3">
+        <Sparkline data={data} height={28} />
+      </div>
+    </Metric>
   )
 }
