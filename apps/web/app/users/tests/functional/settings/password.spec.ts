@@ -8,6 +8,7 @@ import limiter from '@adonisjs/limiter/services/main'
 import { UserFactory } from '#auth/database/factories/user'
 import { ROLES } from '#auth/enums/role'
 import User from '#auth/models/user'
+import PasswordResetService from '#auth/services/password_reset_service'
 import SendPasswordResetWorkflow from '#auth/workflows/send_password_reset_workflow'
 import { withRole } from '#tests/helpers/rbac'
 
@@ -246,7 +247,8 @@ test.group('Endpoint PUT /settings/password', (group) => {
     sinon.assert.calledOnce(dispatch)
 
     // Opened in the browser already signed in with the provider.
-    const { token } = await user.related('resetPasswordTokens').query().firstOrFail()
+    const mailed = await user.related('resetPasswordTokens').query().firstOrFail()
+    const token = new PasswordResetService().secretOf(mailed)
     const form = await client.get(`/reset-password/${token}`).loginAs(user).withInertia()
     form.assertInertiaComponent('auth/reset_password')
     await client

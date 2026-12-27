@@ -6,10 +6,10 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
 
 import { UserFactory } from '#auth/database/factories/user'
-import PasswordResetService from '#auth/services/password_reset_service'
 import SendWelcome from '#users/listeners/send_welcome_listener'
 import WelcomeNotification from '#users/mails/welcome_notification'
 import SendWelcomeWorkflow, { type SendWelcomeInput } from '#users/workflows/send_welcome_workflow'
+import { issueResetToken } from '#tests/helpers/reset_token'
 
 const translations = {
   subject: 'Welcome!',
@@ -27,7 +27,7 @@ test.group('SendWelcome listener', (group) => {
     // The welcome mail signs a named route; only the functional suite's HTTP server commits them.
     router.commit()
     const user = await UserFactory.create()
-    const issued = await new PasswordResetService().generateToken(user)
+    const issued = await issueResetToken(user)
     const t = createTestEngine()
     const { name, version } = SendWelcomeWorkflow.workflow
     t.engine.register(name, version, (ctx, input) =>

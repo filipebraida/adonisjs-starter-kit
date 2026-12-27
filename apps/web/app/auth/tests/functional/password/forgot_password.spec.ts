@@ -7,6 +7,7 @@ import ResetPasswordToken from '#auth/models/reset_password_token'
 import SendPasswordResetWorkflow from '#auth/workflows/send_password_reset_workflow'
 import { UserFactory } from '#auth/database/factories/user'
 import { marker } from '#tests/helpers/marker'
+import PasswordResetService from '#auth/services/password_reset_service'
 
 test.group('Endpoint /forgot-password', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
@@ -32,7 +33,7 @@ test.group('Endpoint /forgot-password', (group) => {
     sinon.assert.calledOnce(dispatch)
 
     const token = await ResetPasswordToken.query().where('userId', user.id).firstOrFail()
-    assert.isNotEmpty(token.token)
+    assert.isNotNull(new PasswordResetService().secretOf(token))
   })
 
   test('answers an unknown e-mail exactly as a registered one, and sends nothing', async ({

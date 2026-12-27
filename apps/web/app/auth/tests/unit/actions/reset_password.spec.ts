@@ -11,13 +11,14 @@ import PasswordResetService from '#auth/services/password_reset_service'
 import ResetPasswordToken from '#auth/models/reset_password_token'
 import { UserFactory } from '#auth/database/factories/user'
 import { contend } from '#tests/helpers/contention'
+import { issueResetToken } from '#tests/helpers/reset_token'
 
 test.group('ResetPassword', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
 
   test('changes the password and invalidates the token', async ({ db, assert }) => {
     const user = await UserFactory.create()
-    const { token } = await new PasswordResetService().generateToken(user)
+    const { token } = await issueResetToken(user)
 
     const result = await new ResetPassword().handle({
       token,
@@ -47,7 +48,7 @@ test.group('ResetPassword', (group) => {
 
   test('returns null when the token is expired', async ({ assert }) => {
     const user = await UserFactory.create()
-    const { token } = await new PasswordResetService().generateToken(user)
+    const { token } = await issueResetToken(user)
 
     await ResetPasswordToken.query()
       .where('userId', user.id)
@@ -69,7 +70,7 @@ test.group('ResetPassword', (group) => {
 
   test('token can only be used once', async ({ assert }) => {
     const user = await UserFactory.create()
-    const { token } = await new PasswordResetService().generateToken(user)
+    const { token } = await issueResetToken(user)
 
     const primeiro = await new ResetPassword().handle({
       token,
@@ -94,7 +95,7 @@ test.group('ResetPassword', (group) => {
     cleanup,
   }) => {
     const user = await UserFactory.merge({ password: 'old-password-1' }).create()
-    const { token } = await new PasswordResetService().generateToken(user)
+    const { token } = await issueResetToken(user)
     // Raised once the update and its audit row are written: only a rollback undoes them.
     cleanup(
       emitter.on('audit:created', () => {
@@ -118,7 +119,7 @@ test.group('ResetPassword, two at once', () => {
   test('one link changes the password once', async ({ assert, cleanup }) => {
     const user = await UserFactory.create()
     cleanup(() => user.delete())
-    const { token } = await new PasswordResetService().generateToken(user)
+    const { token } = await issueResetToken(user)
     const reset = (password: string) => () =>
       new ResetPassword().handle({ token, password, ip: '127.0.0.1' })
 

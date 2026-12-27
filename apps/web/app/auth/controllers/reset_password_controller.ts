@@ -20,7 +20,7 @@ export default class ResetPasswordController {
       return response.redirect().toRoute('auth.forgot_password.show')
     }
 
-    return inertia.render('auth/reset_password', { token: record.token })
+    return inertia.render('auth/reset_password', { token: params.token })
   }
 
   async store({ request, params, response, session, i18n }: HttpContext) {

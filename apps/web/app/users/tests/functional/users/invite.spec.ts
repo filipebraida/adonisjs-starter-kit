@@ -9,6 +9,7 @@ import { UserFactory } from '#auth/database/factories/user'
 import { assertForbiddenRedirect } from '#tests/helpers/http'
 import { marker, taggedEmail } from '#tests/helpers/marker'
 import { withRole } from '#tests/helpers/rbac'
+import PasswordResetService from '#auth/services/password_reset_service'
 
 test.group('Endpoint /users/invite', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
@@ -74,7 +75,7 @@ test.group('Endpoint /users/invite', (group) => {
       [ROLES.USER]
     )
     const token = await ResetPasswordToken.query().where('userId', criado.id).firstOrFail()
-    assert.isNotEmpty(token.token)
+    assert.isNotNull(new PasswordResetService().secretOf(token))
 
     fake.assertEmitted('user:registered')
   })

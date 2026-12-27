@@ -24,8 +24,10 @@ export default class RequestPasswordReset {
 
       // A link still valid is sent again rather than replaced: otherwise anyone
       // who knows the e-mail could cancel a pending reset or invitation.
+      // One that can no longer be decrypted cannot be sent, so it is replaced.
       const service = new PasswordResetService()
-      return (await service.validTokenOf(user)) ?? (await service.generateToken(user))
+      const valid = await service.validTokenOf(user)
+      return valid && service.secretOf(valid) ? valid : service.generateToken(user)
     })
     if (!issued) return
 

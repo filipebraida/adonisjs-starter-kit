@@ -5,9 +5,9 @@ import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
 
 import { AUDIT_EVENTS } from '#auth/enums/audit_event'
-import PasswordResetService from '#auth/services/password_reset_service'
 import ResetPasswordToken from '#auth/models/reset_password_token'
 import { UserFactory } from '#auth/database/factories/user'
+import { issueResetToken } from '#tests/helpers/reset_token'
 
 test.group('Endpoint /reset-password/:token', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
@@ -19,7 +19,7 @@ test.group('Endpoint /reset-password/:token', (group) => {
     assert,
   }) => {
     const user = await UserFactory.create()
-    const { token } = await new PasswordResetService().generateToken(user)
+    const { token } = await issueResetToken(user)
 
     const response = await client
       .post(`/reset-password/${token}`)
@@ -67,7 +67,7 @@ test.group('Endpoint /reset-password/:token', (group) => {
   }) => {
     const user = await UserFactory.create()
     const senhaOriginal = user.password
-    const { token } = await new PasswordResetService().generateToken(user)
+    const { token } = await issueResetToken(user)
 
     await ResetPasswordToken.query()
       .where('userId', user.id)
@@ -94,7 +94,7 @@ test.group('Endpoint /reset-password/:token', (group) => {
   }) => {
     const user = await UserFactory.create()
     const senhaOriginal = user.password
-    const { token } = await new PasswordResetService().generateToken(user)
+    const { token } = await issueResetToken(user)
 
     const response = await client
       .post(`/reset-password/${token}`)
@@ -112,7 +112,7 @@ test.group('Endpoint /reset-password/:token', (group) => {
 
   test('GET with valid token renders the page', async ({ client }) => {
     const user = await UserFactory.create()
-    const { token } = await new PasswordResetService().generateToken(user)
+    const { token } = await issueResetToken(user)
 
     const response = await client.get(`/reset-password/${token}`).withInertia()
 
@@ -139,7 +139,7 @@ test.group('Endpoint /reset-password/:token', (group) => {
     const locked = await signIn('old-password-1')
     assert.equal(locked.header('location'), '/login')
 
-    const { token } = await new PasswordResetService().generateToken(user)
+    const { token } = await issueResetToken(user)
     await client
       .post(`/reset-password/${token}`)
       .redirects(0)
@@ -152,7 +152,7 @@ test.group('Endpoint /reset-password/:token', (group) => {
 
   test('the audit of a reset names the route, never the token', async ({ client, assert }) => {
     const user = await UserFactory.create()
-    const { token } = await new PasswordResetService().generateToken(user)
+    const { token } = await issueResetToken(user)
 
     await client
       .post(`/reset-password/${token}?from=mail`)
@@ -167,7 +167,7 @@ test.group('Endpoint /reset-password/:token', (group) => {
 
   test('no answer of the link tells its URL to another request', async ({ client, assert }) => {
     const user = await UserFactory.create()
-    const { token } = await new PasswordResetService().generateToken(user)
+    const { token } = await issueResetToken(user)
     const url = `/reset-password/${token}`
     const password = { password: 'senha-nova-456', passwordConfirmation: 'senha-nova-456' }
 
@@ -196,7 +196,7 @@ test.group('Endpoint /reset-password/:token', (group) => {
     assert,
   }) => {
     const user = await UserFactory.create()
-    const { token } = await new PasswordResetService().generateToken(user)
+    const { token } = await issueResetToken(user)
     const url = `/reset-password/${token}`
 
     const refused = await client

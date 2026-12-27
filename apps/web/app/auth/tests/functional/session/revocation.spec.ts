@@ -11,6 +11,7 @@ import { ROLES } from '#auth/enums/role'
 import User from '#auth/models/user'
 import PasswordResetService from '#auth/services/password_reset_service'
 import { withRole } from '#tests/helpers/rbac'
+import { issueResetToken } from '#tests/helpers/reset_token'
 
 const OLD = 'old-password-1'
 const NEW = { password: 'new-password-2', passwordConfirmation: 'new-password-2' }
@@ -71,7 +72,7 @@ test.group('Sessions after a new password', (group) => {
     await User.accessTokens.create(user, undefined, { name: 'left behind' })
     await User.accessTokens.create(bystander)
     const open = await signIn(client, user)
-    const { token } = await new PasswordResetService().generateToken(user)
+    const { token } = await issueResetToken(user)
 
     // From a browser signed in to the same account: the link works there too.
     const response = await client

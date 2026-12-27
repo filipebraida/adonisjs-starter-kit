@@ -10,13 +10,14 @@ import PasswordResetService from '#auth/services/password_reset_service'
 import UpdatePassword from '#users/actions/update_password'
 import { UserFactory } from '#auth/database/factories/user'
 import { contend } from '#tests/helpers/contention'
+import { issueResetToken } from '#tests/helpers/reset_token'
 
 test.group('UpdatePassword', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
 
   test('changes the password and revokes the reset link still out', async ({ assert }) => {
     const user = await UserFactory.merge({ password: 'old-password-1' }).create()
-    const { token } = await new PasswordResetService().generateToken(user)
+    const { token } = await issueResetToken(user)
 
     await new UpdatePassword().handle({
       target: user,
@@ -34,7 +35,7 @@ test.group('UpdatePassword', (group) => {
     cleanup,
   }) => {
     const user = await UserFactory.merge({ password: 'old-password-1' }).create()
-    const { token } = await new PasswordResetService().generateToken(user)
+    const { token } = await issueResetToken(user)
     // Raised once the update and its audit row are written: only a rollback undoes them.
     cleanup(
       emitter.on('audit:created', () => {

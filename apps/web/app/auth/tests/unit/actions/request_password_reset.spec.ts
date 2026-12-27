@@ -1,3 +1,4 @@
+import encryption from '@adonisjs/core/services/encryption'
 import { setWorkflowEngineResolver } from '@adonis-agora/durable'
 import { createTestEngine } from '@adonis-agora/durable/testing'
 import mail from '@adonisjs/mail/services/main'
@@ -11,6 +12,7 @@ import sinon from 'sinon'
 import RequestPasswordReset from '#auth/actions/request_password_reset'
 import ResetPasswordNotification from '#auth/mails/reset_password_notification'
 import ResetPasswordToken from '#auth/models/reset_password_token'
+import PasswordResetService from '#auth/services/password_reset_service'
 import SendPasswordResetWorkflow, {
   type SendPasswordResetInput,
 } from '#auth/workflows/send_password_reset_workflow'
@@ -55,7 +57,9 @@ test.group('RequestPasswordReset', (group) => {
     const token = await ResetPasswordToken.query().where('userId', user.id).firstOrFail()
     assert.isTrue(token.expiresAt.diffNow('minutes').minutes > 30)
     sinon.assert.calledOnceWithMatch(dispatch, { userId: user.id, resetTokenId: token.id })
-    assert.notInclude(JSON.stringify(dispatch.firstCall.args), token.token)
+    const secret = new PasswordResetService().secretOf(token)
+    assert.lengthOf(secret!, 40)
+    assert.notInclude(JSON.stringify(dispatch.firstCall.args), secret!)
   })
 
   test('silent no-op when the email does not exist (does not leak the user)', async () => {
@@ -83,8 +87,30 @@ test.group('RequestPasswordReset', (group) => {
 
     await db.assertHas('reset_password_tokens', { user_id: user.id }, 1)
     const current = await ResetPasswordToken.query().where('userId', user.id).firstOrFail()
-    assert.equal(current.token, first.token)
+    const service = new PasswordResetService()
+    assert.equal(current.id, first.id)
+    assert.equal(service.secretOf(current), service.secretOf(first))
     sinon.assert.calledTwice(dispatch)
+  })
+
+  test('a link whose key is gone cannot be sent again, so a new one is issued', async ({
+    assert,
+  }) => {
+    const dispatch = sinon.stub(SendPasswordResetWorkflow, 'dispatch')
+    const user = await UserFactory.create()
+    const service = new PasswordResetService()
+    const lost = await service.generateToken(user)
+    await lost
+      .merge({ tokenEncrypted: encryption.encrypt('x', { purpose: 'not-this-one' }) })
+      .save()
+
+    await new RequestPasswordReset().handle({ email: user.email, i18n: i18n() })
+
+    const [current, ...others] = await ResetPasswordToken.query().where('userId', user.id)
+    assert.isEmpty(others)
+    assert.notEqual(current.id, lost.id)
+    assert.isNotNull(service.secretOf(current))
+    sinon.assert.calledOnceWithMatch(dispatch, { resetTokenId: current.id })
   })
 })
 
@@ -118,10 +144,10 @@ test.group('RequestPasswordReset, two at once', (group) => {
     cleanup(() => user.delete())
     const tokens = user.related('resetPasswordTokens')
     const expiresAt = DateTime.now().plus({ hours: 1 })
-    await tokens.create({ token: marker('one'), expiresAt })
+    await tokens.create({ tokenHash: marker('one'), tokenEncrypted: 'x', expiresAt })
 
     await assert.rejects(
-      () => tokens.create({ token: marker('two'), expiresAt }),
+      () => tokens.create({ tokenHash: marker('two'), tokenEncrypted: 'x', expiresAt }),
       /reset_password_tokens_user_id_unique/
     )
   })

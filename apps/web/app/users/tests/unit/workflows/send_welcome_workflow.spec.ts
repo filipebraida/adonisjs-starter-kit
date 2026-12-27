@@ -10,6 +10,7 @@ import { UserFactory } from '#auth/database/factories/user'
 import PasswordResetService from '#auth/services/password_reset_service'
 import WelcomeNotification from '#users/mails/welcome_notification'
 import SendWelcomeWorkflow, { type SendWelcomeInput } from '#users/workflows/send_welcome_workflow'
+import { issueResetToken } from '#tests/helpers/reset_token'
 
 const translations = {
   subject: 'Welcome!',
@@ -27,7 +28,7 @@ test.group('SendWelcomeWorkflow', (group) => {
     // The welcome mail signs a named route; only the functional suite's HTTP server commits them.
     router.commit()
     const user = await UserFactory.create()
-    const issued = await new PasswordResetService().generateToken(user, { days: 7 })
+    const issued = await issueResetToken(user, { days: 7 })
 
     const t = createTestEngine()
     const { name, version } = SendWelcomeWorkflow.workflow
@@ -50,7 +51,7 @@ test.group('SendWelcomeWorkflow', (group) => {
     using mails = mail.fake()
     router.commit()
     const user = await UserFactory.create()
-    const issued = await new PasswordResetService().generateToken(user)
+    const issued = await issueResetToken(user)
 
     const t = createTestEngine()
     const { name, version } = SendWelcomeWorkflow.workflow
@@ -73,7 +74,7 @@ test.group('SendWelcomeWorkflow', (group) => {
   test('a failed mail leaves no secret in the run', async ({ assert, cleanup }) => {
     router.commit()
     const user = await UserFactory.create()
-    const issued = await new PasswordResetService().generateToken(user)
+    const issued = await issueResetToken(user)
     // Fatal, so the step fails without waiting on its retries.
     sinon.stub(mail, 'send').rejects(new FatalError('mail provider down'))
     cleanup(() => sinon.restore())
@@ -114,7 +115,7 @@ test.group('SendWelcomeWorkflow', (group) => {
     using mails = mail.fake()
     router.commit()
     const user = await UserFactory.create()
-    const issued = await new PasswordResetService().generateToken(user, { hours: -1 })
+    const issued = await issueResetToken(user, { hours: -1 })
 
     const t = createTestEngine()
     const { name, version } = SendWelcomeWorkflow.workflow
@@ -133,7 +134,7 @@ test.group('SendWelcomeWorkflow', (group) => {
     using mails = mail.fake()
     router.commit()
     const user = await UserFactory.create()
-    const issued = await new PasswordResetService().generateToken(user)
+    const issued = await issueResetToken(user)
     await user.delete()
 
     const t = createTestEngine()
@@ -151,7 +152,7 @@ test.group('SendWelcomeWorkflow', (group) => {
     using mails = mail.fake()
     router.commit()
     const user = await UserFactory.create()
-    const issued = await new PasswordResetService().generateToken(user)
+    const issued = await issueResetToken(user)
 
     const t = createTestEngine()
     const { name, version } = SendWelcomeWorkflow.workflow

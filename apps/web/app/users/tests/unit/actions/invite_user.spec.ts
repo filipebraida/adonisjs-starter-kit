@@ -43,7 +43,7 @@ test.group('InviteUser', (group) => {
     assert.deepEqual(roles, [ROLES.USER])
 
     const token = await ResetPasswordToken.query().where('userId', convidado.id).firstOrFail()
-    assert.isNotEmpty(token.token)
+    assert.isNotNull(new PasswordResetService().secretOf(token))
 
     // Who invited: the notice to the other admins leaves them out.
     fake.assertEmitted(

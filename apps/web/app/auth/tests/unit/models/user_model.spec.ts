@@ -6,6 +6,7 @@ import PasswordResetService from '#auth/services/password_reset_service'
 import { UserFactory } from '#auth/database/factories/user'
 import { contend } from '#tests/helpers/contention'
 import { marker, taggedEmail } from '#tests/helpers/marker'
+import { issueResetToken } from '#tests/helpers/reset_token'
 
 test.group('User model — email normalization', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
@@ -45,7 +46,7 @@ test.group('User model — reset links', (group) => {
   }) => {
     const service = new PasswordResetService()
     const renamed = await UserFactory.create()
-    const kept = await service.generateToken(renamed)
+    const kept = await issueResetToken(renamed)
     await renamed.merge({ fullName: 'Renamed' }).save()
     assert.exists(await service.getToken(kept.token))
 
@@ -54,7 +55,7 @@ test.group('User model — reset links', (group) => {
       { email: taggedEmail(marker('moved')) },
     ]) {
       const user = await UserFactory.create()
-      const { token } = await service.generateToken(user)
+      const { token } = await issueResetToken(user)
       await user.merge(change).save()
       assert.isNull(await service.getToken(token))
     }

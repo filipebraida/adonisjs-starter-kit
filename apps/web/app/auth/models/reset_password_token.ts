@@ -10,9 +10,13 @@ export default class ResetPasswordToken extends BaseModel {
   @column()
   declare userId: number
 
-  /** The credential itself: whoever has it sets the password. Elsewhere, refer to the row by id. */
+  /** Finds the row of the link someone opened. */
   @column({ serializeAs: null })
-  declare token: string
+  declare tokenHash: string
+
+  /** What the mail step sends again; only `PasswordResetService` opens it. Elsewhere, refer to the row by id. */
+  @column({ serializeAs: null })
+  declare tokenEncrypted: string
 
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare createdAt: DateTime

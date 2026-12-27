@@ -13,6 +13,7 @@ import PasswordResetService from '#auth/services/password_reset_service'
 import SendPasswordResetWorkflow, {
   type SendPasswordResetInput,
 } from '#auth/workflows/send_password_reset_workflow'
+import { issueResetToken } from '#tests/helpers/reset_token'
 
 const translations = {
   subject: 'Reset your password',
@@ -30,7 +31,7 @@ test.group('SendPasswordResetWorkflow', (group) => {
     // The reset mail signs a named route; only the functional suite's HTTP server commits them.
     router.commit()
     const user = await UserFactory.create()
-    const issued = await new PasswordResetService().generateToken(user)
+    const issued = await issueResetToken(user)
 
     const t = createTestEngine()
     const { name, version } = SendPasswordResetWorkflow.workflow
@@ -60,7 +61,7 @@ test.group('SendPasswordResetWorkflow', (group) => {
     using mails = mail.fake()
     router.commit()
     const user = await UserFactory.create()
-    const issued = await new PasswordResetService().generateToken(user)
+    const issued = await issueResetToken(user)
 
     const t = createTestEngine()
     const { name, version } = SendPasswordResetWorkflow.workflow
@@ -89,7 +90,7 @@ test.group('SendPasswordResetWorkflow', (group) => {
     using mails = mail.fake()
     router.commit()
     const user = await UserFactory.create()
-    const issued = await new PasswordResetService().generateToken(user)
+    const issued = await issueResetToken(user)
 
     const t = createTestEngine()
     const { name, version } = SendPasswordResetWorkflow.workflow
@@ -112,7 +113,7 @@ test.group('SendPasswordResetWorkflow', (group) => {
   test('a failed mail leaves no secret in the run', async ({ assert, cleanup }) => {
     router.commit()
     const user = await UserFactory.create()
-    const issued = await new PasswordResetService().generateToken(user)
+    const issued = await issueResetToken(user)
     // Fatal, so the step fails without waiting on its retries.
     sinon.stub(mail, 'send').rejects(new FatalError('mail provider down'))
     cleanup(() => sinon.restore())
@@ -153,7 +154,7 @@ test.group('SendPasswordResetWorkflow', (group) => {
     using mails = mail.fake()
     router.commit()
     const user = await UserFactory.create()
-    const issued = await new PasswordResetService().generateToken(user, { hours: -1 })
+    const issued = await issueResetToken(user, { hours: -1 })
 
     const t = createTestEngine()
     const { name, version } = SendPasswordResetWorkflow.workflow
@@ -175,7 +176,7 @@ test.group('SendPasswordResetWorkflow', (group) => {
     using mails = mail.fake()
     router.commit()
     const user = await UserFactory.create()
-    const issued = await new PasswordResetService().generateToken(user)
+    const issued = await issueResetToken(user)
     await user.delete()
 
     const t = createTestEngine()
@@ -193,7 +194,7 @@ test.group('SendPasswordResetWorkflow', (group) => {
     using mails = mail.fake()
     router.commit()
     const user = await UserFactory.create()
-    const issued = await new PasswordResetService().generateToken(user)
+    const issued = await issueResetToken(user)
 
     const t = createTestEngine()
     const { name, version } = SendPasswordResetWorkflow.workflow

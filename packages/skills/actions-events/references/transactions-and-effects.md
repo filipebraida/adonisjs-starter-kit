@@ -30,7 +30,7 @@ Raise a critical effect with the team before writing it. Do not claim exactly-on
 
 Before a value enters an event, a run or an audit row, ask: is it a credential or an identifier? Where will it be stored, for how long, and who can read that history?
 
-A credential stays in its own table. The run carries the **id of that issue**, and the step reads the secret right before the effect (`PasswordResetService.issuedToken`). Do not look up "the current token of this user" instead: an old run would then mail a credential issued later, for another reason. Once the token was used, replaced, revoked or expired, the step ends without sending. Prove it with a marker value: the serialized run and checkpoints must not contain it, also when the step fails.
+A credential stays in its own table, never in the clear: a hash to look it up, and an encrypted copy only because the step must read it again (`encryption` with a `purpose` naming the owner; one that is never sent twice keeps the hash alone). Each copy, reader and day of life of a credential needs a reason. The run carries the **id of that issue**, and the step reads the secret right before the effect (`PasswordResetService.issuedToken`). Do not look up "the current token of this user" instead: an old run would then mail a credential issued later, for another reason. Once the token was used, replaced, revoked or expired, the step ends without sending. Prove it with a marker value: the serialized run and checkpoints must not contain it, also when the step fails.
 
 Changing the input of a workflow that is live: the runs already stored have the old shape. Accept both while they last (`IssuedToken`), or bump `version` and drain.
 

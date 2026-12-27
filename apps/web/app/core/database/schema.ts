@@ -63,7 +63,7 @@ export class RateLimitSchema extends BaseModel {
 }
 
 export class ResetPasswordTokenSchema extends BaseModel {
-  static $columns = ['createdAt', 'expiresAt', 'id', 'token', 'updatedAt', 'userId'] as const
+  static $columns = ['createdAt', 'expiresAt', 'id', 'tokenEncrypted', 'tokenHash', 'updatedAt', 'userId'] as const
   $columns = ResetPasswordTokenSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -72,7 +72,9 @@ export class ResetPasswordTokenSchema extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
   @column()
-  declare token: string
+  declare tokenEncrypted: string
+  @column()
+  declare tokenHash: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
   @column()
