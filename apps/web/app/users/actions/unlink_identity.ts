@@ -1,6 +1,5 @@
 import db from '@adonisjs/lucid/services/db'
 
-import { AUDIT_EVENTS } from '#auth/enums/audit_event'
 import type { SocialProvider } from '#auth/enums/social_provider'
 import User from '#auth/models/user'
 import PasswordConfirmation from '#auth/services/password_confirmation'
@@ -26,12 +25,8 @@ export default class UnlinkIdentity {
         .firstOrFail()
       await new PasswordConfirmation().confirm(user, currentPassword)
 
-      const identity = await user.related('identities').query().where({ provider }).first()
-      if (!identity) return user
-
-      await identity.delete()
-      await user.endSessions()
-      await user.auditCustom(AUDIT_EVENTS.IDENTITY_UNLINKED, { old: { provider } })
+      const unlinked = await user.unlinkIdentities(provider)
+      if (unlinked.length > 0) await user.endSessions()
       return user
     })
   }

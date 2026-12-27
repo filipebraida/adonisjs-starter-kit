@@ -30,6 +30,7 @@ export const forgotPasswordValidator = vine.create({
 /** The new password chosen from the reset link, typed twice. The token comes from the URL. */
 export const resetPasswordValidator = vine.create({
   password: vine.string().minLength(8).confirmed({ confirmationField: 'passwordConfirmation' }),
+  unlinkIdentities: vine.boolean().optional(),
 })
 
 /**

@@ -21,4 +21,4 @@ Whoever signs in with a provider, such as Google, has no password here. Click **
 
 ## If you forgot it
 
-On the sign-in screen, use **Forgot your password?**. You get an email with a link to make a new one.
+On the sign-in screen, use **Forgot your password?**. You get an email with a link to make a new one. Linked accounts, such as Google, stay linked, unless you tick **Also disconnect the linked accounts**: do it if you suspect someone else got in.

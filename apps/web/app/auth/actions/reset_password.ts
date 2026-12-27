@@ -7,14 +7,17 @@ import PasswordResetService from '#auth/services/password_reset_service'
 export interface ResetPasswordInput {
   token: string
   password: string
+  /** Asked by someone who suspects another person got in: a linked account opens this one without the password. */
+  unlinkIdentities?: boolean
   ip: string
 }
 
 /**
  * Resets a password from a reset token, which the new password revokes in the
  * same transaction: both hold or neither does. It also ends the account's
- * sessions, which the new password closes, and its API tokens. Returns null for an unknown,
- * expired or already used token; a success also clears the sign in rate limit.
+ * sessions, which the new password closes, its API tokens and, when asked, what
+ * providers open. Returns null for an unknown, expired or already used token; a
+ * success also clears the sign in rate limit.
  */
 export default class ResetPassword {
   async handle(input: ResetPasswordInput): Promise<User | null> {
@@ -32,6 +35,8 @@ export default class ResetPassword {
       holder.password = input.password
       await holder.save()
       await holder.revokeAccessTokens(trx)
+      // After the password, which is the way in that remains.
+      if (input.unlinkIdentities) await holder.unlinkIdentities()
       return holder
     })
     if (!user) return null

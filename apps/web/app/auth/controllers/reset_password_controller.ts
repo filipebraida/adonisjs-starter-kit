@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 
 import ResetPassword from '#auth/actions/reset_password'
+import UserIdentity from '#auth/models/user_identity'
 import { resetPasswordValidator } from '#auth/validators/auth'
 import PasswordResetService from '#auth/services/password_reset_service'
 
@@ -20,7 +21,13 @@ export default class ResetPasswordController {
       return response.redirect().toRoute('auth.forgot_password.show')
     }
 
-    return inertia.render('auth/reset_password', { token: params.token })
+    // Only whoever holds the link is told, and only that there is something to disconnect.
+    const linked = await UserIdentity.findBy('userId', record.userId)
+
+    return inertia.render('auth/reset_password', {
+      token: params.token,
+      hasLinkedAccounts: linked !== null,
+    })
   }
 
   async store({ request, params, response, session, i18n }: HttpContext) {
@@ -35,6 +42,7 @@ export default class ResetPasswordController {
     const user = await new ResetPassword().handle({
       token: params.token,
       password: payload.password,
+      unlinkIdentities: payload.unlinkIdentities,
       ip: request.ip(),
     })
 

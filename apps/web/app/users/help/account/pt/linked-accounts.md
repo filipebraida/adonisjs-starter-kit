@@ -22,4 +22,11 @@ Clique em **Desvincular Google** e digite a sua senha. A conta deixa de abrir a 
 
 ## Se você suspeita que outra pessoa entrou
 
-Uma senha nova não remove as contas vinculadas. Confira também esta seção e desvincule a que você não reconhecer.
+Só uma senha nova não remove as contas vinculadas, e quem vinculou a dele continuaria entrando. Para retomar a sua conta:
+
+1. Na tela de entrada, use **Esqueceu sua senha?** e abra o link do seu e-mail.
+2. Escolha uma senha nova e marque **Desconectar também as contas vinculadas**.
+
+Isso encerra todas as sessões, exclui os tokens de API e deixa a senha nova como único meio de entrar. Depois, vincule de novo aqui a sua conta.
+
+Se você ainda consegue entrar e só quer remover uma que não reconhece, desvincule-a nesta seção.

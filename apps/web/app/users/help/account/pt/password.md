@@ -21,4 +21,4 @@ Quem entra por um provedor, como o Google, não tem senha aqui. Clique em **Envi
 
 ## Se esqueceu a senha
 
-Na tela de entrada, use **Esqueceu sua senha?**. Você recebe um e-mail com um link para criar uma nova.
+Na tela de entrada, use **Esqueceu sua senha?**. Você recebe um e-mail com um link para criar uma nova. As contas vinculadas, como a do Google, continuam vinculadas, a menos que você marque **Desconectar também as contas vinculadas**: marque se suspeita que outra pessoa entrou.

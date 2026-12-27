@@ -4,9 +4,24 @@ import { PasswordInput } from '#core/ui/components/password_input'
 
 import { cn } from '@workspace/ui/lib/utils'
 import { Button } from '@workspace/ui/components/button'
-import { FieldSet, FieldGroup, FieldLabel } from '@workspace/ui/components/field'
+import { Checkbox } from '@workspace/ui/components/checkbox'
+import {
+  FieldContent,
+  FieldDescription,
+  FieldGroup,
+  FieldLabel,
+  FieldSet,
+} from '@workspace/ui/components/field'
 
-export function ResetPasswordForm({ token, className }: { token: string; className?: string }) {
+export function ResetPasswordForm({
+  token,
+  hasLinkedAccounts,
+  className,
+}: {
+  token: string
+  hasLinkedAccounts: boolean
+  className?: string
+}) {
   const { t } = useTranslation()
 
   return (
@@ -48,6 +63,24 @@ export function ResetPasswordForm({ token, className }: { token: string; classNa
                 />
                 <FieldError />
               </Field>
+
+              {hasLinkedAccounts && (
+                <Field name="unlinkIdentities" orientation="horizontal">
+                  <Checkbox
+                    id="unlinkIdentities"
+                    name="unlinkIdentities"
+                    aria-describedby="unlinkIdentities-description"
+                  />
+                  <FieldContent>
+                    <FieldLabel htmlFor="unlinkIdentities">
+                      {t('auth.reset_password.form.unlink_identities.label')}
+                    </FieldLabel>
+                    <FieldDescription id="unlinkIdentities-description">
+                      {t('auth.reset_password.form.unlink_identities.description')}
+                    </FieldDescription>
+                  </FieldContent>
+                </Field>
+              )}
 
               <Field orientation="responsive">
                 <Button type="submit" className="w-full" disabled={processing}>

@@ -226,8 +226,8 @@ export function inertiaPage<P>(
 /**
  * Answers the page's Inertia visits to `path` (an MSW handler, for a story's
  * `beforeEach`): `respond` reads the query string and the path, as the controller would,
- * and returns the page to send back. The page is passed only to type what
- * `respond` returns. A `post` answers as the redirect the server sends after
+ * and returns the page to send back. The request is there for a story that checks what
+ * a form sent. The page is passed only to type what `respond` returns. A `post` answers as the redirect the server sends after
  * it would: `respond` names the page's `url` then.
  */
 export function inertiaRoute<P>(
@@ -236,6 +236,7 @@ export function inertiaRoute<P>(
   respond: (
     query: URLSearchParams,
     url: URL,
+    request: Request,
   ) => Omit<PageOptions<P>, "url"> & { url?: string },
   method: "get" | "post" | "put" | "delete" = "get",
 ) {
@@ -245,7 +246,7 @@ export function inertiaRoute<P>(
     const url = new URL(request.url);
     const page = pageObject({
       url: url.pathname + url.search,
-      ...respond(url.searchParams, url),
+      ...respond(url.searchParams, url, request),
     });
     return HttpResponse.json(page, {
       headers: { "X-Inertia": "true", Vary: "X-Inertia" },

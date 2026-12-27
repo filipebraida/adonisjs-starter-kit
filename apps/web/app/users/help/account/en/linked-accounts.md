@@ -22,4 +22,11 @@ Click **Unlink Google** and enter your password. The account stops signing you i
 
 ## If you suspect someone else got in
 
-A new password does not remove linked accounts. Check this section too, and unlink the one you do not recognize.
+A new password alone does not remove linked accounts, and whoever linked theirs would still get in. To take your account back:
+
+1. On the sign-in screen, use **Forgot your password?** and open the link from your email.
+2. Choose a new password and tick **Also disconnect the linked accounts**.
+
+That signs everyone out, deletes the API tokens and leaves the new password as the only way in. Link your own account again here afterwards.
+
+If you can still sign in and only want to remove one you do not recognize, unlink it in this section.

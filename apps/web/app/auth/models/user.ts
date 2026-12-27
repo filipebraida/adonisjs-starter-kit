@@ -24,6 +24,7 @@ import BaseModel from '#core/models/base_model'
 import { AUDITABLE_TYPES } from '#auth/enums/auditable_type'
 import { AUDIT_EVENTS } from '#auth/enums/audit_event'
 import { ROLES } from '#auth/enums/role'
+import type { SocialProvider } from '#auth/enums/social_provider'
 import AuthzRole from '#auth/models/authz_role'
 import ResetPasswordToken from '#auth/models/reset_password_token'
 import UserIdentity from '#auth/models/user_identity'
@@ -146,6 +147,25 @@ export default class User extends compose(
         old: { tokenId: String(id), name },
       })
     }
+  }
+
+  /**
+   * Takes what a provider opens off the account, or everything any provider
+   * does, each on the trail. The caller, which holds the lock on this row, makes
+   * sure a password remains and that the sessions end with it (`endSessions`, or
+   * a new password). Returns the providers taken off.
+   */
+  async unlinkIdentities(provider?: SocialProvider): Promise<SocialProvider[]> {
+    const query = UserIdentity.query({ client: this.$trx }).where('user_id', this.id)
+    if (provider) query.where({ provider })
+    const identities = await query
+    for (const identity of identities) {
+      await identity.delete()
+      await this.auditCustom(AUDIT_EVENTS.IDENTITY_UNLINKED, {
+        old: { provider: identity.provider },
+      })
+    }
+    return identities.map((identity) => identity.provider)
   }
 
   /**
