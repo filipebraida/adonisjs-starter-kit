@@ -191,35 +191,41 @@ test.group('Endpoint /reset-password/:token', (group) => {
     assert.isUndefined(other.header('referrer-policy'))
   })
 
-  test('without a Referer, a refused form and a language switch come back to the link', async ({
+  test('without a Referer, a refused form comes back to the link with its errors', async ({
     client,
     assert,
   }) => {
     const user = await UserFactory.create()
     const { token } = await issueResetToken(user)
     const url = `/reset-password/${token}`
+    const password = { password: 'x', passwordConfirmation: 'x' }
 
+    const refused = await client.post(url).withCsrfToken().redirects(0).json(password)
+
+    assert.equal(refused.header('location'), url)
+    assert.property(refused.flashMessage('inputErrorsBag'), 'password')
+    assert.notInclude(JSON.stringify(refused.flashMessages()), '"x"')
+    const json = await client.post(url).accept('json').withCsrfToken().json(password)
+    json.assertStatus(422)
+  })
+
+  test('the session of the visitor never keeps the link', async ({ client, assert }) => {
+    const user = await UserFactory.create()
+    const { token } = await issueResetToken(user)
+    const url = `/reset-password/${token}`
+    const password = { password: 'senha-nova-456', passwordConfirmation: 'senha-nova-456' }
+
+    const shown = await client.get(url).withInertia()
     const refused = await client
       .post(url)
       .withCsrfToken()
       .redirects(0)
-      .json({ password: 'x', passwordConfirmation: 'x' })
-    assert.equal(refused.header('location'), url)
+      .json({ ...password, password: 'x' })
+    const done = await client.post(url).withCsrfToken().redirects(0).json(password)
+    const usedUp = await client.get(url).redirects(0)
 
-    const form = await client.get(url).withInertia()
-    const switched = await client
-      .post('/switch/pt')
-      .withSession(form.session())
-      .withCsrfToken()
-      .redirects(0)
-    assert.equal(switched.header('location'), url)
-
-    const done = await client
-      .post(url)
-      .withSession(form.session())
-      .withCsrfToken()
-      .redirects(0)
-      .json({ password: 'senha-nova-456', passwordConfirmation: 'senha-nova-456' })
-    assert.notInclude(JSON.stringify(done.session()), token)
+    for (const answer of [shown, refused, done, usedUp]) {
+      assert.notInclude(JSON.stringify(answer.session()), token)
+    }
   })
 })

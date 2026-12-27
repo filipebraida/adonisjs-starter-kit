@@ -47,6 +47,17 @@ test.group('Endpoint POST /switch/:locale', (group) => {
     assert.equal(response.header('location'), '/')
   })
 
+  test('the app’s switcher gets no redirect to follow: it reloads its own page', async ({
+    client,
+    assert,
+  }) => {
+    const response = await client.post('/switch/pt').accept('json').withCsrfToken().redirects(0)
+
+    response.assertStatus(204)
+    response.assertCookie('user-locale', 'pt')
+    assert.isUndefined(response.header('location'))
+  })
+
   test('authenticated user has the locale saved on the user', async ({ client, assert }) => {
     const user = await UserFactory.merge({ locale: null }).create()
 

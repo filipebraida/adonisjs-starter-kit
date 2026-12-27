@@ -24,7 +24,13 @@ export default class ResetPasswordController {
   }
 
   async store({ request, params, response, session, i18n }: HttpContext) {
-    const payload = await request.validateUsing(resetPasswordValidator)
+    const [refused, payload] = await request.tryValidateUsing(resetPasswordValidator)
+    if (refused) {
+      if (request.accepts(['html', 'json']) === 'json') throw refused
+      // Named, not `back()`: this page sends no Referer (`CredentialLinkMiddleware`).
+      session.flashValidationErrors(refused, false)
+      return response.redirect().toRoute('auth.reset_password.show', { token: params.token })
+    }
 
     const user = await new ResetPassword().handle({
       token: params.token,

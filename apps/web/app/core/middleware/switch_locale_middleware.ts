@@ -8,9 +8,7 @@ export default class SwitchLocaleMiddleware {
   async handle(ctx: HttpContext, _next: NextFn) {
     const locale = ctx.params.locale
 
-    if (!i18nManager.supportedLocales().includes(locale)) {
-      return ctx.response.redirect().back()
-    }
+    if (!i18nManager.supportedLocales().includes(locale)) return this.answer(ctx)
 
     setUserLocaleCookie(ctx.response, locale)
 
@@ -22,6 +20,12 @@ export default class SwitchLocaleMiddleware {
       // Anonymous request: the cookie fallback is enough.
     }
 
-    return ctx.response.redirect().back()
+    return this.answer(ctx)
+  }
+
+  /** The app's switcher reloads the page it is on; a plain form goes back to it. */
+  private answer({ request, response }: HttpContext) {
+    if (request.accepts(['html', 'json']) === 'json') return response.noContent()
+    return response.redirect().back()
   }
 }

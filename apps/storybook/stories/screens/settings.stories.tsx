@@ -136,20 +136,21 @@ const switchOf = (canvasElement: HTMLElement, cell: string) =>
 
 const meta = {
   // A screen's "?" opens its article in a drawer, answered from the real help.
-  // Picking a language posts it and comes back to Settings in that language.
+  // Picking a language posts it and reloads Settings in that language.
   beforeEach({ msw }) {
+    let locale: "en" | "pt" = "en";
     msw.use(
       ...helpRoutes(SIGNED_IN.admin.helpArticles),
-      inertiaRoute(
-        "/switch/:locale",
-        SettingsPage,
-        (_query, url) => ({
-          ...options("admin", { tokens: TOKENS }),
-          url: "/settings",
-          locale: url.pathname.endsWith("/pt") ? "pt" : "en",
-        }),
-        "post",
-      ),
+      http.post("/switch/:locale", ({ params }) => {
+        locale = params.locale === "pt" ? "pt" : "en";
+        return new HttpResponse(null, { status: 204 });
+      }),
+      // A reload asks for the browser's address, which on the board is the story's.
+      inertiaRoute(window.location.pathname, SettingsPage, () => ({
+        ...options("admin", { tokens: TOKENS }),
+        url: "/settings",
+        locale,
+      })),
     );
   },
   title: "Screens/Settings",
@@ -199,6 +200,30 @@ export const TokenJustCreated: Story = {
       tokens: TOKENS,
       newToken: { name: "CI deploy", value: "oat_MS4xYzJmM2E0" },
     }),
+};
+
+/** The page is reloaded, not left: what was being typed is still there in the other language. */
+export const SwitchingTheLanguage: Story = {
+  render: () => page("admin", { tokens: TOKENS }),
+  async play({ canvas, userEvent }) {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Change password" }),
+    );
+    await userEvent.type(
+      canvas.getByLabelText("Current password"),
+      "half-typed",
+    );
+
+    await userEvent.click(canvas.getByRole("radio", { name: "Português" }));
+    await expect(await canvas.findByLabelText("Senha atual")).toHaveValue(
+      "half-typed",
+    );
+
+    await userEvent.click(canvas.getByRole("radio", { name: "English" }));
+    await expect(
+      await canvas.findByLabelText("Current password"),
+    ).toBeVisible();
+  },
 };
 
 export const RegularUser: Story = { render: () => page("user", {}) };
