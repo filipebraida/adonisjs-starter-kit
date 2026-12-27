@@ -4,6 +4,7 @@ import { assertToast } from 'adonis-inertia-notifications/testing'
 
 import authz from '@adonis-agora/authz/services/main'
 
+import { AUDIT_EVENTS } from '#auth/enums/audit_event'
 import { ROLES } from '#auth/enums/role'
 import { CAPABILITIES_AUTH } from '#auth/enums/capability'
 import { UserFactory } from '#auth/database/factories/user'
@@ -52,6 +53,70 @@ test.group('Endpoint /roles', (group) => {
     assert.deepEqual(await authz.store.getRolePermissions('auditor'), [
       CAPABILITIES_AUTH.usersManageRoles,
     ])
+  })
+
+  test('an empty list revokes every capability; no list at all is refused', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await UserFactory.create()
+    await withRole(admin, ROLES.ADMIN)
+    await authz.store.createRole('reviewer')
+    await authz.store.givePermissionToRole('reviewer', CAPABILITIES_AUTH.usersManageRoles)
+    const send = (body: object) =>
+      client.put('/roles/reviewer').json(body).loginAs(admin).withCsrfToken().redirects(0)
+
+    const refused = await send({})
+    assert.property(refused.flashMessage('inputErrorsBag'), 'capabilities')
+    assert.deepEqual(await authz.store.getRolePermissions('reviewer'), [
+      CAPABILITIES_AUTH.usersManageRoles,
+    ])
+
+    await send({ capabilities: [] })
+    assert.deepEqual(await authz.store.getRolePermissions('reviewer'), [])
+  })
+
+  test('capabilities the app does not know go away only together, by not being listed', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await UserFactory.create()
+    await withRole(admin, ROLES.ADMIN)
+    await authz.store.createRole('reviewer')
+    const known = CAPABILITIES_AUTH.usersManageRoles
+    const stored = ['reports.export', 'reports.read', known]
+    for (const capability of stored) {
+      await authz.store.givePermissionToRole('reviewer', capability)
+    }
+    const save = async (capabilities: string[]) => {
+      const response = await client
+        .put('/roles/reviewer')
+        .json({ capabilities })
+        .loginAs(admin)
+        .withCsrfToken()
+        .redirects(0)
+      const now = await authz.store.getRolePermissions('reviewer')
+      return { response, now: now.sort() }
+    }
+
+    const partly = await save(['reports.read', known])
+    assertToast(assert, partly.response, {
+      type: 'error',
+      title: 'Unknown capability: reports.read.',
+    })
+    assert.deepEqual(partly.now, stored)
+
+    const removed = await save([known])
+    assert.deepEqual(removed.now, [known])
+    const [audit, ...others] = await admin
+      .audits()
+      .where('event', AUDIT_EVENTS.ROLE_CAPABILITIES_CHANGED)
+    assert.isEmpty(others)
+    assert.deepEqual(audit.oldValues, { capabilities: stored })
+    assert.deepEqual(audit.newValues, { capabilities: [known] })
+
+    const granted = await save(['reports.read', known])
+    assert.deepEqual(granted.now, [known])
   })
 
   test('deleting a role somebody holds shows the reason in a toast and keeps it', async ({

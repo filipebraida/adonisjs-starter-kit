@@ -3,8 +3,10 @@ import { FieldDescription, FieldLabel } from '@workspace/ui/components/field'
 import { Input } from '@workspace/ui/components/input'
 
 import { Field, FieldError, Form } from '#core/ui/components/form'
+import { FormFailure } from '#core/ui/components/form_failure'
 import { initialFocus } from '#core/ui/components/initial_focus'
 import { PageModal } from '#core/ui/components/page_modal'
+import { SubmitButton } from '#core/ui/components/submit_button'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 
 export default function CreateRolePage() {
@@ -17,7 +19,7 @@ export default function CreateRolePage() {
     >
       {({ close }) => (
         <Form route="roles.store" options={{ preserveScroll: true }} onSuccess={close}>
-          {({ errors, processing }) => (
+          {({ errors }) => (
             <>
               <Field name="name">
                 <FieldLabel htmlFor="name">{t('auth.roles.create.label')}</FieldLabel>
@@ -36,10 +38,9 @@ export default function CreateRolePage() {
                 <Button type="button" variant="outline" onClick={close}>
                   {t('auth.roles.cancel')}
                 </Button>
-                <Button type="submit" disabled={processing}>
-                  {t('auth.roles.create.submit')}
-                </Button>
+                <SubmitButton>{t('auth.roles.create.submit')}</SubmitButton>
               </footer>
+              <FormFailure className="mt-4">{t('auth.roles.create.no_answer')}</FormFailure>
             </>
           )}
         </Form>

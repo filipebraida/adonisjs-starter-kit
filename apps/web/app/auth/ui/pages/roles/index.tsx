@@ -1,7 +1,5 @@
-// useForm and not <Form>: unticking every capability must still send `capabilities: []`,
-// and FormData drops the key when no checkbox is ticked.
 import { useState } from 'react'
-import { Head, router, useForm } from '@inertiajs/react'
+import { Head, router } from '@inertiajs/react'
 import { ModalLink } from 'adonis-inertia-modal/react'
 import { AlertTriangle, ShieldPlus } from 'lucide-react'
 
@@ -9,15 +7,17 @@ import { Badge } from '@workspace/ui/components/badge'
 import { Button, buttonVariants } from '@workspace/ui/components/button'
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@workspace/ui/components/card'
 import { Checkbox } from '@workspace/ui/components/checkbox'
-import { FieldError } from '@workspace/ui/components/field'
 import { Input } from '@workspace/ui/components/input'
 
 import { urlFor } from '~/app/client'
 import type { InertiaProps } from '#core/ui/app/types'
 import AdminLayout from '#core/ui/layouts/admin'
 import { ConfirmDialog } from '#core/ui/components/confirm_dialog'
+import { Field, FieldError, Form } from '#core/ui/components/form'
+import { FormFailure } from '#core/ui/components/form_failure'
 import Heading from '#core/ui/components/heading'
 import { Main } from '#core/ui/components/main'
+import { SubmitButton } from '#core/ui/components/submit_button'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 
 import type { RoleInMatrix } from '#auth/queries/roles_matrix'
@@ -153,66 +153,80 @@ function EditCapabilities({
   onClose: () => void
 }) {
   const { t } = useTranslation()
-  const { data, setData, put, processing, errors } = useForm<{ capabilities: string[] }>({
-    capabilities: role.capabilities,
-  })
-
-  function toggle(capability: string, checked: boolean) {
-    setData(
-      'capabilities',
-      checked
-        ? [...data.capabilities, capability]
-        : data.capabilities.filter((item) => item !== capability)
-    )
-  }
+  const unknown = role.capabilities.filter((capability) => !vocabulary.includes(capability))
 
   return (
-    <div className="space-y-4">
-      {byDomain(vocabulary).map(([domain, capabilities]) => (
-        <fieldset key={domain}>
-          <legend className="mb-1 text-xs font-medium text-muted-foreground">
-            {domainLabel(t, domain)}
-          </legend>
-          <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
-            {capabilities.map((capability) => (
-              <label
-                key={capability}
-                className="flex items-center gap-2 text-sm"
-                title={capability}
-              >
-                <Checkbox
-                  checked={data.capabilities.includes(capability)}
-                  onCheckedChange={(checked) => toggle(capability, checked === true)}
-                />
-                {capabilityLabel(t, capability)}
-              </label>
-            ))}
+    <Form
+      route="roles.update"
+      routeParams={{ id: role.name }}
+      guard
+      // With nothing ticked the browser sends no list at all, which is not an empty one.
+      transform={(data: { capabilities?: string[] }) => ({ capabilities: data.capabilities ?? [] })}
+      options={{ preserveScroll: true }}
+      onSuccess={onClose}
+      className="space-y-4"
+    >
+      {({ leave }) => (
+        <>
+          {byDomain(vocabulary).map(([domain, capabilities]) => (
+            <fieldset key={domain}>
+              <legend className="mb-1 text-xs font-medium text-muted-foreground">
+                {domainLabel(t, domain)}
+              </legend>
+              <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
+                {capabilities.map((capability) => (
+                  <label
+                    key={capability}
+                    className="flex items-center gap-2 text-sm"
+                    title={capability}
+                  >
+                    <Checkbox
+                      name="capabilities[]"
+                      value={capability}
+                      defaultChecked={role.capabilities.includes(capability)}
+                    />
+                    {capabilityLabel(t, capability)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+
+          {unknown.length > 0 && (
+            <fieldset className="min-w-0 rounded-lg border border-dashed p-3">
+              <legend className="px-1 text-sm font-medium">{t('auth.roles.unknown.title')}</legend>
+              <div className="space-y-3 text-sm">
+                <p className="text-muted-foreground">{t('auth.roles.unknown.description')}</p>
+                <div className="grid gap-1.5 sm:grid-cols-2">
+                  {unknown.map((capability) => (
+                    <label key={capability} className="flex items-center gap-2">
+                      {/* Left ticked it is sent, and the server refuses the list: never dropped unseen. */}
+                      <Checkbox name="capabilities[]" value={capability} defaultChecked />
+                      <code className="min-w-0 break-all text-xs">{capability}</code>
+                    </label>
+                  ))}
+                </div>
+                <p>{t('auth.roles.unknown.hint')}</p>
+              </div>
+            </fieldset>
+          )}
+
+          <Field name="capabilities">
+            <FieldError />
+          </Field>
+
+          <div className="flex items-center gap-2 border-t pt-3">
+            <SubmitButton size="sm">{t('auth.roles.save')}</SubmitButton>
+            <Button type="button" variant="ghost" size="sm" onClick={() => leave(onClose)}>
+              {t('auth.roles.cancel')}
+            </Button>
+            <DeleteRole role={role} />
           </div>
-        </fieldset>
-      ))}
 
-      {errors.capabilities && <FieldError>{errors.capabilities}</FieldError>}
-
-      <div className="flex items-center gap-2 border-t pt-3">
-        <Button
-          type="button"
-          size="sm"
-          disabled={processing}
-          onClick={() =>
-            put(urlFor('roles.update', { id: role.name }), {
-              preserveScroll: true,
-              onSuccess: onClose,
-            })
-          }
-        >
-          {t('auth.roles.save')}
-        </Button>
-        <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-          {t('auth.roles.cancel')}
-        </Button>
-        <DeleteRole role={role} />
-      </div>
-    </div>
+          <FormFailure>{t('auth.roles.no_answer')}</FormFailure>
+        </>
+      )}
+    </Form>
   )
 }
 
