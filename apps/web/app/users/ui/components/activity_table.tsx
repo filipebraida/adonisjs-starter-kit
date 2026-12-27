@@ -15,6 +15,7 @@ import { urlFor } from '~/app/client'
 import { DataTable } from '#core/ui/components/data_table'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 import { formatDateTime } from '#core/ui/format/date'
+import { ActivityDetails } from '#users/ui/components/activity_details'
 
 import type { AuditEvent } from '#auth/enums/audit_event'
 
@@ -107,7 +108,7 @@ export default function ActivityTable({ audits, events, q, actor, event }: Activ
     {
       id: 'createdAt',
       header: t('users.activity.table.columns.when'),
-      meta: { columnClasses: 'hidden @xl:table-cell' },
+      meta: { columnClasses: 'hidden w-48 @xl:table-cell' },
       cell: ({ row }) => (
         <span className="whitespace-nowrap text-sm">
           {formatDateTime(row.original.createdAt, language)}
@@ -117,12 +118,12 @@ export default function ActivityTable({ audits, events, q, actor, event }: Activ
     {
       id: 'actor',
       header: t('users.activity.table.columns.actor'),
-      meta: { columnClasses: 'hidden @xl:table-cell' },
+      meta: { wraps: true, columnClasses: 'hidden @xl:table-cell' },
       cell: ({ row }) => {
         const { impersonatedBy } = row.original
         return (
           <div className="min-w-0">
-            <div className="truncate font-medium">{actorName(row.original)}</div>
+            <div className="font-medium">{actorName(row.original)}</div>
             {impersonatedBy !== null && (
               <div className="text-xs text-muted-foreground">
                 {t('users.activity.table.impersonated_by', {
@@ -137,6 +138,7 @@ export default function ActivityTable({ audits, events, q, actor, event }: Activ
     {
       id: 'event',
       header: t('users.activity.table.columns.event'),
+      meta: { wraps: true },
       cell: ({ row }) => {
         const { event: auditEvent, changes } = row.original
         return (
@@ -144,7 +146,7 @@ export default function ActivityTable({ audits, events, q, actor, event }: Activ
             <div className="text-sm">{t(`users.activity.events.${auditEvent}`)}</div>
             <Changes changes={changes} />
             {/* Who and when have their own columns from sm up; below, they ride here. */}
-            <div className="mt-0.5 truncate text-xs text-muted-foreground @xl:hidden">
+            <div className="mt-0.5 text-xs text-muted-foreground @xl:hidden">
               {actorName(row.original)} · {formatDateTime(row.original.createdAt, language)}
             </div>
           </div>
@@ -154,7 +156,7 @@ export default function ActivityTable({ audits, events, q, actor, event }: Activ
     {
       id: 'target',
       header: t('users.activity.table.columns.target'),
-      meta: { columnClasses: 'hidden @2xl:table-cell' },
+      meta: { wraps: true, columnClasses: 'hidden w-28 @2xl:table-cell' },
       cell: ({ row }) => (
         <span className="text-sm">
           {row.original.auditableType} #{row.original.auditableId}
@@ -164,14 +166,19 @@ export default function ActivityTable({ audits, events, q, actor, event }: Activ
     {
       id: 'origin',
       header: t('users.activity.table.columns.origin'),
-      meta: { columnClasses: 'hidden @4xl:table-cell' },
+      meta: { wraps: true, columnClasses: 'hidden w-48 @4xl:table-cell' },
       cell: ({ row }) => (
         <div className="min-w-0 text-xs text-muted-foreground">
           <div>{row.original.ipAddress}</div>
-          <div className="truncate" title={row.original.userAgent ?? undefined}>
-            {row.original.url}
-          </div>
+          <div title={row.original.userAgent ?? undefined}>{row.original.url}</div>
         </div>
+      ),
+    },
+    {
+      id: 'details',
+      meta: { columnClasses: 'w-[52px]' },
+      cell: ({ row }) => (
+        <ActivityDetails audit={row.original} actorName={actorName(row.original)} />
       ),
     },
   ]
@@ -183,6 +190,7 @@ export default function ActivityTable({ audits, events, q, actor, event }: Activ
 
   return (
     <DataTable
+      className="table-fixed"
       columns={columns}
       data={audits.data}
       remoteTableOptions={remoteTableOptions}
@@ -290,9 +298,7 @@ function Changes({ changes }: { changes: AuditRow['changes'] }) {
 
   if (changes.length === 0) {
     return (
-      <div className="truncate text-xs text-muted-foreground">
-        {t('users.activity.table.no_changes')}
-      </div>
+      <div className="text-xs text-muted-foreground">{t('users.activity.table.no_changes')}</div>
     )
   }
 

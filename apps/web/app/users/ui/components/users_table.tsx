@@ -123,13 +123,14 @@ export default function UsersTable({
       header: t('users.index.table.columns.full_name'),
       accessorKey: 'fullName',
       enableSorting: true,
+      meta: { wraps: true },
       cell: ({ row }) => {
         const user = row.original
         const slug = displayRole(user.roles) ?? ROLES.USER
         const userRole = roleOptions.find(({ value }) => value === slug)
         return (
           <div className="min-w-0">
-            <div className="truncate font-medium">
+            <div className="font-medium">
               {user.fullName ? (
                 user.fullName
               ) : (
@@ -139,7 +140,7 @@ export default function UsersTable({
               )}
             </div>
             <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground @xl:hidden">
-              <span className="truncate">{user.email}</span>
+              <span>{user.email}</span>
               {userRole && (
                 <>
                   <span className="text-muted-foreground/60">·</span>
@@ -159,14 +160,14 @@ export default function UsersTable({
       header: t('users.index.table.columns.email'),
       accessorKey: 'email',
       enableSorting: true,
-      meta: { columnClasses: 'hidden @xl:table-cell' },
+      meta: { wraps: true, columnClasses: 'hidden @xl:table-cell' },
     },
     {
       id: 'role',
       accessorFn: (user) => displayRole(user.roles) ?? ROLES.USER,
       header: t('users.index.table.columns.role'),
       enableSorting: false,
-      meta: { columnClasses: 'hidden @2xl:table-cell' },
+      meta: { columnClasses: 'hidden w-36 @2xl:table-cell' },
       cell: ({ row }) => {
         const slug = displayRole(row.original.roles) ?? ROLES.USER
         const userRole = roleOptions.find(({ value }) => value === slug)
@@ -188,7 +189,7 @@ export default function UsersTable({
       header: t('users.index.table.columns.created_at'),
       accessorKey: 'createdAt',
       enableSorting: true,
-      meta: { columnClasses: 'hidden @4xl:table-cell' },
+      meta: { columnClasses: 'hidden w-32 @4xl:table-cell' },
       cell: ({ row }) =>
         row.original.createdAt ? formatDate(row.original.createdAt, language) : null,
     },
@@ -225,6 +226,7 @@ export default function UsersTable({
   return (
     <div className="space-y-4">
       <DataTable
+        className="table-fixed"
         columns={columns}
         data={users.data}
         remoteTableOptions={remoteTableOptions}

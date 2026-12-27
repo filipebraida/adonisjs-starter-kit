@@ -40,7 +40,7 @@ const meta = {
           '**Card**: the `DataTable` is the card. Its `toolbar` holds a `TableToolbar`: the slices of the list as `FilterTabs` on the left (each with its count), the `SearchInput` (in `TableToolbarSearch`) and the `FiltersButton` on the right. The button opens a `FilterPanel` in the `panel` slot: a group of pills per column, applied as they change, with how many rows are left, "Clear filters" and "Done".',
           "**Search** goes through `useSearchBox`: it searches 300 ms after the last keystroke and at once when cleared (X or Esc). The term lives in the URL (`q`), so back/forward and links restore it; a partial reload asks for `q` and the filters back, which the controller sends as `null` when empty.",
           '**Table**: `DataTable`, the first column identifies the row, row actions in the last column as a ghost icon button. On a narrow table a column hides (`hidden @2xl:table-cell`) and its datum drops under the identifying column (`@2xl:hidden`): the breakpoints follow the width of the table (a `@container`), not of the screen, because the sidebar takes part of the screen. The pagination numbers the pages and shows the range ("21–23 of 23").',
-          '**Empty**: never a blank table. Pass `empty` to the `DataTable`: when a search or filter caused it, say so and offer "Clear filters"; when the list has never had anything, offer the action that fills it, as `outline`: the header already holds the primary.',
+          '**Empty**: never a blank table. Pass `empty` to the `DataTable`: when a search or filter caused it, say so and offer "Clear filters"; when the list has never had anything, offer the action that fills it, as `outline`: the header already holds the primary; to someone who may not add, say who does and offer nothing.',
         ].join("\n\n"),
       },
     },
@@ -98,7 +98,7 @@ const ROLE_OPTIONS = [
   { value: "user", label: "User" },
 ];
 
-function Header() {
+function Header({ canAdd }: { canAdd: boolean }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div>
@@ -107,10 +107,12 @@ function Header() {
           Everyone who can sign in to this workspace.
         </p>
       </div>
-      <Button>
-        <Plus data-icon="inline-start" />
-        Add user
-      </Button>
+      {canAdd && (
+        <Button>
+          <Plus data-icon="inline-start" />
+          Add user
+        </Button>
+      )}
     </div>
   );
 }
@@ -119,9 +121,11 @@ function Header() {
 function ListPage({
   rows,
   initialSearch = "",
+  canAdd = true,
 }: {
   rows: Row[];
   initialSearch?: string;
+  canAdd?: boolean;
 }) {
   const [search, setSearch] = useState(initialSearch);
   const [roles, setRoles] = useState<string[]>([]);
@@ -143,7 +147,7 @@ function ListPage({
 
   return (
     <div className="grid gap-6">
-      <Header />
+      <Header canAdd={canAdd} />
       <DataTable
         columns={COLUMNS}
         data={visible}
@@ -221,15 +225,19 @@ function ListPage({
                 </EmptyMedia>
                 <EmptyTitle>No users yet</EmptyTitle>
                 <EmptyDescription>
-                  Invite the first person, or create the account yourself.
+                  {canAdd
+                    ? "Invite the first person, or create the account yourself."
+                    : "Everyone who can sign in will show here. An administrator adds them."}
                 </EmptyDescription>
               </EmptyHeader>
-              <EmptyContent>
-                <Button variant="outline">
-                  <Plus data-icon="inline-start" />
-                  Add user
-                </Button>
-              </EmptyContent>
+              {canAdd && (
+                <EmptyContent>
+                  <Button variant="outline">
+                    <Plus data-icon="inline-start" />
+                    Add user
+                  </Button>
+                </EmptyContent>
+              )}
             </Empty>
           )
         }
@@ -247,6 +255,15 @@ export const EmptyFiltered: Story = {
 
 /** Nothing was ever added: no filters to show, and the empty state offers the action that fills the list. */
 export const EmptyFirstUse: Story = { render: () => <ListPage rows={[]} /> };
+
+/** Nothing yet, and this person cannot add: say what will show and who adds it, with no button to refuse. */
+export const EmptyNoPermission: Story = {
+  render: () => <ListPage rows={[]} canAdd={false} />,
+  async play({ canvas }) {
+    await expect(canvas.getByText("No users yet")).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Add user" })).toBeNull();
+  },
+};
 
 /** The filters open: a pill per role, the list follows as they change. */
 export const FiltersOpen: Story = {

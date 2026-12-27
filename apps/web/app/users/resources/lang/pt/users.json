@@ -290,6 +290,15 @@
       "empty_value": "vazio",
       "more_changes": "{count, plural, one {e mais # campo} other {e mais # campos}}"
     },
+    "details": {
+      "open": "Ver detalhes",
+      "title": "Detalhes",
+      "description": "Tudo o que foi registrado sobre este evento.",
+      "changes": "Alterações",
+      "page": "Página",
+      "browser": "Navegador",
+      "ip_address": "Endereço IP"
+    },
     "events": {
       "created": "criou",
       "updated": "atualizou",

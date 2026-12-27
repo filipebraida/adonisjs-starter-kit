@@ -290,6 +290,15 @@
       "empty_value": "empty",
       "more_changes": "{count, plural, one {and # more field} other {and # more fields}}"
     },
+    "details": {
+      "open": "See details",
+      "title": "Details",
+      "description": "Everything recorded about this event.",
+      "changes": "Changes",
+      "page": "Page",
+      "browser": "Browser",
+      "ip_address": "IP address"
+    },
     "events": {
       "created": "created",
       "updated": "updated",

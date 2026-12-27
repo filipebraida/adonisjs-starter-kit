@@ -204,6 +204,60 @@ export const Manager = story("manager");
 
 export const NoMatch = story("admin", "q=zed");
 
+const LONG: Row[] = [
+  {
+    id: 101,
+    fullName: "Maria Aparecida dos Santos Albuquerque de Vasconcelos e Silva",
+    email:
+      "maria.aparecida.dos.santos.albuquerque.vasconcelos@departamento.example.com",
+    roles: ["reviewer"],
+    createdAt: "2026-11-20T10:00:00.000Z",
+  },
+  {
+    id: 102,
+    fullName: null,
+    email: "a".repeat(58) + "@example.com",
+    roles: ["user"],
+    createdAt: "2026-11-21T10:00:00.000Z",
+  },
+];
+
+function longPage() {
+  const page = usersPage("admin", new URLSearchParams());
+  const { users, rowCan } = page.props;
+  return {
+    ...page,
+    props: {
+      ...page.props,
+      users: { ...users, data: [...LONG, ...users.data.slice(0, 8)] },
+      rowCan: {
+        ...rowCan,
+        ...Object.fromEntries(
+          LONG.map((row) => [
+            row.id,
+            { update: true, delete: true, impersonate: true },
+          ]),
+        ),
+      },
+    },
+  };
+}
+
+/** Long names and e-mails wrap: every row keeps its actions inside the card, at any width. */
+export const LongText: Story = {
+  render: () => inertiaPage(ListUsersPage, { url: "/users", ...longPage() }),
+  async play({ canvas, canvasElement }) {
+    const card = canvasElement
+      .querySelector("[data-slot=data-table]")!
+      .getBoundingClientRect();
+    for (const button of canvas.getAllByRole("button", { name: "Open menu" })) {
+      await expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(
+        card.right,
+      );
+    }
+  },
+};
+
 /** "New user" open over the list: the page-modal the controller sends with `inertia.modal(...)`. */
 export const CreateModal: Story = {
   render: () =>

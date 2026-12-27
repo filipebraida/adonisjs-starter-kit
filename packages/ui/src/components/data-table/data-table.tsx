@@ -33,13 +33,21 @@ import {
   TableHeader,
   TableRow,
 } from "@workspace/ui/components/table";
+import { cn } from "@workspace/ui/lib/utils";
 import { DataTablePagination } from "@workspace/ui/components/data-table/data-table-pagination";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { useState } from "react";
 
 export interface ColumnMeta {
   columnClasses?: string;
+  /**
+   * Holds text of any length (a name, an e-mail) and wraps it. With `table-fixed`
+   * and a width on the short columns, no value pushes the row actions out of the card.
+   */
+  wraps?: boolean;
 }
+
+const WRAPS = "wrap-anywhere whitespace-normal";
 
 /**
  * The table features every DataTable registers. v9 exposes an API (sorting,
@@ -230,7 +238,10 @@ export function DataTable<TData extends RowData>({
                   return (
                     <TableHead
                       key={header.id}
-                      className={header.column.columnDef.meta?.columnClasses}
+                      className={cn(
+                        header.column.columnDef.meta?.wraps && WRAPS,
+                        header.column.columnDef.meta?.columnClasses,
+                      )}
                     >
                       {header.isPlaceholder ? null : canSort ? (
                         <button
@@ -288,7 +299,10 @@ export function DataTable<TData extends RowData>({
                   {row.getVisibleCells().map((cell) => (
                     <TableCell
                       key={cell.id}
-                      className={cell.column.columnDef.meta?.columnClasses}
+                      className={cn(
+                        cell.column.columnDef.meta?.wraps && WRAPS,
+                        cell.column.columnDef.meta?.columnClasses,
+                      )}
                     >
                       {flexRender(
                         cell.column.columnDef.cell,
