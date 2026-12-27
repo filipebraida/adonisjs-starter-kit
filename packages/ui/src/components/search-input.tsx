@@ -47,7 +47,7 @@ function SearchInput({
           type="button"
           aria-label={clearLabel}
           onClick={() => onValueChange("")}
-          className="absolute top-1/2 right-1.5 inline-flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="touch-target absolute top-1/2 right-1.5 inline-flex size-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/65"
         >
           <X aria-hidden="true" className="size-3.5" />
         </button>

@@ -3,18 +3,19 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@workspace/ui/lib/utils";
 
 const alertVariants = cva(
-  "group/alert relative grid w-full gap-0.5 rounded-lg border px-2.5 py-2 text-left text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
+  "group/alert relative grid w-full gap-0.5 rounded-lg bg-card px-4 py-3 text-left text-sm text-card-foreground shadow-card has-data-[slot=alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-3 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg:not([class*='size-'])]:size-4",
   {
     variants: {
+      // The state is in the icon and the title; the text reads as text.
       variant: {
-        default: "bg-card text-card-foreground",
+        default: "",
         destructive:
-          "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
+          "*:data-[slot=alert-title]:text-destructive *:[svg]:text-destructive",
         success:
-          "border-success-border bg-success-subtle text-success-foreground *:data-[slot=alert-description]:text-success-foreground/90",
-        info: "border-info-border bg-info-subtle text-info-foreground *:data-[slot=alert-description]:text-info-foreground/90",
+          "*:data-[slot=alert-title]:text-success-foreground *:[svg]:text-success-foreground",
+        info: "*:data-[slot=alert-title]:text-info-foreground *:[svg]:text-info-foreground",
         warning:
-          "border-warning-border bg-warning-subtle text-warning-foreground *:data-[slot=alert-description]:text-warning-foreground/90",
+          "*:data-[slot=alert-title]:text-warning-foreground *:[svg]:text-warning-foreground",
       },
     },
     defaultVariants: {
@@ -59,7 +60,7 @@ function AlertDescription({
     <div
       data-slot="alert-description"
       className={cn(
-        "text-sm text-balance text-muted-foreground md:text-pretty [&_a]:underline [&_a]:underline-offset-3 [&_a]:hover:text-foreground [&_p:not(:last-child)]:mb-4",
+        "text-sm text-balance text-muted-foreground md:text-pretty [&_a]:font-medium [&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-3 [&_p:not(:last-child)]:mb-4",
         className,
       )}
       {...props}

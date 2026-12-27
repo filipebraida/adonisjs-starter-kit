@@ -35,7 +35,8 @@ function FiltersButton({
       {...props}
     >
       <ListFilter data-icon="inline-start" />
-      {children}
+      {/* On a phone the search needs the width: the icon stays, the name is read out. */}
+      <span className="max-sm:sr-only">{children}</span>
       {count > 0 && <Badge size="count">{count}</Badge>}
     </Button>
   );
@@ -113,7 +114,7 @@ function FilterPanel({
                     role={group.select === "single" ? "radio" : "checkbox"}
                     aria-checked={on}
                     onClick={() => toggle(group, option.value)}
-                    className="flex min-h-7 max-w-full items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 text-left text-xs font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-checked:border-primary aria-checked:bg-accent aria-checked:text-accent-foreground"
+                    className="flex min-h-7 max-w-full pointer-coarse:min-h-11 pointer-coarse:px-4 items-center gap-1.5 rounded-full border bg-card px-2.5 py-1 text-left text-xs font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-checked:border-primary aria-checked:bg-accent aria-checked:text-accent-foreground"
                   >
                     {on && <Check className="size-3.5 shrink-0" aria-hidden />}
                     {option.label}

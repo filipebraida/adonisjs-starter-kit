@@ -45,9 +45,12 @@ export interface ColumnMeta {
    * and a width on the short columns, no value pushes the row actions out of the card.
    */
   wraps?: boolean;
+  /** An amount or a count: aligned right, so the digits of the rows compare. */
+  numeric?: boolean;
 }
 
 const WRAPS = "wrap-anywhere whitespace-normal";
+const NUMERIC = "text-right tabular-nums";
 
 /**
  * The table features every DataTable registers. v9 exposes an API (sorting,
@@ -216,7 +219,7 @@ export function DataTable<TData extends RowData>({
       {Toolbar && <Toolbar table={table} />}
       <div
         data-slot="data-table"
-        className="overflow-hidden rounded-xl border bg-card"
+        className="overflow-hidden rounded-xl bg-card shadow-card"
       >
         {toolbar && (
           <div data-slot="data-table-toolbar" className="border-b px-4 py-3">
@@ -240,6 +243,7 @@ export function DataTable<TData extends RowData>({
                       key={header.id}
                       className={cn(
                         header.column.columnDef.meta?.wraps && WRAPS,
+                        header.column.columnDef.meta?.numeric && NUMERIC,
                         header.column.columnDef.meta?.columnClasses,
                       )}
                     >
@@ -247,7 +251,7 @@ export function DataTable<TData extends RowData>({
                         <button
                           type="button"
                           onClick={header.column.getToggleSortingHandler()}
-                          className="-mx-1 inline-flex items-center gap-1 rounded-sm px-1 select-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                          className="touch-target -mx-1 inline-flex items-center gap-1 rounded-sm px-1 select-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                         >
                           {flexRender(
                             header.column.columnDef.header,
@@ -301,6 +305,7 @@ export function DataTable<TData extends RowData>({
                       key={cell.id}
                       className={cn(
                         cell.column.columnDef.meta?.wraps && WRAPS,
+                        cell.column.columnDef.meta?.numeric && NUMERIC,
                         cell.column.columnDef.meta?.columnClasses,
                       )}
                     >
@@ -316,7 +321,9 @@ export function DataTable<TData extends RowData>({
               <TableRow>
                 <TableCell
                   colSpan={columns.length}
-                  className={empty ? "p-0" : "h-24 text-center"}
+                  className={
+                    empty ? "p-0 first:pl-0 last:pr-0" : "h-24 text-center"
+                  }
                 >
                   {empty ?? labels.noResults}
                 </TableCell>

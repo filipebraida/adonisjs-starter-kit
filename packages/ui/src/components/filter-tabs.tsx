@@ -48,11 +48,11 @@ function FilterTabs<TValue extends string>({
             role="radio"
             aria-checked={option.value === value}
             onClick={() => onValueChange(option.value)}
-            className="flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-checked:bg-muted aria-checked:text-foreground"
+            className="flex h-control items-center gap-1.5 rounded-md px-2.5 text-sm font-medium whitespace-nowrap text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring aria-checked:bg-accent aria-checked:text-accent-foreground"
           >
             {option.label}
             {option.count !== undefined && (
-              <span className="text-xs font-normal text-muted-foreground tabular-nums">
+              <span className="text-xs font-normal tabular-nums">
                 {option.count}
               </span>
             )}

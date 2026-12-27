@@ -56,14 +56,14 @@ export function DataTablePagination<TData extends RowData>({
   const to = total === undefined ? 0 : Math.min(current * pageSize, total);
 
   return (
-    <div className="flex flex-wrap items-center gap-3 px-2">
+    <div className="flex flex-wrap items-center gap-3 px-4">
       <div className="hidden items-center gap-2 text-sm text-muted-foreground sm:flex">
         <span>{labels.rowsPerPage}</span>
         <Select
           value={`${pageSize}`}
           onValueChange={(value) => table.setPageSize(Number(value))}
         >
-          <SelectTrigger size="sm">
+          <SelectTrigger size="sm" aria-label={labels.rowsPerPage}>
             <SelectValue placeholder={pageSize} />
           </SelectTrigger>
           <SelectContent side="top">
@@ -84,10 +84,10 @@ export function DataTablePagination<TData extends RowData>({
 
       <nav
         aria-label={labels.pagination}
-        className="ms-auto flex items-center gap-1"
+        className="ms-auto flex items-center gap-1 pointer-coarse:gap-4"
       >
         <Button
-          variant="outline"
+          variant="ghost"
           size="icon-sm"
           className="hidden md:inline-flex"
           onClick={() => table.setPageIndex(0)}
@@ -97,7 +97,7 @@ export function DataTablePagination<TData extends RowData>({
           <ChevronsLeft />
         </Button>
         <Button
-          variant="outline"
+          variant="ghost"
           size="icon-sm"
           onClick={() => table.previousPage()}
           disabled={!table.getCanPreviousPage()}
@@ -106,7 +106,7 @@ export function DataTablePagination<TData extends RowData>({
           <ChevronLeft />
         </Button>
 
-        <div className="hidden items-center gap-1 sm:flex">
+        <div className="hidden items-center gap-1 pointer-coarse:gap-4 sm:flex">
           {pageItems(current, pageCount).map((item) =>
             typeof item === "string" ? (
               <span
@@ -119,7 +119,7 @@ export function DataTablePagination<TData extends RowData>({
             ) : (
               <Button
                 key={item}
-                variant={item === current ? "default" : "ghost"}
+                variant="ghost"
                 size="sm"
                 aria-current={item === current ? "page" : undefined}
                 aria-label={labels.goToPage(item)}
@@ -136,7 +136,7 @@ export function DataTablePagination<TData extends RowData>({
         </span>
 
         <Button
-          variant="outline"
+          variant="ghost"
           size="icon-sm"
           onClick={() => table.nextPage()}
           disabled={!table.getCanNextPage()}
@@ -145,7 +145,7 @@ export function DataTablePagination<TData extends RowData>({
           <ChevronRight />
         </Button>
         <Button
-          variant="outline"
+          variant="ghost"
           size="icon-sm"
           className="hidden md:inline-flex"
           onClick={() => table.setPageIndex(pageCount - 1)}
