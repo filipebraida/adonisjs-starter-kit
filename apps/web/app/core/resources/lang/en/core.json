@@ -104,6 +104,13 @@
     "show": "Show password",
     "hide": "Hide password"
   },
+  "form": {
+    "sending": "Sending…",
+    "no_answer": {
+      "title": "The server did not answer",
+      "description": "What you typed is still here. We cannot tell whether it was saved."
+    }
+  },
   "dialog": {
     "close": "Close"
   }

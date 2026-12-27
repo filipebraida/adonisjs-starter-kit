@@ -1,6 +1,7 @@
 import * as React from "react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@workspace/ui/lib/utils";
+import { LoaderCircle } from "lucide-react";
 import { Slot } from "radix-ui";
 
 const buttonVariants = cva(
@@ -46,16 +47,24 @@ const buttonVariants = cva(
   },
 );
 
+/**
+ * `pending` says that what it started is still running: a spinner over the label,
+ * which keeps the width and the accessible name. It only shows it; whoever sets it
+ * holds back the second click. Not with `asChild`.
+ */
 function Button({
   className,
   variant = "default",
   size = "default",
   shape = "default",
   asChild = false,
+  pending = false,
+  children,
   ...props
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
+    pending?: boolean;
   }) {
   const Comp = asChild ? Slot.Root : "button";
 
@@ -64,9 +73,29 @@ function Button({
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, shape, className }))}
+      aria-busy={pending || undefined}
+      className={cn(
+        buttonVariants({ variant, size, shape, className }),
+        pending && "relative cursor-progress",
+      )}
       {...props}
-    />
+    >
+      {pending ? (
+        <>
+          <span className="inline-flex items-center gap-[inherit] opacity-0 transition-opacity starting:opacity-100">
+            {children}
+          </span>
+          <span
+            aria-hidden
+            className="absolute inset-0 flex items-center justify-center transition-opacity starting:opacity-0"
+          >
+            <LoaderCircle className="animate-spin" />
+          </span>
+        </>
+      ) : (
+        children
+      )}
+    </Comp>
   );
 }
 

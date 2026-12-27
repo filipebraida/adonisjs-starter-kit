@@ -135,7 +135,8 @@
     },
     "edit": {
       "title": "Edit User",
-      "description": "Update the user here. Click save when you're done."
+      "description": "Update the user here. Click save when you're done.",
+      "no_answer": "Check whether the change was applied before saving again."
     },
     "form": {
       "full_name": {

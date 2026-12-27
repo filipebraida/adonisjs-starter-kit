@@ -5,7 +5,9 @@ import { Button } from '@workspace/ui/components/button'
 import { toast } from '#core/ui/app/toast'
 
 import { Form } from '#core/ui/components/form'
+import { FormFailure } from '#core/ui/components/form_failure'
 import { PageModal } from '#core/ui/components/page_modal'
+import { SubmitButton } from '#core/ui/components/submit_button'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 import UserFormFields from '#users/ui/components/user_form_fields'
 import { userRoles } from '#users/ui/components/users_types'
@@ -57,7 +59,7 @@ export default function EditUserPage({
             toast.success(t('users.action.toast.title'), { description: email })
           }}
         >
-          {({ errors, processing }) => (
+          {({ errors }) => (
             <>
               <UserFormFields
                 defaults={{
@@ -74,10 +76,11 @@ export default function EditUserPage({
                 <Button type="button" variant="outline" onClick={close}>
                   {t('users.action.actions.cancel')}
                 </Button>
-                <Button type="submit" disabled={processing}>
-                  {t('users.action.actions.save')}
-                </Button>
+                <SubmitButton>{t('users.action.actions.save')}</SubmitButton>
               </footer>
+              <div className="mt-4 empty:hidden">
+                <FormFailure>{t('users.action.edit.no_answer')}</FormFailure>
+              </div>
             </>
           )}
         </Form>

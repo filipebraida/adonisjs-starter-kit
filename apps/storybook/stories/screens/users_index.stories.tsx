@@ -1,4 +1,7 @@
+import { router } from "@inertiajs/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { http, HttpResponse } from "msw";
+import { getNotificationsClient } from "adonis-inertia-notifications/react";
 import { expect, fn, screen, waitFor, within } from "storybook/test";
 
 import { Input } from "@workspace/ui/components/input";
@@ -6,6 +9,7 @@ import { Label } from "@workspace/ui/components/label";
 
 import { Form } from "@web/app/core/ui/components/form";
 import { PageModal } from "@web/app/core/ui/components/page_modal";
+import { SubmitButton } from "@web/app/core/ui/components/submit_button";
 import CreateUserPage from "@web/app/users/ui/pages/create";
 import EditUserPage from "@web/app/users/ui/pages/edit";
 import ListUsersPage from "@web/app/users/ui/pages/index";
@@ -450,6 +454,7 @@ export const RefusedOverASearchWithSigns = refusedEdit(
 );
 
 const onBeforeUpdate = fn();
+const visitCallbacks = { onBefore: fn(), onStart: fn(), onFinish: fn() };
 
 function FormWithACallback() {
   return (
@@ -458,10 +463,16 @@ function FormWithACallback() {
         <Form
           route="users.update"
           routeParams={{ id: 3 }}
-          options={{ onBeforeUpdate }}
+          options={{ ...visitCallbacks, onBeforeUpdate }}
         >
           <Label htmlFor="email">Email</Label>
-          <Input id="email" name="email" defaultValue="alan@example.com" />
+          <Input
+            id="email"
+            name="email"
+            defaultValue="alan@example.com"
+            required
+          />
+          <SubmitButton>Save</SubmitButton>
         </Form>
       )}
     </PageModal>
@@ -470,7 +481,7 @@ function FormWithACallback() {
 
 const pasted = refusedEdit("/users?roles%5B%5D=user", "/users?roles[]=user");
 
-/** A form's own `onBeforeUpdate` still runs, once, with the page as it will be applied. */
+/** A form's own callbacks still run, once, `onBeforeUpdate` with the page as it will be applied. An empty required field sends nothing. */
 export const RefusedWithACallback: Story = {
   ...pasted,
   render: () =>
@@ -481,12 +492,19 @@ export const RefusedWithACallback: Story = {
     }),
   async play({ userEvent }) {
     onBeforeUpdate.mockClear();
+    for (const callback of Object.values(visitCallbacks)) callback.mockClear();
     const email = await screen.findByLabelText("Email");
-    await userEvent.type(email, "{Enter}");
+    await userEvent.clear(email);
+    await userEvent.keyboard("{Enter}");
+    await expect(email).toBeInvalid();
+    await expect(visitCallbacks.onBefore).not.toHaveBeenCalled();
+    await userEvent.type(email, "alan@{Enter}");
     await waitFor(() => expect(onBeforeUpdate).toHaveBeenCalledOnce());
     await expect(onBeforeUpdate).toHaveBeenCalledWith(
       expect.objectContaining({ url: "/users?roles%5B%5D=user" }),
     );
+    for (const callback of Object.values(visitCallbacks))
+      await waitFor(() => expect(callback).toHaveBeenCalledOnce());
     await expect(
       screen.getByRole("dialog", { name: "Edit User" }),
     ).toBeVisible();
@@ -506,6 +524,256 @@ export const RefusedToAnotherAddress = answeredEdit(
   "/users",
   { email: REFUSED },
 );
+
+type Answer = "accepted" | "refused" | "no answer";
+
+/** One call per request that reached the server. */
+const sent = fn();
+/** Answers the request in flight: until then, the form is sending. */
+let answer: (answer: Answer) => void;
+
+/** The edit modal over the list, its form answered by the story, when it says so. */
+const answeredByHand: Story = {
+  ...answeredEdit("/users?q=alan", "/users?q=alan", {}),
+  beforeEach({ msw }) {
+    sent.mockClear();
+    const list = usersPage("admin", new URLSearchParams("q=alan"));
+    let errors = {};
+    msw.use(
+      http.get("/reports", () => HttpResponse.error()),
+      http.put("/users/3", async () => {
+        sent();
+        const given = await new Promise<Answer>((resolve) => {
+          answer = resolve;
+        });
+        if (given === "no answer") return HttpResponse.error();
+        errors = given === "refused" ? { email: REFUSED } : {};
+        // Nothing returned: the route below answers.
+      }),
+      inertiaRoute(
+        "/users/3",
+        ListUsersPage,
+        () => ({ ...list, url: "/users?q=alan", errors }),
+        "put",
+      ),
+    );
+    // As in production, where a request without an answer also shows a toast.
+    const client = getNotificationsClient();
+    client?.configure({ errorToasts: true });
+    return () => client?.configure({ errorToasts: false });
+  },
+};
+
+const NO_ANSWER = "The server did not answer";
+
+/** Where the button sits, whatever the modal's opening animation is at. */
+const box = ({
+  offsetLeft,
+  offsetTop,
+  offsetWidth,
+  offsetHeight,
+}: HTMLElement) => [offsetLeft, offsetTop, offsetWidth, offsetHeight];
+
+const saveButton = () => screen.getByRole("button", { name: "Save" });
+const sending = () => screen.findByText("Sending…");
+
+/** A new name, sent with Enter: the keyboard stays in the field. */
+async function sendName(userEvent: {
+  clear: (element: Element) => Promise<void>;
+  type: (element: Element, text: string) => Promise<void>;
+}) {
+  const name = await screen.findByLabelText("Full name");
+  await userEvent.clear(name);
+  await userEvent.type(name, "Alan M. Turing{Enter}");
+  return name;
+}
+
+/** A slow answer: Enter and clicks, together or in turn, send once. The button says so without moving. */
+export const SendingSlowly: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    const name = await screen.findByLabelText("Full name");
+    await userEvent.type(name, " II");
+    const before = box(saveButton());
+    const started = fn();
+    const stop = router.on("start", started);
+    // In one go, before the form renders again.
+    saveButton().click();
+    saveButton().click();
+    (name as HTMLInputElement).form!.requestSubmit();
+    await userEvent.keyboard("{Enter}{Enter}");
+    await userEvent.dblClick(saveButton());
+
+    await expect(await sending()).toBeInTheDocument();
+    await expect(sent).toHaveBeenCalledOnce();
+    await expect(saveButton()).toHaveFocus();
+    await expect(saveButton()).toHaveAttribute("aria-disabled", "true");
+    await expect(box(saveButton())).toEqual(before);
+
+    // And once more, with the first one long at the server.
+    await userEvent.click(saveButton());
+    await userEvent.type(name, "{Enter}");
+    await expect(started).toHaveBeenCalledOnce();
+    await expect(sent).toHaveBeenCalledOnce();
+    stop();
+    await expect(name).toHaveValue("Alan Turing II");
+  },
+};
+
+/** A quick answer: sent once, and nothing blinks. */
+export const SentQuickly: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    const dialog = await screen.findByRole("dialog", { name: "Edit User" });
+    let blinked = false;
+    const watch = new MutationObserver(() => {
+      blinked ||= dialog.querySelector("[aria-busy=true]") !== null;
+    });
+    watch.observe(dialog, { subtree: true, childList: true, attributes: true });
+    await sendName(userEvent);
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    answer("accepted");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    watch.disconnect();
+    await expect(blinked).toBe(false);
+    await expect(sent).toHaveBeenCalledOnce();
+    await expect(pageAddress()).toBe("/users?q=alan");
+  },
+};
+
+/** Refused after a wait: the error is under its field, the rest as typed, and it can be sent again. */
+export const RefusedAfterAWait: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    const name = await sendName(userEvent);
+    await sending();
+    answer("refused");
+    await expect(await screen.findByText(REFUSED)).toBeVisible();
+    await waitFor(() => expect(screen.queryByText("Sending…")).toBeNull());
+    await expect(name).toHaveValue("Alan M. Turing");
+    await expect(name).toHaveFocus();
+
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
+    answer("accepted");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  },
+};
+
+/** The connection fails: the modal stays with what was typed, says what is not known, and sends nothing by itself. */
+export const NoAnswer: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    const name = await sendName(userEvent);
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    answer("no answer");
+    const alert = await screen.findByRole("alert");
+    await expect(alert).toHaveTextContent(NO_ANSWER);
+    await expect(alert).toHaveTextContent(
+      "We cannot tell whether it was saved. Check whether the change was applied before saving again.",
+    );
+    // Told once: the form's notice takes the place of the general toast.
+    await waitFor(() =>
+      expect(screen.queryByText("You appear to be offline.")).toBeNull(),
+    );
+    await waitFor(() =>
+      expect(saveButton()).not.toHaveAttribute("aria-disabled"),
+    );
+    await expect(name).toHaveValue("Alan M. Turing");
+    await expect(name).toHaveFocus();
+    await expect(sent).toHaveBeenCalledOnce();
+  },
+};
+
+/** The same wait in Portuguese. */
+export const SendingSlowlyPortuguese: Story = {
+  ...answeredByHand,
+  globals: { locale: "pt" },
+  async play({ userEvent }) {
+    await userEvent.type(
+      await screen.findByLabelText("Nome completo"),
+      " II{Enter}",
+    );
+    await expect(await screen.findByText("Enviando…")).toBeInTheDocument();
+  },
+};
+
+/** The same failure in Portuguese. */
+export const NoAnswerPortuguese: Story = {
+  ...answeredByHand,
+  globals: { locale: "pt" },
+  async play({ userEvent }) {
+    await userEvent.type(
+      await screen.findByLabelText("Nome completo"),
+      " II{Enter}",
+    );
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    answer("no answer");
+    await expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não dá para saber se foi salvo. Confira se a alteração foi aplicada antes de salvar de novo.",
+    );
+  },
+};
+
+/** Another request fails while the form is open: the general toast tells it, and the form says nothing. */
+export const NoAnswerOutsideTheForm: Story = {
+  ...answeredByHand,
+  async play() {
+    const dialog = await screen.findByRole("dialog", { name: "Edit User" });
+    // Handled, or the test takes Inertia's rejection for an error of the page.
+    router.visit("/reports", { async: true, onNetworkError: () => false });
+    await waitFor(() =>
+      expect(screen.getByText("You appear to be offline.")).toBeVisible(),
+    );
+    await expect(dialog).toBeVisible();
+    await expect(screen.queryByText(NO_ANSWER)).toBeNull();
+    await expect(sent).not.toHaveBeenCalled();
+  },
+};
+
+/** Sent again after a failure: a second one is told again, an answer takes the notice away. */
+export const NoAnswerThenSentAgain: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    await sendName(userEvent);
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
+    answer("no answer");
+    const first = await screen.findByRole("alert");
+
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
+    answer("no answer");
+    // Another element, which a screen reader reads out again.
+    await waitFor(() => expect(first).not.toBeInTheDocument());
+    await expect(screen.getByRole("alert")).toHaveTextContent(NO_ANSWER);
+
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(3));
+    answer("refused");
+    await expect(await screen.findByText(REFUSED)).toBeVisible();
+    await expect(screen.queryByText(NO_ANSWER)).toBeNull();
+
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(4));
+    answer("accepted");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await expect(pageAddress()).toBe("/users?q=alan");
+  },
+};
+
+/** A submit that is cancelled leaves the form ready to send. */
+export const CancelledSubmit: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    const name = await sendName(userEvent);
+    await sending();
+    router.cancelAll();
+    await waitFor(() => expect(screen.queryByText("Sending…")).toBeNull());
+    await expect(name).toHaveValue("Alan M. Turing");
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
+  },
+};
 
 /** Deleting asks for the e-mail; giving up with the keyboard returns to the row it started from. */
 export const DeleteFromTheRow: Story = {

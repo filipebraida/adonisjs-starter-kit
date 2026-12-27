@@ -28,7 +28,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
-/** Every variant in every state it can be left in. Disabled is also how a submit looks while its request is in flight. Hover and pressed are interactive: point at them. Buttons have no invalid state: the field is invalid, not the button. */
+/** Every variant in every state it can be left in. Pending is a submit whose answer is taking a while: same width, same name. Hover and pressed are interactive: point at them. Buttons have no invalid state: the field is invalid, not the button. */
 export const States: Story = {
   render: () => {
     const variants = [
@@ -40,15 +40,19 @@ export const States: Story = {
       "link",
     ] as const;
     return (
-      <div className="grid grid-cols-[8rem_repeat(2,auto)] items-center gap-x-6 gap-y-3 text-sm">
+      <div className="grid grid-cols-[8rem_repeat(3,auto)] items-center gap-x-6 gap-y-3 text-sm">
         <span />
         <span className="text-muted-foreground">Normal</span>
         <span className="text-muted-foreground">Disabled</span>
+        <span className="text-muted-foreground">Pending</span>
         {variants.map((variant) => (
           <div key={variant} className="contents">
             <span className="font-medium">{variant}</span>
             <Button variant={variant}>Save changes</Button>
             <Button variant={variant} disabled>
+              Save changes
+            </Button>
+            <Button variant={variant} pending>
               Save changes
             </Button>
           </div>

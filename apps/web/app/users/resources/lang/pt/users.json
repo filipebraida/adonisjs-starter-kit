@@ -135,7 +135,8 @@
     },
     "edit": {
       "title": "Editar Usuário",
-      "description": "Atualize os dados do usuário abaixo. Clique em salvar quando terminar."
+      "description": "Atualize os dados do usuário abaixo. Clique em salvar quando terminar.",
+      "no_answer": "Confira se a alteração foi aplicada antes de salvar de novo."
     },
     "form": {
       "full_name": {

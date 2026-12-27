@@ -4,7 +4,11 @@ import { usePage } from '@inertiajs/react'
 import { Form as InertiaForm } from '@adonisjs/inertia/react'
 import { useModal } from 'adonis-inertia-modal/react'
 
-import { type FormErrors, FormErrorsContext } from '#core/ui/components/form_context'
+import {
+  type FormErrors,
+  FormErrorsContext,
+  FormFailureContext,
+} from '#core/ui/components/form_context'
 
 export { Field } from '#core/ui/components/field'
 export { FieldError } from '#core/ui/components/field_error'
@@ -35,6 +39,26 @@ export function Form(props: AppFormProps) {
   const inPageModal = useModal() !== null
   const { url } = usePage()
   const visitOptions = options as VisitOptions | undefined
+  // As Inertia does: a callback in `options` replaces the prop of the same name.
+  const given = { ...formProps, ...visitOptions } as VisitOptions
+
+  // A second submit would interrupt the first, which the server may already be
+  // running, and send another. A ref, because it may come before the next render.
+  const sendingRef = React.useRef(false)
+  const failureShownRef = React.useRef(false)
+  const [failures, setFailures] = React.useState(0)
+  const failure = React.useMemo(
+    () => ({
+      count: failures,
+      onShown: () => {
+        failureShownRef.current = true
+        return () => {
+          failureShownRef.current = false
+        }
+      },
+    }),
+    [failures]
+  )
 
   // Refused, the form comes back to the page it was sent from, which the server
   // may spell another way (`roles%5B%5D=user`, `roles[]=user`). Any change in
@@ -42,21 +66,44 @@ export function Form(props: AppFormProps) {
   // entry. Inertia's `preserveUrl` cannot depend on the answer: it would also
   // hold the address of an accepted form. This callback has the page before it
   // is applied, for this visit alone.
-  const keepSpelling: VisitOptions['onBeforeUpdate'] = (page) => {
+  const keepSpelling = (page: Parameters<NonNullable<VisitOptions['onBeforeUpdate']>>[0]) => {
     const refused = Object.keys(page.props.errors ?? {}).length > 0
     if (refused && isSameAddress(page.url, url)) page.url = url
-    // The form's own callback last: it sees the page as it will be applied.
-    return visitOptions?.onBeforeUpdate?.(page)
+  }
+
+  const submitOptions: VisitOptions = {
+    ...visitOptions,
+    onBefore: (visit) => (sendingRef.current ? false : given.onBefore?.(visit)),
+    onStart: (visit) => {
+      sendingRef.current = true
+      return given.onStart?.(visit)
+    },
+    onBeforeUpdate: (page) => {
+      setFailures(0)
+      if (inPageModal) keepSpelling(page)
+      // The form's own callback last: it sees the page as it will be applied.
+      return given.onBeforeUpdate?.(page)
+    },
+    onNetworkError: (error) => {
+      setFailures((count) => count + 1)
+      const result = given.onNetworkError?.(error)
+      // Told in the form, it is handled; otherwise Inertia goes on reporting it.
+      return failureShownRef.current ? false : result
+    },
+    // Also after a failure, a cancel or an interruption.
+    onFinish: (visit) => {
+      sendingRef.current = false
+      return given.onFinish?.(visit)
+    },
   }
 
   return (
-    <InertiaForm
-      {...(formProps as any)}
-      options={inPageModal ? { ...visitOptions, onBeforeUpdate: keepSpelling } : visitOptions}
-    >
+    <InertiaForm {...(formProps as any)} options={submitOptions}>
       {(slotProps) => (
         <FormErrorsContext value={slotProps.errors as FormErrors | undefined}>
-          {typeof children === 'function' ? children(slotProps) : children}
+          <FormFailureContext value={failure}>
+            {typeof children === 'function' ? children(slotProps) : children}
+          </FormFailureContext>
         </FormErrorsContext>
       )}
     </InertiaForm>

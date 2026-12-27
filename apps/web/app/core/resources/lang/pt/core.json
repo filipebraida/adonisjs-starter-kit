@@ -104,6 +104,13 @@
     "show": "Mostrar a senha",
     "hide": "Esconder a senha"
   },
+  "form": {
+    "sending": "Enviando…",
+    "no_answer": {
+      "title": "O servidor não respondeu",
+      "description": "O que você digitou continua aqui. Não dá para saber se foi salvo."
+    }
+  },
   "dialog": {
     "close": "Fechar"
   }
