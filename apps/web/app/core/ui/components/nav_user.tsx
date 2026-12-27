@@ -60,6 +60,8 @@ export function NavUser({ user, role, options }: NavUserProps) {
                 <Link
                   href={option.url}
                   method={option.method ?? 'get'}
+                  // Signing out leaves the page: a changed form asks first.
+                  preserveState={false}
                   as={option.method === 'post' ? 'button' : 'a'}
                   className="w-full"
                 >

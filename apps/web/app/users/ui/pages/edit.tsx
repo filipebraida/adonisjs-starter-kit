@@ -49,6 +49,7 @@ export default function EditUserPage({
       {({ close }) => (
         <Form
           ref={formRef}
+          guard
           route="users.update"
           routeParams={{ id: user.id }}
           options={{ preserveScroll: true }}

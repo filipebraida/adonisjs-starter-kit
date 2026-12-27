@@ -15,6 +15,7 @@ const meta = {
           "**outline**: secondary actions next to the primary (Cancel, Export).",
           "**ghost**: actions inside lists, toolbars and menus, where a border would be noise.",
           "**destructive**: irreversible actions; always behind a confirmation dialog.",
+          "**destructive-solid**: the button of that dialog that finally does it.",
           "**link**: navigation that reads as text.",
           "A button with only an icon uses an `icon*` size and needs an `aria-label`.",
         ].join("\n\n"),
@@ -37,6 +38,7 @@ export const States: Story = {
       "secondary",
       "ghost",
       "destructive",
+      "destructive-solid",
       "link",
     ] as const;
     return (

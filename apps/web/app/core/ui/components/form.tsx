@@ -1,5 +1,5 @@
 import React from 'react'
-import type { VisitOptions } from '@inertiajs/core'
+import type { PendingVisit, VisitOptions } from '@inertiajs/core'
 import { usePage } from '@inertiajs/react'
 import { Form as InertiaForm } from '@adonisjs/inertia/react'
 import { useModal } from 'adonis-inertia-modal/react'
@@ -10,6 +10,7 @@ import {
   FormErrorsContext,
   FormFailureContext,
 } from '#core/ui/components/form_context'
+import { LeaveGuard } from '#core/ui/components/leave_guard'
 
 export { Field } from '#core/ui/components/field'
 export { FieldError } from '#core/ui/components/field_error'
@@ -22,6 +23,8 @@ type FormSlotProps = InertiaChildren extends
 
 type AppFormProps = Record<string, unknown> & {
   children: React.ReactNode | ((props: FormSlotProps) => React.ReactNode)
+  /** Asks before an exit throws away what was changed: the page-modal, another page, Back, a reload. */
+  guard?: boolean
 }
 
 const parse = (address: string) => new URL(address, 'http://internal')
@@ -36,7 +39,7 @@ function isSameAddress(one: string, other: string): boolean {
 }
 
 export function Form(props: AppFormProps) {
-  const { children, options, ...formProps } = props
+  const { children, options, guard = false, ...formProps } = props
   const inPageModal = useModal() !== null
   const { url } = usePage()
   const visitOptions = options as VisitOptions | undefined
@@ -46,11 +49,16 @@ export function Form(props: AppFormProps) {
   // A second submit would interrupt the first, which the server may already be
   // running, and send another. A ref, because it may come before the next render.
   const sendingRef = React.useRef(false)
+  // For the guard: the form's own submit is not an exit, and once accepted there is nothing to lose.
+  const ownVisitRef = React.useRef<PendingVisit | null>(null)
+  const releasedRef = React.useRef(false)
   const failureShownRef = React.useRef(false)
   const [failures, setFailures] = React.useState(0)
+  const [outcomeUnknown, setOutcomeUnknown] = React.useState(false)
   const failure = React.useMemo(
     () => ({
       count: failures,
+      outcomeUnknown,
       onShown: () => {
         failureShownRef.current = true
         return () => {
@@ -58,7 +66,7 @@ export function Form(props: AppFormProps) {
         }
       },
     }),
-    [failures]
+    [failures, outcomeUnknown]
   )
 
   // Refused, the form comes back to the page it was sent from, which the server
@@ -68,25 +76,33 @@ export function Form(props: AppFormProps) {
   // hold the address of an accepted form. This callback has the page before it
   // is applied, for this visit alone.
   const keepSpelling = (page: Parameters<NonNullable<VisitOptions['onBeforeUpdate']>>[0]) => {
-    const refused = Object.keys(page.props.errors ?? {}).length > 0
-    if (refused && isSameAddress(page.url, url)) page.url = url
+    if (isSameAddress(page.url, url)) page.url = url
   }
 
   const submitOptions: VisitOptions = {
     ...visitOptions,
-    onBefore: (visit) => (sendingRef.current ? false : given.onBefore?.(visit)),
+    onBefore: (visit) => {
+      if (sendingRef.current) return false
+      ownVisitRef.current = visit
+      return given.onBefore?.(visit)
+    },
     onStart: (visit) => {
       sendingRef.current = true
       return given.onStart?.(visit)
     },
     onBeforeUpdate: (page) => {
       setFailures(0)
-      if (inPageModal) keepSpelling(page)
+      const refused = Object.keys(page.props.errors ?? {}).length > 0
+      if (!refused) {
+        releasedRef.current = true
+        setOutcomeUnknown(false)
+      } else if (inPageModal) keepSpelling(page)
       // The form's own callback last: it sees the page as it will be applied.
       return given.onBeforeUpdate?.(page)
     },
     onNetworkError: (error) => {
       setFailures((count) => count + 1)
+      setOutcomeUnknown(true)
       // Told in the form, this failure is not told by a toast too. Only here is
       // it in time: later, in an effect, the toast may already be open.
       const shown = failureShownRef.current
@@ -94,6 +110,12 @@ export function Form(props: AppFormProps) {
       const result = given.onNetworkError?.(error)
       // And it is handled; otherwise Inertia goes on reporting it.
       return shown ? false : result
+    },
+    // Answered with a status and no page: refused, or an error that may come after the commit.
+    onHttpException: (response) => {
+      setFailures(0)
+      if (response.status >= 500) setOutcomeUnknown(true)
+      return given.onHttpException?.(response)
     },
     // Also after a failure, a cancel or an interruption.
     onFinish: (visit) => {
@@ -103,11 +125,17 @@ export function Form(props: AppFormProps) {
   }
 
   return (
-    <InertiaForm {...(formProps as any)} options={submitOptions}>
+    <InertiaForm
+      // Saved and still on screen, what was sent is what the next change is compared with.
+      setDefaultsOnSuccess={guard}
+      {...(formProps as any)}
+      options={submitOptions}
+    >
       {(slotProps) => (
         <FormErrorsContext value={slotProps.errors as FormErrors | undefined}>
           <FormFailureContext value={failure}>
             {typeof children === 'function' ? children(slotProps) : children}
+            {guard && <LeaveGuard ownVisitRef={ownVisitRef} releasedRef={releasedRef} />}
           </FormFailureContext>
         </FormErrorsContext>
       )}

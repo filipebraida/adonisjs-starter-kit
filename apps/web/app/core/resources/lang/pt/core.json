@@ -109,6 +109,17 @@
     "no_answer": {
       "title": "O servidor não respondeu",
       "description": "O que você digitou continua aqui. Não dá para saber se foi salvo."
+    },
+    "leave": {
+      "title": "Descartar alterações?",
+      "description": "As alterações que você fez ainda não foram salvas.",
+      "stay": "Continuar editando",
+      "confirm": "Descartar alterações"
+    },
+    "leave_unknown": {
+      "title": "Sair sem saber se foi salvo?",
+      "description": "O servidor pode já ter recebido as alterações. Sair não desfaz o que ele salvou, e o que você digitou aqui se perde.",
+      "confirm": "Sair mesmo assim"
     }
   },
   "dialog": {

@@ -109,6 +109,17 @@
     "no_answer": {
       "title": "The server did not answer",
       "description": "What you typed is still here. We cannot tell whether it was saved."
+    },
+    "leave": {
+      "title": "Discard changes?",
+      "description": "The changes you made have not been saved yet.",
+      "stay": "Keep editing",
+      "confirm": "Discard changes"
+    },
+    "leave_unknown": {
+      "title": "Leave without knowing if it was saved?",
+      "description": "The server may already have your changes. Leaving does not undo what it saved, and what you typed here is lost.",
+      "confirm": "Leave anyway"
     }
   },
   "dialog": {

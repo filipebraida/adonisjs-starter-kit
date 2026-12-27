@@ -1,4 +1,4 @@
-import { router } from "@inertiajs/react";
+import { Link, router } from "@inertiajs/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { http, HttpResponse } from "msw";
 import { useState } from "react";
@@ -1035,6 +1035,571 @@ export const CancelledSubmit: Story = {
     await expect(screen.queryByText(NO_ANSWER)).toBeNull();
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
+  },
+};
+
+/** What asks before the changes are thrown away. */
+const question = (name = "Discard changes?") =>
+  screen.findByRole("alertdialog", { name });
+const noQuestion = () =>
+  waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+const modalClosed = () =>
+  waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+const button = (name: string) => screen.getByRole("button", { name });
+
+type User = Parameters<NonNullable<Story["play"]>>[0]["userEvent"];
+
+/** The edit form as it opens, with a name changed and not sent. */
+async function changeName(userEvent: User) {
+  const name = await screen.findByLabelText("Full name");
+  await waitFor(() => expect(name).toHaveFocus());
+  await userEvent.type(name, " II");
+  return name;
+}
+
+/** Nothing changed: every way out closes at once. */
+export const LeavingUnchanged: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    await screen.findByRole("dialog", { name: "Edit User" });
+    await userEvent.click(button("Cancel"));
+    await expect(screen.queryByRole("alertdialog")).toBeNull();
+    await modalClosed();
+  },
+};
+
+/** Changed: Cancel asks first, with the keyboard on the safe answer. */
+export const LeavingWithChanges: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    await changeName(userEvent);
+    await userEvent.click(button("Cancel"));
+    await expect(await question()).toHaveTextContent(
+      "The changes you made have not been saved yet.",
+    );
+    await waitFor(() => expect(button("Keep editing")).toHaveFocus());
+  },
+};
+
+/** The same question in Portuguese and in the dark theme. */
+export const LeavingWithChangesPortuguese: Story = {
+  ...answeredByHand,
+  globals: { locale: "pt", theme: "dark" },
+  async play({ userEvent }) {
+    await userEvent.type(await screen.findByLabelText("Nome completo"), " II");
+    await userEvent.click(button("Cancelar"));
+    await expect(await question("Descartar alterações?")).toHaveTextContent(
+      "As alterações que você fez ainda não foram salvas.",
+    );
+    await expect(button("Continuar editando")).toBeInTheDocument();
+    await expect(button("Descartar alterações")).toBeInTheDocument();
+  },
+};
+
+/** Keep editing: what was typed is there, and the keyboard is back where it was. */
+export const KeepEditing: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    const name = await changeName(userEvent);
+    await userEvent.click(button("Cancel"));
+    await question();
+    await userEvent.click(button("Keep editing"));
+    await noQuestion();
+    await expect(name).toHaveValue("Alan Turing II");
+    await waitFor(() => expect(button("Cancel")).toHaveFocus());
+
+    // It asks as many times as it takes.
+    await userEvent.click(button("Close"));
+    await question();
+  },
+};
+
+/** Discard: the modal closes, asked once, and nothing is sent. */
+export const DiscardChanges: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    await changeName(userEvent);
+    await userEvent.click(button("Close"));
+    await question();
+    await userEvent.click(button("Discard changes"));
+    await modalClosed();
+    await noQuestion();
+    await expect(sent).not.toHaveBeenCalled();
+    await expect(pageAddress()).toBe("/users?q=alan");
+  },
+};
+
+/** Each change undone by hand is no change: text, a role, and a password, which also turns its confirmation on and off. */
+export const ChangedAndRestored: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    const name = await changeName(userEvent);
+    await userEvent.type(name, "{Backspace}{Backspace}{Backspace}");
+    await expect(name).toHaveValue("Alan Turing");
+
+    const role = screen.getByLabelText("Role");
+    for (const option of ["Manager", "User"]) {
+      role.focus();
+      await userEvent.keyboard("{Enter}");
+      await userEvent.click(
+        await screen.findByRole("option", { name: option }),
+      );
+      await waitFor(() => expect(role).toHaveTextContent(option));
+    }
+
+    await userEvent.type(screen.getByLabelText("Password"), "s{Backspace}");
+    await userEvent.keyboard("{Escape}");
+    await expect(screen.queryByRole("alertdialog")).toBeNull();
+    await modalClosed();
+  },
+};
+
+/** A role is a change too, and Esc on its open list closes only the list. */
+export const LeavingWithAnotherRole: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    await changeName(userEvent);
+    const role = screen.getByLabelText("Role");
+    role.focus();
+    await userEvent.keyboard("{Enter}");
+    await screen.findByRole("listbox");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    await expect(screen.queryByRole("alertdialog")).toBeNull();
+
+    await userEvent.keyboard("{Enter}");
+    await userEvent.click(
+      await screen.findByRole("option", { name: "Manager" }),
+    );
+    await userEvent.type(
+      screen.getByLabelText("Full name"),
+      "{Backspace}{Backspace}{Backspace}",
+    );
+    await userEvent.keyboard("{Escape}");
+    await question();
+  },
+};
+
+/** Esc asks; Esc again closes only the question, and the keyboard is back in the field. */
+export const EscWithChanges: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    const name = await changeName(userEvent);
+    for (let time = 0; time < 2; time++) {
+      await userEvent.keyboard("{Escape}");
+      await question();
+      await waitFor(() => expect(button("Keep editing")).toHaveFocus());
+      await userEvent.keyboard("{Escape}");
+      await noQuestion();
+      await expect(screen.getByRole("dialog")).toBeVisible();
+      await waitFor(() => expect(name).toHaveFocus());
+    }
+    await expect(name).toHaveValue("Alan Turing II");
+  },
+};
+
+/** A click outside asks as Cancel does. */
+export const ClickOutsideWithChanges: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    await changeName(userEvent);
+    await userEvent.click(screen.getByRole("dialog"));
+    await question();
+  },
+};
+
+/** Refused, what was typed is still not saved: leaving asks. */
+export const LeavingAfterARefusal: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    const name = await sendName(userEvent);
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    answer("refused");
+    await screen.findByText(REFUSED);
+    await userEvent.click(button("Cancel"));
+    await question();
+    await userEvent.click(button("Keep editing"));
+    await noQuestion();
+    await expect(name).toHaveValue("Alan M. Turing");
+    await expect(screen.getByText(REFUSED)).toBeVisible();
+  },
+};
+
+/** A refusal clears the passwords: with nothing else changed, there is nothing left to lose. */
+export const LeavingAfterARefusedPassword: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    await userEvent.type(
+      await screen.findByLabelText("Password"),
+      "synthetic{Enter}",
+    );
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    answer("refused");
+    await screen.findByText(REFUSED);
+    await waitFor(() =>
+      expect(screen.getByLabelText("Password")).toHaveValue(""),
+    );
+    await userEvent.click(button("Cancel"));
+    await expect(screen.queryByRole("alertdialog")).toBeNull();
+    await modalClosed();
+  },
+};
+
+const UNKNOWN = "Leave without knowing if it was saved?";
+
+/** No answer came: the question does not say that nothing was saved. */
+export const LeavingAfterNoAnswer: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    await sendName(userEvent);
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    answer("no answer");
+    await screen.findByRole("alert");
+    await userEvent.keyboard("{Escape}");
+    await expect(await question(UNKNOWN)).toHaveTextContent(
+      "Leaving does not undo what it saved, and what you typed here is lost.",
+    );
+    await expect(button("Leave anyway")).toBeInTheDocument();
+    await expect(sent).toHaveBeenCalledOnce();
+  },
+};
+
+/** The same in Portuguese. */
+export const LeavingAfterNoAnswerPortuguese: Story = {
+  ...answeredByHand,
+  globals: { locale: "pt" },
+  async play({ userEvent }) {
+    await userEvent.type(
+      await screen.findByLabelText("Nome completo"),
+      " II{Enter}",
+    );
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    answer("no answer");
+    await screen.findByRole("alert");
+    await userEvent.click(button("Cancelar"));
+    await question("Sair sem saber se foi salvo?");
+    await expect(button("Sair mesmo assim")).toBeInTheDocument();
+  },
+};
+
+/** While it sends, leaving asks too; saved in the meantime, the question goes away by itself. */
+export const LeavingWhileSending: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    await sendName(userEvent);
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    await userEvent.click(button("Cancel"));
+    await question(UNKNOWN);
+    answer("accepted");
+    await noQuestion();
+    await modalClosed();
+    await expect(sent).toHaveBeenCalledOnce();
+    // The page tells it was saved, though the person was about to leave.
+    await expect(await screen.findByText("User saved")).toBeInTheDocument();
+  },
+};
+
+const asked = fn();
+
+/** Saved: it closes without asking. */
+export const SavedAsksNothing: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    asked.mockClear();
+    const watch = new MutationObserver(() => {
+      if (screen.queryByRole("alertdialog")) asked();
+    });
+    watch.observe(document.body, { subtree: true, childList: true });
+    await sendName(userEvent);
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    answer("accepted");
+    await modalClosed();
+    watch.disconnect();
+    await expect(asked).not.toHaveBeenCalled();
+  },
+};
+
+/** Statuses the server answers in turn, without a page; after the last one it accepts. */
+function answeredWith(...statuses: number[]) {
+  return ({ msw }: { msw: Msw }) => {
+    sent.mockClear();
+    const list = usersPage("admin", new URLSearchParams("q=alan"));
+    msw.use(
+      http.put("/users/3", () => {
+        sent();
+        const status = statuses[sent.mock.calls.length - 1];
+        if (status === 0) return HttpResponse.error();
+        if (status) return new HttpResponse("Refused", { status });
+        // Nothing returned: the route below answers.
+      }),
+      inertiaRoute(
+        "/users/3",
+        ListUsersPage,
+        () => ({ ...list, url: "/users?q=alan" }),
+        "put",
+      ),
+    );
+    return asInProduction();
+  };
+}
+
+/** The answer of this try left the form as it was, told once, by a toast. */
+async function stayed(name: HTMLElement, times: number) {
+  await waitFor(() => expect(sent).toHaveBeenCalledTimes(times));
+  await waitFor(() =>
+    expect(button("Save")).not.toHaveAttribute("aria-disabled"),
+  );
+  await aWhile();
+  await expect(sent).toHaveBeenCalledTimes(times);
+  await expect(document.querySelector("iframe")).toBeNull();
+  await expect(screen.queryByText("User saved")).toBeNull();
+  await expect(name).toHaveValue("Alan M. Turing");
+  await expect(pageAddress()).toBe("/users?q=alan");
+}
+
+/** What leaving asks, answered with "Keep editing". */
+async function leavingAsks(userEvent: User, title?: string) {
+  await userEvent.click(button("Cancel"));
+  await question(title);
+  await userEvent.click(button("Keep editing"));
+  await noQuestion();
+}
+
+/** An error of the server may come after the change was saved. A refusal of the next try does not settle the first one. */
+export const LeavingAfterAServerError: Story = {
+  ...answeredByHand,
+  beforeEach: answeredWith(500, 403),
+  async play({ userEvent }) {
+    const name = await sendName(userEvent);
+    await stayed(name, 1);
+    await expect(toasted).toHaveBeenCalledTimes(1);
+    await leavingAsks(userEvent, UNKNOWN);
+
+    await userEvent.click(button("Save"));
+    await stayed(name, 2);
+    await expect(toasted).toHaveBeenCalledTimes(2);
+    await leavingAsks(userEvent, UNKNOWN);
+
+    await userEvent.click(button("Save"));
+    await screen.findByText("User saved");
+    await modalClosed();
+  },
+};
+
+/** The next try is answered: the notice of the one without an answer goes, but not the doubt about it. */
+export const RefusedAfterNoAnswer: Story = {
+  ...answeredByHand,
+  beforeEach: answeredWith(0, 403),
+  async play({ userEvent }) {
+    const name = await sendName(userEvent);
+    await expect(await screen.findByRole("alert")).toHaveTextContent(NO_ANSWER);
+    await stayed(name, 1);
+    await expect(toasted).not.toHaveBeenCalled();
+
+    await userEvent.click(button("Save"));
+    await stayed(name, 2);
+    await expect(screen.queryByText(NO_ANSWER)).toBeNull();
+    await expect(toasted).toHaveBeenCalledOnce();
+    await leavingAsks(userEvent, UNKNOWN);
+  },
+};
+
+/** The proxy's own page, which is not one of the app. */
+export const LeavingAfterAGatewayTimeout: Story = {
+  ...answeredByHand,
+  beforeEach({ msw }) {
+    sent.mockClear();
+    msw.use(
+      http.put("/users/3", () => {
+        sent();
+        return new HttpResponse("Gateway timeout", { status: 504 });
+      }),
+    );
+    return asInProduction();
+  },
+  async play({ userEvent }) {
+    await sendName(userEvent);
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    await waitFor(() =>
+      expect(button("Save")).not.toHaveAttribute("aria-disabled"),
+    );
+    await userEvent.click(button("Cancel"));
+    await question(UNKNOWN);
+  },
+};
+
+const reports = fn();
+
+function GuardedPage() {
+  return (
+    <main className="max-w-md space-y-4 p-6">
+      <Link href="/reports">Reports</Link>
+      <Form route="users.update" routeParams={{ id: 3 }} guard>
+        <Label htmlFor="name">Full name</Label>
+        <Input id="name" name="fullName" defaultValue="Alan Turing" />
+        <SubmitButton>Save</SubmitButton>
+      </Form>
+    </main>
+  );
+}
+
+/** A form that is a page of its own: a link asks, goes on where it was going, and a reload in place does not. */
+export const LeavingAPage: Story = {
+  beforeEach({ msw }) {
+    reports.mockClear();
+    sent.mockClear();
+    const page = { component: "users/form", props: {} };
+    msw.use(
+      http.get("/reports", () => {
+        reports();
+        return HttpResponse.error();
+      }),
+      inertiaRoute(
+        "/users/3",
+        GuardedPage,
+        () => {
+          sent();
+          return { ...page, url: "/users/3" };
+        },
+        "put",
+      ),
+    );
+  },
+  render: () =>
+    inertiaPage(GuardedPage, {
+      component: "users/form",
+      url: "/users/3",
+      props: {},
+    }),
+  async play({ userEvent }) {
+    // Handled, or the test takes Inertia's rejection for an error of the page.
+    const stop = router.on("networkError", () => false);
+    const name = await screen.findByLabelText("Full name");
+    const link = screen.getByRole("link", { name: "Reports" });
+    await userEvent.type(name, " II");
+    const reloaded = fn();
+    // Cancelled once let through: the board has no such page to send back.
+    router.reload({
+      onStart: reloaded,
+      onCancelToken: ({ cancel }) => cancel(),
+    });
+    await expect(reloaded).toHaveBeenCalledOnce();
+    await expect(screen.queryByRole("alertdialog")).toBeNull();
+
+    await userEvent.click(link);
+    await question();
+    await expect(reports).not.toHaveBeenCalled();
+    await userEvent.click(button("Discard changes"));
+    await waitFor(() => expect(reports).toHaveBeenCalledOnce());
+    await noQuestion();
+
+    // It could not leave: what was typed is here, and so is its guard.
+    await expect(name).toHaveValue("Alan Turing II");
+    await userEvent.click(link);
+    await question();
+    await userEvent.click(button("Keep editing"));
+    await noQuestion();
+
+    // Saved, it lets go; changed again, it asks again.
+    await userEvent.click(button("Save"));
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    await waitFor(() =>
+      expect(button("Save")).not.toHaveAttribute("aria-disabled"),
+    );
+    await userEvent.click(link);
+    await waitFor(() => expect(reports).toHaveBeenCalledTimes(2));
+    await expect(screen.queryByRole("alertdialog")).toBeNull();
+    await userEvent.type(name, "I");
+    await userEvent.click(link);
+    await question();
+    await expect(reports).toHaveBeenCalledTimes(2);
+    stop();
+  },
+};
+
+const formPage = { component: "users/form", url: "/users/3", props: {} };
+
+/** Agreed to, but the exit does not happen: what was typed is still guarded. */
+export const LeavingThatDoesNotHappen: Story = {
+  render: () => inertiaPage(GuardedPage, formPage),
+  async play({ userEvent }) {
+    const name = await screen.findByLabelText("Full name");
+    await userEvent.type(name, " II");
+    await userEvent.click(screen.getByRole("link", { name: "Reports" }));
+    await question();
+    const stop = router.on("before", () => false);
+    await userEvent.click(button("Discard changes"));
+    await noQuestion();
+    stop();
+
+    await userEvent.click(screen.getByRole("link", { name: "Reports" }));
+    await question();
+    await expect(name).toHaveValue("Alan Turing II");
+  },
+};
+
+/** The exit that goes on is the one that was asked for: its data, its headers and its callbacks, once each. */
+export const LeavingAsItWasAsked: Story = {
+  beforeEach({ msw }) {
+    reports.mockClear();
+    msw.use(
+      http.post("/reports", async ({ request }) => {
+        reports(await request.json(), request.headers.get("x-origin"));
+        return HttpResponse.error();
+      }),
+    );
+  },
+  render: () => inertiaPage(GuardedPage, formPage),
+  async play({ userEvent }) {
+    await userEvent.type(await screen.findByLabelText("Full name"), " II");
+    const on = {
+      onBefore: fn(),
+      onStart: fn(),
+      onNetworkError: fn(() => false),
+      onFinish: fn(),
+    };
+    router.post(
+      "/reports",
+      { year: 2026 },
+      { preserveState: false, headers: { "x-origin": "menu" }, ...on },
+    );
+    await question();
+    await expect(on.onStart).not.toHaveBeenCalled();
+    await userEvent.click(button("Discard changes"));
+    await waitFor(() => expect(on.onFinish).toHaveBeenCalledOnce());
+    await expect(reports).toHaveBeenCalledExactlyOnceWith(
+      { year: 2026 },
+      "menu",
+    );
+    await expect(on.onBefore).toHaveBeenCalledOnce();
+    await expect(on.onStart).toHaveBeenCalledOnce();
+    await expect(on.onNetworkError).toHaveBeenCalledOnce();
+  },
+};
+
+/** Typed as the form opens, before its first frame: it is a change like any other. */
+export const LeavingAfterTypingEarly: Story = {
+  render: () => {
+    const watch = new MutationObserver(() => {
+      const name = document.querySelector<HTMLInputElement>("#name");
+      if (!name) return;
+      watch.disconnect();
+      const { set } = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )!;
+      set!.call(name, "Alan");
+      name.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    watch.observe(document.body, { subtree: true, childList: true });
+    return inertiaPage(GuardedPage, formPage);
+  },
+  async play({ userEvent }) {
+    const name = await screen.findByLabelText("Full name");
+    await waitFor(() => expect(name).toHaveValue("Alan"));
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    await userEvent.click(screen.getByRole("link", { name: "Reports" }));
+    await question();
   },
 };
 

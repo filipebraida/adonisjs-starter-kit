@@ -1,3 +1,5 @@
+import { useModalContainer } from 'adonis-inertia-modal/react'
+
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -19,7 +21,8 @@ interface ConfirmDialogProps {
   desc: React.JSX.Element | string
   cancelBtnText?: string
   confirmText?: React.ReactNode
-  destructive?: boolean
+  /** `solid` for the button that finally does it, as DESIGN.md asks; the others are still tinted. */
+  destructive?: boolean | 'solid'
   handleConfirm: () => void
   isLoading?: boolean
   /** What gets the keyboard back on close, when what opened the dialog is gone by then (a menu item). */
@@ -29,6 +32,8 @@ interface ConfirmDialogProps {
 
 export function ConfirmDialog(props: ConfirmDialogProps) {
   const { t } = useTranslation()
+  // A page-modal is in the browser's top layer: over it, only what is inside it shows.
+  const modalContainer = useModalContainer()
   const {
     title,
     desc,
@@ -42,9 +47,12 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
     returnFocus,
     ...actions
   } = props
+  const confirmVariant =
+    destructive === 'solid' ? 'destructive-solid' : destructive ? 'destructive' : 'default'
   return (
     <AlertDialog {...actions}>
       <AlertDialogContent
+        container={modalContainer ?? undefined}
         onCloseAutoFocus={(event) => {
           if (!returnFocus?.current) return
           event.preventDefault()
@@ -62,11 +70,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
           <AlertDialogCancel disabled={isLoading}>
             {cancelBtnText ?? t('core.confirm.cancel')}
           </AlertDialogCancel>
-          <Button
-            variant={destructive ? 'destructive' : 'default'}
-            onClick={handleConfirm}
-            disabled={disabled || isLoading}
-          >
+          <Button variant={confirmVariant} onClick={handleConfirm} disabled={disabled || isLoading}>
             {confirmText ?? t('core.confirm.continue')}
           </Button>
         </AlertDialogFooter>
