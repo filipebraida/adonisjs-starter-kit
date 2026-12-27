@@ -47,7 +47,7 @@ What has no match may be a composition, a variant or a new piece: `references/vi
 
 - One file in `stories/screens/<screen>.stories.tsx`; the page rendered with `inertiaPage(Page, { component, url, as, props })`, as `users_index.stories.tsx` does.
 - **One story per state**: with data, empty (first use, with the next action), no match, no permission (`as: "user"`, or a list this person cannot fill), long text (a 60-character name and e-mail, many rows), a form refused, sending and without an answer (`answeredByHand` in `src/form_server.ts`), and any state the prototype shows.
-- Every visit the screen makes on itself (search, sort, a page, saving) is answered with `inertiaRoute(path, Page, respond, method?)` in the story's `beforeEach`. A link to another screen is not answered: the board shows "Not on the board".
+- Every visit the screen makes on itself (search, sort, a page, saving) is answered with `inertiaRoute(path, Page, respond, method?)` in the story's `beforeEach`. A link to another screen is not answered: the board shows "Not on the board". A story with a page-modal (`modal`) answers the page under it too: the modal closes when that page arrives.
 - An interaction the person cares about becomes the story's `play` (`userEvent`, `expect`): it is the acceptance test of the screen.
 - Texts through i18n keys in `en` and `pt` from the start.
 

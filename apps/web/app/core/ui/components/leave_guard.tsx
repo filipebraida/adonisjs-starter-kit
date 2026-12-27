@@ -1,4 +1,4 @@
-import { use, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { use, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import type { PendingVisit, VisitOptions } from '@inertiajs/core'
 import { router, useFormContext } from '@inertiajs/react'
 
@@ -41,71 +41,59 @@ interface LeaveGuardProps {
   askRef: React.RefObject<AskToLeave | null>
 }
 
-/** `<Form guard>`: asks before an exit throws away what was changed. It listens only while something is. */
+/** `<Form guard>`: asks before an exit throws away what was changed. */
 export function LeaveGuard({ ownVisitRef, releasedRef, askRef }: LeaveGuardProps) {
   const { t } = useTranslation()
-  const { defaults, getFormData, isDirty, processing } = useFormContext()!
+  const { getFormData, processing, wasSuccessful } = useFormContext()!
   const outcomeUnknown = use(FormFailureContext)?.outcomeUnknown ?? false
-  const guardModal = use(ModalGuardContext)
+  const modalGuardRef = use(ModalGuardContext)
 
-  const openedWithRef = useRef(new FormData())
+  const startRef = useRef<string | null>(null)
   const returnFocusRef = useRef<HTMLElement | null>(null)
   const [leave, setLeave] = useState<(() => void) | null>(null)
 
   // The server may have saved it.
   const unknown = processing || outcomeUnknown
 
-  const setStart = useEffectEvent(() => {
-    openedWithRef.current = getFormData()
-    releasedRef.current = false
-  })
-
-  // A `Select` has its value only by the first frame, and Inertia takes the
-  // form's defaults before: from then on no change is ever undone. Only what was
-  // missing is added, for someone may already be typing.
-  const settle = useEffectEvent(() => {
-    const opened = openedWithRef.current
-    const now = getFormData()
-    const late = [...now].filter(([name]) => !opened.has(name))
-    for (const [name, value] of late) opened.append(name, value)
-    if (contents(now) === contents(opened)) defaults()
-  })
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => settle())
-    return () => cancelAnimationFrame(frame)
-  }, [])
-
-  // `isDirty` turns the listeners on, but does not decide: it stays true when
-  // `resetOnError` clears the only field changed, or when a field is disabled
-  // by the change that was undone.
-  const hasChanges = useEffectEvent(
-    () => !releasedRef.current && contents(getFormData()) !== contents(openedWithRef.current)
-  )
+  const now = useEffectEvent(() => contents(getFormData()))
+  const hasChanges = useEffectEvent(() => !releasedRef.current && now() !== startRef.current)
 
   const ask = useEffectEvent<AskToLeave>((go) => {
     if (!hasChanges()) return go()
     // Asked again over the question (Android's back gesture): it closes the question.
     if (leave) return setLeave(null)
-    returnFocusRef.current = document.activeElement as HTMLElement | null
+    // After a few Esc in a row the browser closes a `<dialog>` without a chance to
+    // refuse, and it opens again with the focus already out: the last place holds.
+    const focused = document.activeElement as HTMLElement | null
+    if (focused?.closest('dialog') || !returnFocusRef.current?.closest('dialog')) {
+      returnFocusRef.current = focused
+    }
     setLeave(() => go)
   })
 
   const askToClose = useEffectEvent<AskToLeave>((close) =>
     ask(() => {
+      const released = releasedRef.current
       releasedRef.current = true
       close()
+      // A page-modal opened by its own link closes with a visit, which starts at
+      // once and may fail: what was typed is still there, and still guarded.
+      releasedRef.current = released
     })
   )
 
-  useEffect(() => {
-    askRef.current = (close) => askToClose(close)
-    return () => {
-      askRef.current = null
-    }
-  }, [askRef])
+  // Before the first paint, and not by Inertia's `isDirty`, which comes a render
+  // after the change: someone may type and leave at once.
+  useLayoutEffect(() => {
+    // A `Select` has its value only after the renders that follow this effect, all
+    // of them done by the microtask. Nobody can have typed yet: what is there is
+    // the start, and it is taken once.
+    queueMicrotask(() => {
+      startRef.current ??= now()
+    })
 
-  useEffect(() => {
-    if (!isDirty) return setStart()
+    const refs = [askRef, modalGuardRef]
+    for (const ref of refs) if (ref) ref.current = (close) => askToClose(close)
 
     const stopVisits = router.on('before', ({ detail: { visit } }) => {
       if (visit === ownVisitRef.current || staysHere(visit) || !hasChanges()) return
@@ -153,17 +141,25 @@ export function LeaveGuard({ ownVisitRef, releasedRef, askRef }: LeaveGuardProps
     }
     navigation?.addEventListener('navigate', onNavigate)
 
-    const releaseModal = guardModal?.((close) => askToClose(close))
-
     return () => {
       stopVisits()
       window.removeEventListener('beforeunload', onBeforeUnload)
       navigation?.removeEventListener('navigate', onNavigate)
-      releaseModal?.()
-      // Saved while the question was open: there is nothing left to ask.
-      setLeave(null)
+      for (const ref of refs) if (ref) ref.current = null
     }
-  }, [isDirty, guardModal, ownVisitRef, releasedRef])
+  }, [askRef, modalGuardRef, ownVisitRef, releasedRef])
+
+  // Saved and still on screen: the next change is compared with this.
+  const restart = useEffectEvent(() => {
+    startRef.current = now()
+    releasedRef.current = false
+  })
+  const saved = wasSuccessful && !processing
+  useEffect(() => {
+    if (saved) restart()
+    // Saved while the question was open: there is nothing left to ask.
+    return () => setLeave(null)
+  }, [saved])
 
   return (
     <ConfirmDialog

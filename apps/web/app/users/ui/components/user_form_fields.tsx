@@ -12,7 +12,6 @@ import {
 } from '@workspace/ui/components/select'
 
 import { Field, FieldError } from '#core/ui/components/form'
-import { initialFocus } from '#core/ui/components/initial_focus'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 import type { Role } from '#users/ui/components/users_types'
 import { PasswordInput } from '#core/ui/components/password_input'
@@ -47,7 +46,6 @@ export default function UserFormFields({
       <Field name="fullName">
         <FieldLabel htmlFor="fullName">{t('users.action.form.full_name.label')}</FieldLabel>
         <Input
-          ref={initialFocus}
           id="fullName"
           name="fullName"
           defaultValue={defaults.fullName}

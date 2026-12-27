@@ -10,15 +10,15 @@ import { withRole } from '#tests/helpers/rbac'
 
 const SECRET = 'connection to db.internal refused'
 
-/** What the handler answers in production to a PUT that throws. */
-async function answered(error: Error, headers: Record<string, string>) {
+/** What the handler answers in production to a request that throws. */
+async function answered(error: Error, headers: Record<string, string>, method = 'PUT') {
   const { default: HttpExceptionHandler } = await import('#core/exceptions/handler')
   const handler = Object.assign(new HttpExceptionHandler(), {
     debug: false,
     renderStatusPages: true,
   })
   const ctx = await testUtils.createHttpContext()
-  ctx.request.request.method = 'PUT'
+  ctx.request.request.method = method
   Object.assign(ctx.request.request.headers, {
     accept: 'text/html, application/xhtml+xml',
     referer: '/users?q=ana',
@@ -117,6 +117,21 @@ test.group('Exception handler', (group) => {
       assert.isUndefined(ctx.response.getHeader('location'))
       assert.isUndefined(ctx.response.getHeader('x-inertia'))
       assert.isNotEmpty(body)
+      assert.notInclude(body, SECRET)
+    })
+
+  // A page would show nowhere, and the notifications client leaves pages to themselves.
+  test('a page-modal that cannot open gets the status, without a page')
+    .with([{ status: 404 }, { status: 500 }])
+    .run(async ({ assert }, { status }) => {
+      const { ctx, body } = await answered(
+        new Exception(SECRET, { status }),
+        { 'x-inertia': 'true', 'x-inertia-partial-data': 'modal' },
+        'GET'
+      )
+
+      assert.equal(ctx.response.getStatus(), status)
+      assert.isUndefined(ctx.response.getHeader('x-inertia'))
       assert.notInclude(body, SECRET)
     })
 

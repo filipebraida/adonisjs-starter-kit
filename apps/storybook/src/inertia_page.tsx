@@ -1,4 +1,5 @@
 import { App, router } from "@inertiajs/react";
+import { getNotificationsClient } from "adonis-inertia-notifications/react";
 import { http, HttpResponse, passthrough } from "msw";
 import { useEffect, type ComponentProps, type ComponentType } from "react";
 
@@ -180,6 +181,11 @@ let modalOnScreen: ModalOptions | null = null;
 
 function BoardApp({ Page, page }: { Page: PageComponent; page: InitialPage }) {
   useEffect(() => {
+    // The list takes the rows of a page of the server as they are, but reads them
+    // again after a visit made in the browser, as this one is, over what the story does.
+    getNotificationsClient()?.inbox?.hydrate(
+      page.props.inbox as Data.SharedProps["inbox"],
+    );
     router.replace({
       component: page.component,
       url: page.url,

@@ -24,8 +24,8 @@ export function useFormFailure(piece: string) {
 /** Asks before leaving when there is something to lose, and runs `leave` when there is not or the person agrees. */
 export type AskToLeave = (leave: () => void) => void
 
-/** Set by a page-modal: a form inside it stands before its exits until the returned function runs. */
-export const ModalGuardContext = createContext<((ask: AskToLeave) => () => void) | undefined>(
+/** Given by a page-modal: a form inside it puts here what stands before its exits. */
+export const ModalGuardContext = createContext<React.RefObject<AskToLeave | null> | undefined>(
   undefined
 )
 export const FieldNameContext = createContext<string | undefined>(undefined)

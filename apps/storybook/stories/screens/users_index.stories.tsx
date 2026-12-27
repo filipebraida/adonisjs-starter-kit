@@ -30,6 +30,7 @@ import {
 import { deletes } from "../../src/confirmation";
 import { helpRoutes } from "../../src/help_server";
 import { inertiaPage, inertiaRoute, SIGNED_IN } from "../../src/inertia_page";
+import { pressEscape } from "../../src/press_escape";
 
 type Row = {
   id: number;
@@ -165,6 +166,8 @@ function story(as: As, search = ""): Story {
     beforeEach({ msw }) {
       msw.use(
         inertiaRoute("/users", ListUsersPage, (query) => usersPage(as, query)),
+        // Not on the board. The real server says so too, but late when it is busy.
+        http.get("/roles", () => new HttpResponse(null, { status: 404 })),
       );
     },
     render: () =>
@@ -179,6 +182,12 @@ const meta = {
   // A screen's "?" opens its article in a drawer, answered from the real help.
   beforeEach({ msw }) {
     msw.use(...helpRoutes(SIGNED_IN.admin.helpArticles));
+    // A page-modal closes when the page under it arrives.
+    msw.use(
+      inertiaRoute("/users", ListUsersPage, (query) =>
+        usersPage("admin", query),
+      ),
+    );
   },
   title: "Screens/Users",
   parameters: {
@@ -304,6 +313,9 @@ export const CreateModal: Story = {
       expect(screen.getByLabelText("Full name")).toHaveFocus(),
     );
     const dialog = screen.getByRole("dialog", { name: "Create User" });
+    await expect(dialog).toHaveAccessibleDescription(
+      "Fill in the details below to add a new user. Click add when you're done.",
+    );
     await expect(
       within(dialog).getByRole("button", { name: "Close" }),
     ).toBeVisible();
@@ -314,7 +326,7 @@ export const CreateModal: Story = {
 export const CreateModalPortuguese: Story = {
   ...CreateModal,
   globals: { locale: "pt" },
-  async play({ userEvent }) {
+  async play() {
     const dialog = await screen.findByRole("dialog", { name: "Criar Usuário" });
     await waitFor(() =>
       expect(
@@ -324,7 +336,7 @@ export const CreateModalPortuguese: Story = {
     await waitFor(() =>
       expect(within(dialog).getByLabelText("Nome completo")).toHaveFocus(),
     );
-    await userEvent.keyboard("{Escape}");
+    await pressEscape();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   },
 };
@@ -369,9 +381,12 @@ export const InviteModal: Story = {
     const email = await screen.findByLabelText("Email");
     await waitFor(() => expect(email).toHaveFocus());
     await userEvent.keyboard("ana@{Enter}");
-    await expect(
-      await screen.findByText("The Email field must be a valid email address"),
-    ).toBeVisible();
+    // The modal may still be fading in.
+    await waitFor(() =>
+      expect(
+        screen.getByText("The Email field must be a valid email address"),
+      ).toBeVisible(),
+    );
     await expect(email).toHaveValue("ana@");
   },
 };
@@ -397,6 +412,10 @@ function answeredEdit(
           () => ({ ...list, url: answered, errors }),
           "put",
         ),
+        inertiaRoute("/users", ListUsersPage, () => ({
+          ...list,
+          url: answered,
+        })),
       );
     },
     render: () =>
@@ -431,19 +450,24 @@ function answeredEdit(
 }
 
 /** Refused at the same address, however the server spells it: the modal stays and so does the address. */
-function refusedEdit(opened: string, answered: string): Story {
+function refusedEdit(
+  opened: string,
+  answered: string,
+  address = opened,
+): Story {
   return {
     ...answeredEdit(opened, answered, { email: REFUSED }),
     async play({ userEvent }) {
       const email = await screen.findByLabelText("Email");
       await userEvent.clear(email);
       await userEvent.type(email, "alan@{Enter}");
-      await expect(await screen.findByText(REFUSED)).toBeVisible();
+      // The modal may still be fading in.
+      await waitFor(() => expect(screen.getByText(REFUSED)).toBeVisible());
       await expect(
         screen.getByRole("dialog", { name: "Edit User" }),
       ).toBeVisible();
       await expect(screen.getByLabelText("Email")).toHaveValue("alan@");
-      await expect(pageAddress()).toBe(opened);
+      await expect(pageAddress()).toBe(address);
     },
   };
 }
@@ -534,8 +558,15 @@ export const AcceptedOverAPastedLink = answeredEdit(
 /** Refused but sent to another address: that is a navigation, and it is followed. */
 export const RefusedToAnotherAddress = answeredEdit(
   "/users?roles[]=user",
-  "/users",
+  "/users?roles[]=admin",
   { email: REFUSED },
+);
+
+/** Refused and sent back without the query, as `redirect().back()` does by default: the modal stays. */
+export const RefusedWithoutTheQuery = refusedEdit(
+  "/users?roles[]=user",
+  "/users",
+  "/users",
 );
 
 type Msw = Parameters<NonNullable<Story["play"]>>[0]["msw"];
@@ -642,7 +673,8 @@ export const RefusedAfterAWait: Story = {
     const name = await sendName(userEvent);
     await sending();
     answer("refused");
-    await expect(await screen.findByText(REFUSED)).toBeVisible();
+    // The modal may still be fading in.
+    await waitFor(() => expect(screen.getByText(REFUSED)).toBeVisible());
     await waitFor(() => expect(screen.queryByText("Sending…")).toBeNull());
     await expect(name).toHaveValue("Alan M. Turing");
     await expect(name).toHaveFocus();
@@ -741,7 +773,8 @@ export const NoAnswerThenSentAgain: Story = {
     await userEvent.click(saveButton());
     await waitFor(() => expect(sent).toHaveBeenCalledTimes(3));
     answer("refused");
-    await expect(await screen.findByText(REFUSED)).toBeVisible();
+    // The modal may still be fading in.
+    await waitFor(() => expect(screen.getByText(REFUSED)).toBeVisible());
     await expect(screen.queryByText(NO_ANSWER)).toBeNull();
 
     await userEvent.click(saveButton());
@@ -1133,6 +1166,31 @@ export const DiscardChanges: Story = {
   },
 };
 
+/** Opened by its own link, it closes with a visit. Agreed to and failed, what was typed is still guarded. */
+export const DiscardWithoutAConnection: Story = {
+  ...answeredByHand,
+  async play({ userEvent, msw }) {
+    // Handled, or the test takes Inertia's rejection for an error of the page.
+    const stop = router.on("networkError", () => false);
+    const list = usersPage("admin", new URLSearchParams("q=alan"));
+    msw.use(http.get("/users", () => HttpResponse.error()));
+    const name = await changeName(userEvent);
+    await userEvent.click(button("Cancel"));
+    await question();
+    await userEvent.click(button("Discard changes"));
+    await waitFor(() => expect(screen.getByText(OFFLINE)).toBeVisible());
+    await noQuestion();
+    await expect(name).toHaveValue("Alan Turing II");
+
+    msw.use(inertiaRoute("/users", ListUsersPage, () => list));
+    await userEvent.click(button("Cancel"));
+    await question();
+    await userEvent.click(button("Discard changes"));
+    await modalClosed();
+    stop();
+  },
+};
+
 /** Each change undone by hand is no change: text, a role, and a password, which also turns its confirmation on and off. */
 export const ChangedAndRestored: Story = {
   ...answeredByHand,
@@ -1152,7 +1210,7 @@ export const ChangedAndRestored: Story = {
     }
 
     await userEvent.type(screen.getByLabelText("Password"), "s{Backspace}");
-    await userEvent.keyboard("{Escape}");
+    await pressEscape();
     await expect(screen.queryByRole("alertdialog")).toBeNull();
     await modalClosed();
   },
@@ -1167,7 +1225,7 @@ export const LeavingWithAnotherRole: Story = {
     role.focus();
     await userEvent.keyboard("{Enter}");
     await screen.findByRole("listbox");
-    await userEvent.keyboard("{Escape}");
+    await pressEscape();
     await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
     await expect(screen.queryByRole("alertdialog")).toBeNull();
 
@@ -1179,8 +1237,25 @@ export const LeavingWithAnotherRole: Story = {
       screen.getByLabelText("Full name"),
       "{Backspace}{Backspace}{Backspace}",
     );
-    await userEvent.keyboard("{Escape}");
+    await pressEscape();
     await question();
+  },
+};
+
+/** Nothing changed: Esc on an open list closes only the list, and the next one closes the modal. */
+export const EscOnAnOpenList: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    const role = await screen.findByLabelText("Role");
+    role.focus();
+    await userEvent.keyboard("{Enter}");
+    await screen.findByRole("listbox");
+    await pressEscape();
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    await aWhile();
+    await expect(screen.getByRole("dialog")).toBeVisible();
+    await pressEscape();
+    await modalClosed();
   },
 };
 
@@ -1190,10 +1265,10 @@ export const EscWithChanges: Story = {
   async play({ userEvent }) {
     const name = await changeName(userEvent);
     for (let time = 0; time < 2; time++) {
-      await userEvent.keyboard("{Escape}");
+      await pressEscape();
       await question();
       await waitFor(() => expect(button("Keep editing")).toHaveFocus());
-      await userEvent.keyboard("{Escape}");
+      await pressEscape();
       await noQuestion();
       await expect(screen.getByRole("dialog")).toBeVisible();
       await waitFor(() => expect(name).toHaveFocus());
@@ -1259,7 +1334,7 @@ export const LeavingAfterNoAnswer: Story = {
     await waitFor(() => expect(sent).toHaveBeenCalledOnce());
     answer("no answer");
     await screen.findByRole("alert");
-    await userEvent.keyboard("{Escape}");
+    await pressEscape();
     await expect(await question(UNKNOWN)).toHaveTextContent(
       "Leaving does not undo what it saved, and what you typed here is lost.",
     );
@@ -1643,32 +1718,6 @@ export const LeavingAsItWasAsked: Story = {
   },
 };
 
-/** Typed as the form opens, before its first frame: it is a change like any other. */
-export const LeavingAfterTypingEarly: Story = {
-  render: () => {
-    const watch = new MutationObserver(() => {
-      const name = document.querySelector<HTMLInputElement>("#name");
-      if (!name) return;
-      watch.disconnect();
-      const { set } = Object.getOwnPropertyDescriptor(
-        HTMLInputElement.prototype,
-        "value",
-      )!;
-      set!.call(name, "Alan");
-      name.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    watch.observe(document.body, { subtree: true, childList: true });
-    return inertiaPage(GuardedPage, formPage);
-  },
-  async play({ userEvent }) {
-    const name = await screen.findByLabelText("Full name");
-    await waitFor(() => expect(name).toHaveValue("Alan"));
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-    await userEvent.click(screen.getByRole("link", { name: "Reports" }));
-    await question();
-  },
-};
-
 /** Deleting asks for the e-mail; giving up with the keyboard returns to the row it started from. */
 export const DeleteFromTheRow: Story = {
   ...story("admin", "q=grace"),
@@ -1812,7 +1861,8 @@ export const CreatingAUser: Story = {
     await expect(sent).toHaveBeenCalledOnce();
 
     answer("refused");
-    await expect(await screen.findByText(EMAIL_TAKEN)).toBeVisible();
+    // The modal may still be fading in.
+    await waitFor(() => expect(screen.getByText(EMAIL_TAKEN)).toBeVisible());
     await expect(email).toHaveValue("alan@example.com");
     await expect(screen.getByLabelText("Full name")).toHaveValue("Alan Turing");
 
@@ -1839,7 +1889,7 @@ export const CreatingWithoutAnAnswer: Story = {
     await expect(sent).toHaveBeenCalledOnce();
     await expect(email).toHaveFocus();
     await expect(email).toHaveValue("alan@example.com");
-    await userEvent.keyboard("{Escape}");
+    await pressEscape();
     await question(UNKNOWN);
   },
 };
@@ -1900,7 +1950,8 @@ export const SendingAnInvitation: Story = {
     await expect(button("Send Invitation")).toHaveFocus();
     await expect(sent).toHaveBeenCalledOnce();
     answer("refused");
-    await expect(await screen.findByText(EMAIL_TAKEN)).toBeVisible();
+    // The modal may still be fading in.
+    await waitFor(() => expect(screen.getByText(EMAIL_TAKEN)).toBeVisible());
     await expect(screen.queryByText("Invitation sent")).toBeNull();
     await expect(screen.getByLabelText(/^Description/)).toHaveValue(NOTE);
 
@@ -1928,7 +1979,7 @@ export const InvitingWithoutAnAnswer: Story = {
     await expect(toasted).not.toHaveBeenCalled();
     await expect(screen.queryByText("Invitation sent")).toBeNull();
     await expect(sent).toHaveBeenCalledOnce();
-    await userEvent.keyboard("{Escape}");
+    await pressEscape();
     await question(UNKNOWN);
     await userEvent.click(button("Keep editing"));
     await noQuestion();

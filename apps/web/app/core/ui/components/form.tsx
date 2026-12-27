@@ -2,7 +2,6 @@ import React from 'react'
 import type { PendingVisit, VisitOptions } from '@inertiajs/core'
 import { usePage } from '@inertiajs/react'
 import { Form as InertiaForm } from '@adonisjs/inertia/react'
-import { useModal } from 'adonis-inertia-modal/react'
 
 import { claimRequestFailure } from '#core/ui/app/toast'
 import {
@@ -42,7 +41,6 @@ function isSameAddress(one: string, other: string): boolean {
 
 export function Form(props: AppFormProps) {
   const { children, options, guard = false, ...formProps } = props
-  const inPageModal = useModal() !== null
   const { url } = usePage()
   const visitOptions = options as VisitOptions | undefined
   // As Inertia does: a callback in `options` replaces the prop of the same name.
@@ -78,16 +76,6 @@ export function Form(props: AppFormProps) {
     [failures, outcomeUnknown]
   )
 
-  // Refused, the form comes back to the page it was sent from, which the server
-  // may spell another way (`roles%5B%5D=user`, `roles[]=user`). Any change in
-  // `page.url` closes the page-modal, with what was typed, and adds a history
-  // entry. Inertia's `preserveUrl` cannot depend on the answer: it would also
-  // hold the address of an accepted form. This callback has the page before it
-  // is applied, for this visit alone.
-  const keepSpelling = (page: Parameters<NonNullable<VisitOptions['onBeforeUpdate']>>[0]) => {
-    if (isSameAddress(page.url, url)) page.url = url
-  }
-
   const submitOptions: VisitOptions = {
     ...visitOptions,
     onBefore: (visit) => {
@@ -105,7 +93,12 @@ export function Form(props: AppFormProps) {
       if (!refused) {
         releasedRef.current = true
         setOutcomeUnknown(false)
-      } else if (inPageModal) keepSpelling(page)
+      } else if (isSameAddress(page.url, url)) {
+        // Back on the page it was sent from, which the server may spell another way
+        // (`roles%5B%5D=user`, `roles[]=user`): to Inertia that is a new history entry.
+        // Its `preserveUrl` cannot depend on the answer.
+        page.url = url
+      }
       // The form's own callback last: it sees the page as it will be applied.
       return given.onBeforeUpdate?.(page)
     },
@@ -136,13 +129,7 @@ export function Form(props: AppFormProps) {
   }
 
   return (
-    <InertiaForm
-      // Saved and still on screen, what was sent is what the next change is compared with.
-      setDefaultsOnSuccess={guard}
-      {...(formProps as any)}
-      ref={formRef}
-      options={submitOptions}
-    >
+    <InertiaForm {...(formProps as any)} ref={formRef} options={submitOptions}>
       {(slotProps) => (
         <FormErrorsContext value={slotProps.errors as FormErrors | undefined}>
           <FormFailureContext value={failure}>

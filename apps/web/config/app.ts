@@ -19,8 +19,8 @@ export const http = defineConfig({
   useAsyncLocalStorage: true,
 
   // Lists as the browser writes them (`roles[]=user`). The default, `roles[0]=user`, is another
-  // parameter to the browser: a refused form would close its page-modal, and an accepted one
-  // would leave a second history entry for the same list.
+  // address to the browser: a form sent back to its list, refused or accepted, would leave a
+  // second history entry for it.
   qs: {
     stringify: { arrayFormat: 'brackets', encodeValuesOnly: true },
   },

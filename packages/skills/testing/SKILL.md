@@ -13,7 +13,7 @@ allowed-tools: Read, Edit, Write, Bash, Grep, Glob
 - Wrong capability: give the actor just one capability at a time. Admin and ordinary user alone cannot distinguish `users.invite` from `users.view_list`. See `capabilitiesOpening` in `tests/helpers/rbac.ts` for the isolated policy test. Use real grants to verify wiring.
 - Unreadable colour, a touch target too small, a page wider than the phone: no suite fails on these yet. Look at the story in both themes and at 360px, and say what you measured ([[design-board]], `references/visual.md`).
 - Wrong recipient or missing mail: run the workflow on the test engine and inspect the fake mailer. If the claim is only that an unknown address schedules nothing, a dispatch stub suffices.
-- Broken screen interaction: exercise the relevant state in a Storybook `play` (a form held at the server, then accepted, refused or unanswered: `apps/storybook/src/form_server.ts`). HTTP assertions alone cannot show what the browser renders.
+- Broken screen interaction: exercise the relevant state in a Storybook `play` (a form held at the server, then accepted, refused or unanswered: `apps/storybook/src/form_server.ts`). HTTP assertions alone cannot show what the browser renders. Esc on a page-modal is `pressEscape()` (`apps/storybook/src/press_escape.ts`): a native `<dialog>` ignores a simulated key.
 
 For coupled writes, force a failure after an earlier write and reload the affected records. Check assignments, audit rows and emitted events, not just the exception. See `app/users/tests/unit/actions/update_user.spec.ts` and [transactions and effects](../actions-events/references/transactions-and-effects.md).
 
