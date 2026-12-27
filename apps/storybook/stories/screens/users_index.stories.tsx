@@ -371,9 +371,12 @@ export const InviteModal: Story = {
     const email = await screen.findByLabelText("Email");
     await waitFor(() => expect(email).toHaveFocus());
     await userEvent.keyboard("ana@{Enter}");
-    await expect(
-      await screen.findByText("The Email field must be a valid email address"),
-    ).toBeVisible();
+    // The modal may still be fading in.
+    await waitFor(() =>
+      expect(
+        screen.getByText("The Email field must be a valid email address"),
+      ).toBeVisible(),
+    );
     await expect(email).toHaveValue("ana@");
   },
 };
@@ -440,7 +443,8 @@ function refusedEdit(opened: string, answered: string): Story {
       const email = await screen.findByLabelText("Email");
       await userEvent.clear(email);
       await userEvent.type(email, "alan@{Enter}");
-      await expect(await screen.findByText(REFUSED)).toBeVisible();
+      // The modal may still be fading in.
+      await waitFor(() => expect(screen.getByText(REFUSED)).toBeVisible());
       await expect(
         screen.getByRole("dialog", { name: "Edit User" }),
       ).toBeVisible();
@@ -644,7 +648,8 @@ export const RefusedAfterAWait: Story = {
     const name = await sendName(userEvent);
     await sending();
     answer("refused");
-    await expect(await screen.findByText(REFUSED)).toBeVisible();
+    // The modal may still be fading in.
+    await waitFor(() => expect(screen.getByText(REFUSED)).toBeVisible());
     await waitFor(() => expect(screen.queryByText("Sending…")).toBeNull());
     await expect(name).toHaveValue("Alan M. Turing");
     await expect(name).toHaveFocus();
@@ -743,7 +748,8 @@ export const NoAnswerThenSentAgain: Story = {
     await userEvent.click(saveButton());
     await waitFor(() => expect(sent).toHaveBeenCalledTimes(3));
     answer("refused");
-    await expect(await screen.findByText(REFUSED)).toBeVisible();
+    // The modal may still be fading in.
+    await waitFor(() => expect(screen.getByText(REFUSED)).toBeVisible());
     await expect(screen.queryByText(NO_ANSWER)).toBeNull();
 
     await userEvent.click(saveButton());
@@ -1814,7 +1820,8 @@ export const CreatingAUser: Story = {
     await expect(sent).toHaveBeenCalledOnce();
 
     answer("refused");
-    await expect(await screen.findByText(EMAIL_TAKEN)).toBeVisible();
+    // The modal may still be fading in.
+    await waitFor(() => expect(screen.getByText(EMAIL_TAKEN)).toBeVisible());
     await expect(email).toHaveValue("alan@example.com");
     await expect(screen.getByLabelText("Full name")).toHaveValue("Alan Turing");
 
@@ -1902,7 +1909,8 @@ export const SendingAnInvitation: Story = {
     await expect(button("Send Invitation")).toHaveFocus();
     await expect(sent).toHaveBeenCalledOnce();
     answer("refused");
-    await expect(await screen.findByText(EMAIL_TAKEN)).toBeVisible();
+    // The modal may still be fading in.
+    await waitFor(() => expect(screen.getByText(EMAIL_TAKEN)).toBeVisible());
     await expect(screen.queryByText("Invitation sent")).toBeNull();
     await expect(screen.getByLabelText(/^Description/)).toHaveValue(NOTE);
 

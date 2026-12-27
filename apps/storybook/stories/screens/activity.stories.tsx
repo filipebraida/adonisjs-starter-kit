@@ -167,6 +167,8 @@ export const Details: Story = {
     const value = within(panel).getByText(/area_19\.manage/);
     await expect(value.scrollHeight).toBeLessThanOrEqual(value.clientHeight);
     await userEvent.keyboard("{Escape}");
+    // The keyboard is back once the panel has slid out, which takes frames, not a time.
+    await Promise.all(panel.getAnimations().map(({ finished }) => finished));
     await waitFor(() => expect(open).toHaveFocus());
     await userEvent.click(open);
     await waitFor(() =>
