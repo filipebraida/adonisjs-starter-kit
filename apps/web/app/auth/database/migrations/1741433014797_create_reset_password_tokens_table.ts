@@ -9,14 +9,15 @@ export default class extends BaseSchema {
       table
         .integer('user_id')
         .unsigned()
+        .notNullable()
         .unique()
         .references('id')
         .inTable('users')
         .onDelete('CASCADE')
       table.string('token', 255).notNullable()
       table.timestamp('expires_at').notNullable()
-      table.timestamp('created_at')
-      table.timestamp('updated_at')
+      table.timestamp('created_at').notNullable()
+      table.timestamp('updated_at').nullable()
     })
   }
 

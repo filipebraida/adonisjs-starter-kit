@@ -1,6 +1,6 @@
 ---
 name: migrations
-description: 'Plan Lucid schema changes, indexes, new tables and module migrations. Check release history and the database target before choosing an in-place edit, an upgrade migration or a disposable rebuild. Regenerate the committed schema.'
+description: 'Plan Lucid schema changes, indexes, new tables and module migrations. In this starter a change to an existing table edits its create_* migration; in a project with a deployed database it is a new migration. Use before touching any migration. Regenerate the committed schema.'
 license: MIT
 allowed-tools: Read, Edit, Write, Bash, Grep, Glob
 ---
@@ -9,9 +9,23 @@ allowed-tools: Read, Edit, Write, Bash, Grep, Glob
 
 Standard Lucid migrations — `BaseSchema` subclasses in `app/<mod>/database/migrations/<ts>_<name>.ts` with `up()` and `down()`. Three things are specific to this starter kit:
 
-1. **Has this migration shipped?** A fresh install reads the whole history; an existing installation only runs pending files. Editing an applied migration can leave two databases with different schemas and identical migration status. Check the project's release history independently of the local database.
+1. **Which repository is this?** The starter and a project started from it follow opposite rules. See the next section before touching a file.
 2. **Migration paths are explicit per module** in `apps/web/config/database.ts` → `connections.postgres.migrations.paths`. There is no autoloader. Add the module's path when it first gets a migration ([[module-scaffolding]]).
 3. **`apps/web/app/core/database/schema.ts` is auto-generated but committed** — models import their schemas from it, so `ace` cannot boot on a fresh checkout without the file. Regenerated on `migration:run` / `fresh`; commit the diff alongside the migration change. Framework-owned — never hand-edit or lint it.
+
+## The starter, or a project with a database
+
+**The starter itself** (`adonisjs-starter-kit`) has no database to preserve, and being public on GitHub does not give it one. Its migrations describe the schema as it is now, not how it got there:
+
+- A column, index, constraint or foreign key of an existing table: edit that table's `create_*`.
+- A new table: a new `create_*`.
+- Never an `alter_*`, and never a step that converts old rows: here they only exist because the starter changed.
+- No raw SQL for what the schema builder can declare.
+- Then rebuild a disposable database and commit the regenerated `schema.ts`.
+
+**A project derived from it** follows this only until its first deployment. From then on an applied migration is history: editing it leaves two databases with different schemas and the same migration status. When the starter folds a change into a `create_*`, a deployed project does not copy that edit; it writes its own new migration, with whatever its rows need (below).
+
+Not sure which one you are in? Look for a deployment, not for commits, and ask before running anything that writes.
 
 ## Rules
 
@@ -25,13 +39,13 @@ Standard Lucid migrations — `BaseSchema` subclasses in `app/<mod>/database/mig
 - **Indexes**: declare with `table.index([...])` in the same migration. For lookup columns (`user_id`, `tenant_id`, `notifiable_id`), always add.
 - **Cross-module FKs live with the table's owner.** An `alter_table` or foreign-key column on another module's table belongs in that module's migration, not yours. If ownership is muddy, add a join table in your own module instead — don't reach into a table you don't own.
 
-## Leaving the seed (real data)
+## With real data (a deployed project)
 
-| Situation                                              | Decision                                                                                          |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| Unshipped starter, verified disposable DB              | Fold changes into `create_*`. Rebuild only if the original already ran.                           |
-| New table                                              | Add a migration in the owning module. Review pending files and run them.                          |
-| Shipped migration, retained data, or uncertain history | Add a new migration. If the target is uncertain, confirm it before executing commands that write. |
+| Situation                                             | Decision                                                                                          |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| The starter, or a project never deployed              | Fold changes into `create_*`. Rebuild the disposable database if the original already ran.        |
+| New table                                             | Add a migration in the owning module. Review pending files and run them.                          |
+| Deployed project, retained data, or uncertain history | Add a new migration. If the target is uncertain, confirm it before executing commands that write. |
 
 For a required field on populated rows, first allow old writers, backfill and check remaining nulls, then enforce the constraint when all writers supply it. Test both a fresh install and an upgrade from representative old rows. A code rollback does not revert schema changes. See [Parallel Change](https://martinfowler.com/bliki/ParallelChange.html).
 
@@ -42,7 +56,6 @@ For a required field on populated rows, first allow old writers, backfill and ch
 - Notifications migration (published by `adonis-inertia-notifications`, then moved into the module): `apps/web/app/notifications/database/migrations/1796144913058_create_inbox_notifications_table.ts`.
 - Second migration for related table: `apps/web/app/notifications/database/migrations/1783197502001_create_notification_preferences_table.ts`.
 - Committed schema output: `apps/web/app/core/database/schema.ts` (auto-generated on `migration:*`; commit alongside the migration).
-- Downstream memory of the convention: `feedback_starter_kit_migrations.md` (agent memory — same rule).
 
 ## Doc refs
 
@@ -52,7 +65,7 @@ For a required field on populated rows, first allow old writers, backfill and ch
 
 ## Workflow
 
-### Add a column before first deployment on a disposable database
+### Change a table of the starter
 
 1. Open `app/<mod>/database/migrations/<ts>_create_<table>_table.ts`.
 2. Insert the `table.<type>('column_name').nullable()` line in the appropriate section.
@@ -102,7 +115,8 @@ Lists every migration file and whether it's applied.
 
 ## Anti-patterns
 
-- ❌ Rewriting shipped history because a local database happens to be empty.
+- ❌ In the starter: an `alter_*` migration, or a data conversion between two of its own versions.
+- ❌ In a deployed project: rewriting an applied migration because a local database happens to be empty.
 - ❌ Running `migration:fresh` against a shared / production DB — destroys everything.
 - ❌ Adding a migration and forgetting to register its module's path in `config/database.ts` — the migration file is invisible.
 - ❌ Storing arbitrary JSON in a `json` column instead of `jsonb` — jsonb is queryable and indexable.

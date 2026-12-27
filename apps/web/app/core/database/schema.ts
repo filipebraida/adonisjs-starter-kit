@@ -66,7 +66,7 @@ export class ResetPasswordTokenSchema extends BaseModel {
   static $columns = ['createdAt', 'expiresAt', 'id', 'token', 'updatedAt', 'userId'] as const
   $columns = ResetPasswordTokenSchema.$columns
   @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime | null
+  declare createdAt: DateTime
   @column.dateTime()
   declare expiresAt: DateTime
   @column({ isPrimary: true })
@@ -76,7 +76,7 @@ export class ResetPasswordTokenSchema extends BaseModel {
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
   @column()
-  declare userId: number | null
+  declare userId: number
 }
 
 export class UserSchema extends BaseModel {

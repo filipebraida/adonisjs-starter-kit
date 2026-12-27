@@ -101,13 +101,14 @@ Load the matching skill before working. The source is `packages/skills/`; instal
 | Emails                                                        | `mail`               |
 | In-app notifications, SSE                                     | `notifications`      |
 | File uploads                                                  | `attachment`         |
-| Schema changes (check deployment history and target DB first) | `migrations`         |
+| Schema changes (edit the `create_*` here, or add if deployed) | `migrations`         |
 | Commits                                                       | `git-commit`         |
 
 ## Gotchas
 
 - `pnpm dev` may already be running on `:3333`, on the developer's database. For a throwaway server, use another `PORT` and your own `DB_*`.
 - `.claude/settings.json` denies reading `.env` and asks before `git push`. A headless run (`claude -p`) cannot answer an ask, so an unattended pipeline that pushes must override that rule.
+- The starter has no deployed database: a change to an existing table edits its `create_*` migration, and only a new table gets a new file. A derived project that is deployed does the opposite (`migrations` skill).
 - `app/core/database/schema.ts` and `.adonisjs/` are generated but committed: regenerate them, never edit them by hand.
 - `Model.query().update()` / `.delete()` skip the audit trail; write through the model when the change must be audited. The lint reports the direct form on `Auditable` models; an exception is a decision, see the `auditing` skill.
 - The commit hook runs ESLint with a cache, on the staged files only: a model that becomes `Auditable` does not recheck the files that write to it. `pnpm lint` and CI run without the cache.
