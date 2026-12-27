@@ -26,7 +26,7 @@ Inertia is the bridge between AdonisJS routes and React pages: controllers call 
 - **URLs**: never hardcode. `<Link route="route.name" routeParams={{ id }}>` from `@adonisjs/inertia/react` for links, `urlFor('route.name', { param: value }, { qs })` from `~/app/client` for programmatic visits and `href`s with a query string. Route names come from `.as('route.name')` in the module's `routes.ts`.
 - **Dates and numbers** go through `#core/ui/format/date` (`formatDate`, `formatDateTime`, `formatRelativeTime`) and `#core/ui/format/number` (`formatNumber`, `formatCurrency`, `formatPercent`) with the user's locale (`useTranslation().language`). No `toLocaleString` / `Intl` in a screen.
 - **Capability-gated UI**: `useCan(CAPABILITIES_<MOD>.x)` from `@adonis-agora/authz-react` for one check; `useAllows()` (`#core/ui/hooks/use_allows`) to filter a list in one render (nav items). Ask what the user can do, never which role they have — see [[authorization]].
-- **Modals**: the controller returns `inertia.modal('<mod>/<page>', props, { route: 'backdrop.route' })` (`adonis-inertia-modal`). The modal page returns `<PageModal title description>` from `#core/ui/components/page_modal` as its root (the title names the dialog, the description describes it) and receives a `close` render prop: Cancel calls it, and so does `onSuccess`. The close button, Esc and a click outside are already there, and a `<Form guard>` stands before all of them: no listener, focus or `<dialog>` handling in the page.
+- **Modals**: the controller returns `inertia.modal('<mod>/<page>', props, { route: 'backdrop.route' })` (`adonis-inertia-modal`). The modal page returns `<PageModal title description>` from `#core/ui/components/page_modal` as its root (the title names the dialog, the description describes it) and receives a `close` render prop: Cancel calls it, and so does `onSuccess`. The close button (translated), Esc and a click outside are already there, and a `<Form guard>` stands before all of them: no `onBeforeClose`, `closeLabel`, listener, focus or `<dialog>` handling in the page.
 - **Navigation between pages**: `router.visit(url)`; `router.reload({ only: ['propName'], async: true })` for partial reloads; `router.get/post/put/delete(url, data, options)` for programmatic form submits.
 - **Types**: server-generated data types come from an ace codegen; the client alias makes them available across pages. Don't duplicate the type in the page — `import type` from the codegen path.
 
@@ -55,6 +55,7 @@ Generic Inertia v3 knowledge, adapted to this kit — load the one you need:
 - AdonisJS Inertia — https://docs.adonisjs.com/guides/views-and-templates/inertia
 - Inertia.js React — https://inertiajs.com/client-side-setup
 - Inertia v3 forms — https://inertiajs.com/docs/v3/the-basics/forms
+- Modals — `apps/web/node_modules/adonis-inertia-modal/skills/adonis-inertia-modal/SKILL.md`
 - Tuyau (route-safe URLs) — https://tuyau.julr.dev/docs
 
 ## Workflow
@@ -154,6 +155,14 @@ export default function CreateEntityPage() {
 ```
 
 The `{ route: 'entities.index' }` backdrop tells the modal system what to render underneath.
+
+Anything else about the library (links, stacking, events, `useModal`, slow props, styling) is in the skill it ships, of the version installed. Nothing loads it by itself: read `apps/web/node_modules/adonis-inertia-modal/skills/adonis-inertia-modal/SKILL.md`, which says which page answers each task. Its setup is done here, and three of its examples have a kit version to use instead:
+
+| The package shows                        | In this kit                                                                                  |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `<Modal>` with `aria-*` and `closeLabel` | `<PageModal title description>`                                                              |
+| `onBeforeClose` to ask before discarding | `<Form guard>`: it also covers other pages, Back and a reload                                |
+| `onError` on the link, to tell a failure | Nothing: the general error toast tells it. An `onError` that tells it too would say it twice |
 
 ### Partial reload
 

@@ -51,7 +51,7 @@ File uploads are managed by [`@jrmc/adonis-attachment`](https://adonis-attachmen
 
 ## Doc refs
 
-- Package docs (v6) — https://adonis-attachment.jrmc.dev/ (and the skills in `node_modules/@jrmc/adonis-attachment/skills/`)
+- Package docs (v6) — https://adonis-attachment.jrmc.dev/ (and the skills in `apps/web/node_modules/@jrmc/adonis-attachment/skills/`)
 - AdonisJS Drive — https://docs.adonisjs.com/guides/digging-deeper/drive
 - VineJS file validation — https://vinejs.dev/docs/types/file
 

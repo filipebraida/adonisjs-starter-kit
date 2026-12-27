@@ -56,7 +56,7 @@ On the frontend the shared `authz` prop (`{ roles, permissions }`, built by `bui
 
 ## Doc refs
 
-- @adonis-agora/authz — https://github.com/DavideCarvalho/adonis-agora-authz (also the skills shipped in `node_modules/@adonis-agora/authz/skills/`)
+- @adonis-agora/authz — https://github.com/DavideCarvalho/adonis-agora-authz (also the skills shipped in `apps/web/node_modules/@adonis-agora/authz/skills/`)
 - AdonisJS Bouncer — https://docs.adonisjs.com/guides/security/authorization
 
 ## Workflow

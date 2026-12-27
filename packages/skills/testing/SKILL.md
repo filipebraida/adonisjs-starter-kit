@@ -118,6 +118,8 @@ using fake = emitter.fake(['user:registered']) // ✅
 - AdonisJS testing intro — https://docs.adonisjs.com/guides/testing/introduction
 - Fake mail / drive — https://docs.adonisjs.com/guides/digging-deeper/mail#fakes
 - Durable testing harness — `durable-reliability` skill in `apps/web/node_modules/@adonis-agora/durable/skills/`
+- Assertions for toasts, preferences and pauses — `apps/web/node_modules/adonis-inertia-notifications/docs/operate/testing.md`; how the kit uses them: [[notifications]]
+- The answer of a modal's route — `apps/web/node_modules/adonis-inertia-modal/docs/operate/testing.md`; its component examples are for an app without a Storybook: here that is a `play`
 
 ## Workflow
 
