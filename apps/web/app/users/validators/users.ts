@@ -63,7 +63,7 @@ export const inviteUserValidator = vine.create({
   role: role(),
 })
 
-/** The signed-in user's profile: name and an optional avatar image up to 1 MB. */
+/** The signed-in user's profile: name and an optional avatar image up to 1 MB. Null or absent keeps the current one. */
 export const updateProfileValidator = vine.create({
   fullName: vine.string().trim().minLength(3).maxLength(255),
   avatar: vine
@@ -71,7 +71,8 @@ export const updateProfileValidator = vine.create({
       extnames: ['png', 'jpg', 'jpeg', 'gif'],
       size: 1 * 1024 * 1024,
     })
-    .nullable(),
+    .nullable()
+    .optional(),
 })
 
 /** The signed-in user's new password, typed twice, and the current one. */

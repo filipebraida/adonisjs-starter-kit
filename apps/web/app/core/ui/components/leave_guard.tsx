@@ -37,10 +37,12 @@ interface LeaveGuardProps {
   ownVisitRef: React.RefObject<PendingVisit | null>
   /** Set when there is nothing to lose any more: the form was accepted, or the person agreed. */
   releasedRef: React.RefObject<boolean>
+  /** Filled here with the way out of a form closed in place. */
+  askRef: React.RefObject<AskToLeave | null>
 }
 
 /** `<Form guard>`: asks before an exit throws away what was changed. It listens only while something is. */
-export function LeaveGuard({ ownVisitRef, releasedRef }: LeaveGuardProps) {
+export function LeaveGuard({ ownVisitRef, releasedRef, askRef }: LeaveGuardProps) {
   const { t } = useTranslation()
   const { defaults, getFormData, isDirty, processing } = useFormContext()!
   const outcomeUnknown = use(FormFailureContext)?.outcomeUnknown ?? false
@@ -87,6 +89,20 @@ export function LeaveGuard({ ownVisitRef, releasedRef }: LeaveGuardProps) {
     returnFocusRef.current = document.activeElement as HTMLElement | null
     setLeave(() => go)
   })
+
+  const askToClose = useEffectEvent<AskToLeave>((close) =>
+    ask(() => {
+      releasedRef.current = true
+      close()
+    })
+  )
+
+  useEffect(() => {
+    askRef.current = (close) => askToClose(close)
+    return () => {
+      askRef.current = null
+    }
+  }, [askRef])
 
   useEffect(() => {
     if (!isDirty) return setStart()
@@ -137,12 +153,7 @@ export function LeaveGuard({ ownVisitRef, releasedRef }: LeaveGuardProps) {
     }
     navigation?.addEventListener('navigate', onNavigate)
 
-    const releaseModal = guardModal?.((close) =>
-      ask(() => {
-        releasedRef.current = true
-        close()
-      })
-    )
+    const releaseModal = guardModal?.((close) => askToClose(close))
 
     return () => {
       stopVisits()

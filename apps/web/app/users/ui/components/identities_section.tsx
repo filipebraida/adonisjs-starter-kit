@@ -1,7 +1,9 @@
 import { useState } from 'react'
 
 import { Field, FieldError, Form } from '#core/ui/components/form'
+import { FormFailure } from '#core/ui/components/form_failure'
 import { PasswordInput } from '#core/ui/components/password_input'
+import { SubmitButton } from '#core/ui/components/submit_button'
 import { formatDate } from '#core/ui/format/date'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 
@@ -77,34 +79,38 @@ function IdentityItem({ identity, canChange }: { identity: UserIdentityRow; canC
           options={{ preserveScroll: true }}
           onSuccess={() => setConfirming(false)}
         >
-          {({ processing }) => (
-            <FieldGroup
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') setConfirming(false)
-              }}
-            >
-              <Field name="currentPassword">
-                <FieldLabel htmlFor={`${provider}-password`}>
-                  {t('users.action.form.current_password.label')}
-                </FieldLabel>
-                <PasswordInput
-                  id={`${provider}-password`}
-                  name="currentPassword"
-                  autoComplete="current-password"
-                  required
-                />
-                <FieldError />
-              </Field>
-              <div className="flex gap-2">
-                <Button type="submit" disabled={processing}>
-                  {action}
-                </Button>
-                <Button type="button" variant="ghost" onClick={() => setConfirming(false)}>
-                  {t('users.action.actions.cancel')}
-                </Button>
-              </div>
-            </FieldGroup>
-          )}
+          <FieldGroup
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setConfirming(false)
+            }}
+          >
+            <Field name="currentPassword">
+              <FieldLabel htmlFor={`${provider}-password`}>
+                {t('users.action.form.current_password.label')}
+              </FieldLabel>
+              <PasswordInput
+                id={`${provider}-password`}
+                name="currentPassword"
+                autoComplete="current-password"
+                required
+              />
+              <FieldError />
+            </Field>
+            <div className="flex gap-2">
+              <SubmitButton>{action}</SubmitButton>
+              <Button type="button" variant="ghost" onClick={() => setConfirming(false)}>
+                {t('users.action.actions.cancel')}
+              </Button>
+            </div>
+            <FormFailure>
+              {t(
+                linkedAt ? 'users.identities.unlink_no_answer' : 'users.identities.link_no_answer',
+                {
+                  provider: name,
+                }
+              )}
+            </FormFailure>
+          </FieldGroup>
         </Form>
       )}
     </div>

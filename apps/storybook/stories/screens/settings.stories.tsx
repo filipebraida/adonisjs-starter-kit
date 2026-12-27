@@ -7,6 +7,13 @@ import type { Data } from "@generated/data";
 
 import SettingsPage from "@web/app/users/ui/pages/settings";
 
+import {
+  answer,
+  answeredByHand,
+  aWhile,
+  sent,
+  toasted,
+} from "../../src/form_server";
 import { helpRoutes } from "../../src/help_server";
 import { inertiaPage, inertiaRoute, SIGNED_IN } from "../../src/inertia_page";
 
@@ -535,5 +542,289 @@ export const PreferencesFailToLoad: Story = {
     await waitFor(() =>
       expect(switchOf(canvasElement, "team.mail")).toBeChecked(),
     );
+  },
+};
+
+type Msw = Parameters<NonNullable<Story["play"]>>[0]["msw"];
+
+const settings = () => ({
+  ...options("admin", { tokens: TOKENS }),
+  url: "/settings",
+});
+
+const NAME_REFUSED = "The fullName field must have at least 3 characters";
+
+/** The profile form, answered by the story, when it says so. */
+const profileByHand = {
+  beforeEach: ({ msw }: { msw: Msw }) =>
+    answeredByHand(msw, "put", "/settings/profile", SettingsPage, settings, {
+      fullName: NAME_REFUSED,
+    }),
+  render: () => page("admin", { tokens: TOKENS }),
+} satisfies Story;
+
+/** The picked photo and the name go together, once; a refusal loses neither. Saved, it reads again. */
+export const SavingTheProfile: Story = {
+  ...profileByHand,
+  async play({ canvas, canvasElement, userEvent }) {
+    await userEvent.click(canvas.getByRole("button", { name: "Edit" }));
+    // `userEvent.upload` only pretends `files`: the browser's `FormData` would not see it.
+    const picked = new DataTransfer();
+    picked.items.add(new File(["synthetic"], "me.png", { type: "image/png" }));
+    const photo = canvasElement.querySelector<HTMLInputElement>("#avatar")!;
+    photo.files = picked.files;
+    photo.dispatchEvent(new Event("change", { bubbles: true }));
+    const name = canvas.getByLabelText("Full name");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Al{Enter}{Enter}");
+    await userEvent.dblClick(canvas.getByRole("button", { name: "Save" }));
+    await expect(await canvas.findByText("Sending…")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Save" })).toHaveFocus();
+    await expect(sent).toHaveBeenCalledOnce();
+    answer("refused");
+    await expect(await canvas.findByText(NAME_REFUSED)).toBeVisible();
+    await expect(name).toHaveValue("Al");
+
+    await userEvent.type(name, "an{Enter}");
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
+    await expect(sent.mock.lastCall![0]).toContain('filename="me.png"');
+    await expect(sent.mock.lastCall![0]).toContain("Alan");
+    answer("accepted");
+    await waitFor(() =>
+      expect(canvas.queryByLabelText("Full name")).toBeNull(),
+    );
+  },
+};
+
+/** No answer: told once, under the actions, and why saving again does no harm. */
+export const SavingTheProfileWithoutAnAnswer: Story = {
+  ...profileByHand,
+  async play({ canvas, userEvent }) {
+    await userEvent.click(canvas.getByRole("button", { name: "Edit" }));
+    const name = canvas.getByLabelText("Full name");
+    await userEvent.type(name, " II{Enter}");
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    answer("no answer");
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "You can save again: it only repeats the same change.",
+    );
+    await aWhile();
+    await expect(toasted).not.toHaveBeenCalled();
+    await expect(sent).toHaveBeenCalledOnce();
+    await expect(name).toHaveFocus();
+    await expect((name as HTMLInputElement).value).toMatch(/ II$/);
+  },
+};
+
+/** The new token's form, answered by the story, when it says so. */
+const tokenByHand = {
+  beforeEach: ({ msw }: { msw: Msw }) =>
+    answeredByHand(msw, "post", "/settings/tokens", SettingsPage, settings, {
+      name: "The name field is invalid",
+    }),
+  render: () => page("admin", { tokens: TOKENS }),
+} satisfies Story;
+
+/** Sent once, with the keyboard left in the field; accepted, the dialog closes. */
+export const CreatingAToken: Story = {
+  ...tokenByHand,
+  async play({ canvas, userEvent }) {
+    await userEvent.click(canvas.getByRole("button", { name: "Create token" }));
+    const name = await screen.findByRole("textbox");
+    await waitFor(() => expect(name).toHaveFocus());
+    await userEvent.keyboard("CI{Enter}{Enter}");
+    await expect(await screen.findByText("Sending…")).toBeInTheDocument();
+    await expect(sent).toHaveBeenCalledOnce();
+    await expect(name).toHaveFocus();
+    answer("refused");
+    await expect(
+      await screen.findByText("The name field is invalid"),
+    ).toBeVisible();
+    await expect(name).toHaveValue("CI");
+
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
+    answer("accepted");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  },
+};
+
+/** No answer: adding again would make a second token, so the form sends to the list first. It closes without asking. */
+export const CreatingATokenWithoutAnAnswer: Story = {
+  ...tokenByHand,
+  async play({ canvas, userEvent }) {
+    await userEvent.click(canvas.getByRole("button", { name: "Create token" }));
+    const name = await screen.findByRole("textbox");
+    await waitFor(() => expect(name).toHaveFocus());
+    await userEvent.keyboard("CI{Enter}");
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    answer("no answer");
+    await expect(await screen.findByRole("alert")).toHaveTextContent(
+      "check the list before trying again",
+    );
+    await aWhile();
+    await expect(toasted).not.toHaveBeenCalled();
+    await expect(sent).toHaveBeenCalledOnce();
+    await expect(name).toHaveValue("CI");
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await expect(screen.queryByRole("alertdialog")).toBeNull();
+  },
+};
+
+const WRONG_PASSWORD = "This is not your current password.";
+
+/** The password form, answered by the story, when it says so. */
+const passwordByHand = {
+  beforeEach: ({ msw }: { msw: Msw }) =>
+    answeredByHand(msw, "put", "/settings/password", SettingsPage, settings, {
+      currentPassword: WRONG_PASSWORD,
+    }),
+  render: () => page("admin", { tokens: TOKENS }),
+} satisfies Story;
+
+const passwordFields = (
+  canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"],
+) =>
+  ["Current password", "New password", "Confirm password"].map((label) =>
+    canvas.getByLabelText<HTMLInputElement>(label),
+  );
+
+/** Sent once. Refused, the three are cleared and the confirmation waits again; saved, it closes. */
+export const SavingThePassword: Story = {
+  ...passwordByHand,
+  async play(context) {
+    const { canvas, userEvent } = context;
+    await openPasswordForm(context);
+    await userEvent.dblClick(canvas.getByRole("button", { name: "Save" }));
+    await expect(await canvas.findByText("Sending…")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Save" })).toHaveFocus();
+    await expect(sent).toHaveBeenCalledOnce();
+    answer("refused");
+    await expect(await canvas.findByText(WRONG_PASSWORD)).toBeVisible();
+    const fields = passwordFields(canvas);
+    for (const field of fields) await expect(field).toHaveValue("");
+    await expect(fields[2]).toBeDisabled();
+
+    await userEvent.type(fields[0], "old-password");
+    await userEvent.type(fields[1], "new-password-2");
+    await userEvent.type(fields[2], "new-password-2");
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
+    answer("accepted");
+    await waitFor(() =>
+      expect(canvas.queryByLabelText("Current password")).toBeNull(),
+    );
+  },
+};
+
+/** No answer: it may have been changed, and then the old one is refused. Told once; nothing is sent by itself. */
+export const SavingThePasswordWithoutAnAnswer: Story = {
+  ...passwordByHand,
+  async play(context) {
+    const { canvas, userEvent } = context;
+    await openPasswordForm(context);
+    await userEvent.keyboard("{Enter}");
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    answer("no answer");
+    await expect(await canvas.findByRole("alert")).toHaveTextContent(
+      "the change may have been saved: use the new password",
+    );
+    await aWhile();
+    await expect(toasted).not.toHaveBeenCalled();
+    await expect(sent).toHaveBeenCalledOnce();
+
+    // Only credentials: closing asks nothing, and takes them away.
+    await userEvent.keyboard("{Escape}");
+    await expect(screen.queryByRole("alertdialog")).toBeNull();
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Change password" }),
+    );
+    for (const field of passwordFields(canvas))
+      await expect(field).toHaveValue("");
+  },
+};
+
+/** A status and no page did not judge what was typed: it stays, masked, to be sent again or read. Only closing takes it away. */
+export const SavingThePasswordNotJudged: Story = {
+  ...passwordByHand,
+  async play(context) {
+    const { canvas, userEvent } = context;
+    await openPasswordForm(context);
+    const typed = passwordFields(canvas).map((field) => field.value);
+    let tries = 0;
+    for (const status of [403, 419, 429, 500]) {
+      tries += 1;
+      await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(sent).toHaveBeenCalledTimes(tries));
+      answer(status);
+      await waitFor(() => expect(toasted).toHaveBeenCalledTimes(tries));
+      const fields = passwordFields(canvas);
+      await expect(fields.map((field) => field.value)).toEqual(typed);
+      for (const field of fields)
+        await expect(field).toHaveAttribute("type", "password");
+    }
+    await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Change password" }),
+    );
+    for (const field of passwordFields(canvas))
+      await expect(field).toHaveValue("");
+  },
+};
+
+/** One linked account, or none, its confirmation answered by the story. */
+function identityByHand(linked: boolean): Story {
+  const identities = linked ? LINKED : [{ provider: "google", linkedAt: null }];
+  return {
+    beforeEach: ({ msw }) =>
+      answeredByHand(
+        msw,
+        linked ? "delete" : "post",
+        "/settings/identities/google",
+        SettingsPage,
+        () => ({ ...options("user", { identities }), url: "/settings" }),
+        { currentPassword: WRONG_PASSWORD },
+      ),
+    render: () => page("user", { identities }),
+  };
+}
+
+/** Asks to link or unlink, with the password, and gets no answer. */
+async function confirmWithoutAnAnswer(
+  { canvas, userEvent }: Parameters<NonNullable<Story["play"]>>[0],
+  action: string,
+) {
+  await userEvent.click(canvas.getByRole("button", { name: action }));
+  await userEvent.type(canvas.getByLabelText("Current password"), "a-guess");
+  await userEvent.dblClick(canvas.getByRole("button", { name: action }));
+  await expect(await canvas.findByText("Sending…")).toBeInTheDocument();
+  await expect(sent).toHaveBeenCalledOnce();
+  answer("no answer");
+  const alert = await canvas.findByRole("alert");
+  await aWhile();
+  await expect(toasted).not.toHaveBeenCalled();
+  await expect(sent).toHaveBeenCalledOnce();
+  return alert;
+}
+
+/** No answer to unlinking: it may be done, with the sessions closed, and the page shows it. */
+export const UnlinkingWithoutAnAnswer: Story = {
+  ...identityByHand(true),
+  async play(context) {
+    await expect(
+      await confirmWithoutAnAnswer(context, "Unlink Google"),
+    ).toHaveTextContent("it shows whether Google is still linked");
+  },
+};
+
+/** No answer to linking: nothing was linked, because Google was never asked. */
+export const LinkingWithoutAnAnswer: Story = {
+  ...identityByHand(false),
+  async play(context) {
+    await expect(
+      await confirmWithoutAnAnswer(context, "Link Google"),
+    ).toHaveTextContent("nothing is linked until you confirm at Google");
   },
 };

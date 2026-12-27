@@ -1,9 +1,9 @@
-import { use, useEffect } from 'react'
+import { useEffect } from 'react'
 import { WifiOff } from 'lucide-react'
 
 import { Alert, AlertDescription, AlertTitle } from '@workspace/ui/components/alert'
 
-import { FormFailureContext } from '#core/ui/components/form_context'
+import { useFormFailure } from '#core/ui/components/form_context'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 
 /**
@@ -13,19 +13,23 @@ import { useTranslation } from '#core/ui/hooks/use_translation'
  * do now is the screen's to say, as `children`: it knows what sending again
  * would repeat, such as an e-mail.
  */
-export function FormFailure({ children }: { children: React.ReactNode }) {
+export function FormFailure({
+  children,
+  className,
+}: {
+  children: React.ReactNode
+  className?: string
+}) {
   const { t } = useTranslation()
-  const failure = use(FormFailureContext)
-  const onShown = failure?.onShown
-  const count = failure?.count ?? 0
+  const { count, onShown } = useFormFailure('FormFailure')
 
-  useEffect(() => onShown?.(), [onShown])
+  useEffect(() => onShown(), [onShown])
 
   if (count === 0) return null
 
   return (
     // Keyed by the failure: the next one is a new alert, read out again.
-    <Alert key={count} variant="destructive">
+    <Alert key={count} variant="destructive" className={className}>
       <WifiOff aria-hidden />
       <AlertTitle>{t('core.form.no_answer.title')}</AlertTitle>
       <AlertDescription>

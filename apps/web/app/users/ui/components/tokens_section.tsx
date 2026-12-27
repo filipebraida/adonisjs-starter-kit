@@ -5,7 +5,7 @@ import { TokensActionDialog } from '#users/ui/components/tokens_action_dialog'
 import { TokensDeleteDialog } from '#users/ui/components/tokens_delete_dialog'
 
 import { type TFunction, useTranslation } from '#core/ui/hooks/use_translation'
-import { formatDate, formatRelativeTime } from '#core/ui/format/date'
+import { formatDateTime, formatRelativeTime } from '#core/ui/format/date'
 
 import { Button } from '@workspace/ui/components/button'
 import { CopyButton } from '@workspace/ui/components/copy-button'
@@ -143,7 +143,11 @@ export function TokensSection({ tokens, newToken, canCreate }: Props) {
 }
 
 function formatTokenMeta(token: Data.Users.Token, t: TFunction, locale: string) {
-  const created = formatDate(token.createdAt, locale, { dateStyle: 'medium' })
+  // Two tokens may share a name: the time tells apart one just created.
+  const created = formatDateTime(token.createdAt, locale, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  })
   const parts = [t('users.tokens.created_word', { date: created })]
 
   if (token.lastUsedAt) {

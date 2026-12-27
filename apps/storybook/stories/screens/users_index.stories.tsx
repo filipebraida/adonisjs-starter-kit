@@ -19,6 +19,14 @@ import EditUserPage from "@web/app/users/ui/pages/edit";
 import ListUsersPage from "@web/app/users/ui/pages/index";
 import InviteUserPage from "@web/app/users/ui/pages/invite";
 
+import {
+  answer,
+  answeredByHand as holdSubmits,
+  asInProduction,
+  aWhile,
+  sent,
+  toasted,
+} from "../../src/form_server";
 import { helpRoutes } from "../../src/help_server";
 import { inertiaPage, inertiaRoute, SIGNED_IN } from "../../src/inertia_page";
 
@@ -530,61 +538,22 @@ export const RefusedToAnotherAddress = answeredEdit(
 );
 
 type Msw = Parameters<NonNullable<Story["play"]>>[0]["msw"];
-type Answer = "accepted" | "refused" | "no answer";
-
-/** One call per request that reached the server. */
-const sent = fn();
-/** Answers the request in flight: until then, the form is sending. */
-let answer: (answer: Answer) => void;
-/** One call per error toast raised, with its title, an open one raised again included. */
-const toasted = fn();
 const OFFLINE = "You appear to be offline.";
-
-/** A request without a page of the app also shows a toast, in place of Inertia's dialog. */
-function asInProduction() {
-  const client = getNotificationsClient();
-  client?.configure({ errorToasts: true });
-  toasted.mockClear();
-  const seen = new Set<object>();
-  const stop = client?.toast?.store.subscribe(() => {
-    for (const toast of client.toast!.store.getSnapshot().toasts) {
-      if (toast.type !== "error" || toast.state === "closing") continue;
-      if (!seen.has(toast)) toasted(toast.title);
-      seen.add(toast);
-    }
-  });
-  return () => {
-    stop?.();
-    client?.configure({ errorToasts: false });
-  };
-}
 
 /** The edit modal over the list, its form answered by the story, when it says so. */
 const answeredByHand = {
   ...answeredEdit("/users?q=alan", "/users?q=alan", {}),
   beforeEach({ msw }: { msw: Msw }) {
-    sent.mockClear();
+    msw.use(http.get("/reports", () => HttpResponse.error()));
     const list = usersPage("admin", new URLSearchParams("q=alan"));
-    let errors = {};
-    msw.use(
-      http.get("/reports", () => HttpResponse.error()),
-      http.put("/users/3", async () => {
-        sent();
-        const given = await new Promise<Answer>((resolve) => {
-          answer = resolve;
-        });
-        if (given === "no answer") return HttpResponse.error();
-        errors = given === "refused" ? { email: REFUSED } : {};
-        // Nothing returned: the route below answers.
-      }),
-      inertiaRoute(
-        "/users/3",
-        ListUsersPage,
-        () => ({ ...list, url: "/users?q=alan", errors }),
-        "put",
-      ),
+    return holdSubmits(
+      msw,
+      "put",
+      "/users/3",
+      ListUsersPage,
+      () => ({ ...list, url: "/users?q=alan" }),
+      { email: REFUSED },
     );
-    return asInProduction();
   },
 } satisfies Story;
 
@@ -597,9 +566,6 @@ const box = ({
   offsetWidth,
   offsetHeight,
 }: HTMLElement) => [offsetLeft, offsetTop, offsetWidth, offsetHeight];
-
-/** Long enough for a toast on its way, or a request sent again by itself, to show up. */
-const aWhile = () => new Promise((resolve) => setTimeout(resolve, 150));
 
 const saveButton = () => screen.getByRole("button", { name: "Save" });
 const sending = () => screen.findByText("Sending…");
@@ -783,6 +749,43 @@ export const NoAnswerThenSentAgain: Story = {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await expect(pageAddress()).toBe("/users?q=alan");
     await expect(toasted).not.toHaveBeenCalled();
+  },
+};
+
+/** Refused, corrected and sent again to a server that never judges it: the first error is not the second try's result. */
+export const RefusedThenNotJudged: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    const email = await screen.findByLabelText("Email");
+    let tries = 0;
+    for (const unjudged of ["no answer", 403, 419, 500] as const) {
+      await userEvent.type(email, "x{Enter}");
+      tries += 1;
+      await waitFor(() => expect(sent).toHaveBeenCalledTimes(tries));
+      answer("refused");
+      // The first time, the modal may still be fading in.
+      await waitFor(() => expect(screen.getByText(REFUSED)).toBeVisible());
+
+      await userEvent.type(email, "y{Enter}");
+      tries += 1;
+      await waitFor(() => expect(sent).toHaveBeenCalledTimes(tries));
+      answer(unjudged);
+      await waitFor(() => expect(screen.queryByText(REFUSED)).toBeNull());
+      await expect((email as HTMLInputElement).value).toMatch(/xy$/);
+    }
+    await aWhile();
+    await expect(sent).toHaveBeenCalledTimes(tries);
+
+    // Still not saved, and judged again it shows the error of that try.
+    await userEvent.click(button("Cancel"));
+    await question(UNKNOWN);
+    await userEvent.click(button("Keep editing"));
+    await noQuestion();
+    await userEvent.type(email, "{Enter}");
+    tries += 1;
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(tries));
+    answer("refused");
+    await expect(await screen.findByText(REFUSED)).toBeVisible();
   },
 };
 
@@ -1716,5 +1719,167 @@ export const EditingOneself: Story = {
     await expect(
       screen.getByText("Needed only to change your e-mail or password."),
     ).toBeInTheDocument();
+  },
+};
+
+const EMAIL_TAKEN = "The email has already been taken";
+
+/** "New user" over the list, its form answered by the story, when it says so. */
+const createdByHand = {
+  ...CreateModal,
+  beforeEach({ msw }: { msw: Msw }) {
+    return holdSubmits(
+      msw,
+      "post",
+      "/users",
+      ListUsersPage,
+      () => ({ ...usersPage("admin", new URLSearchParams()), url: "/users" }),
+      { email: EMAIL_TAKEN },
+    );
+  },
+} satisfies Story;
+
+/** A new user, filled in with the keyboard and sent with Enter. */
+async function sendNewUser(userEvent: User) {
+  const name = await screen.findByLabelText("Full name");
+  await waitFor(() => expect(name).toHaveFocus());
+  await userEvent.keyboard("Alan Turing{Tab}alan@example.com{Enter}");
+  await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+  return screen.getByLabelText("Email");
+}
+
+/** Sent twice in a row: one user. Refused, what was typed stays; accepted, it closes without asking. */
+export const CreatingAUser: Story = {
+  ...createdByHand,
+  async play({ userEvent }) {
+    const email = await sendNewUser(userEvent);
+    await userEvent.keyboard("{Enter}");
+    await userEvent.dblClick(button("Add"));
+    await sending();
+    await expect(button("Add")).toHaveFocus();
+    await expect(sent).toHaveBeenCalledOnce();
+
+    answer("refused");
+    await expect(await screen.findByText(EMAIL_TAKEN)).toBeVisible();
+    await expect(email).toHaveValue("alan@example.com");
+    await expect(screen.getByLabelText("Full name")).toHaveValue("Alan Turing");
+
+    await userEvent.type(email, "{Enter}");
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
+    answer("accepted");
+    await modalClosed();
+    await expect(screen.queryByRole("alertdialog")).toBeNull();
+    await expect(await screen.findByText("User saved")).toBeInTheDocument();
+  },
+};
+
+/** No answer: told once, in the form, and why adding again is safe. Leaving asks. */
+export const CreatingWithoutAnAnswer: Story = {
+  ...createdByHand,
+  async play({ userEvent }) {
+    const email = await sendNewUser(userEvent);
+    answer("no answer");
+    await expect(await screen.findByRole("alert")).toHaveTextContent(
+      "if the user was created, the email shows as already in use",
+    );
+    await aWhile();
+    await expect(toasted).not.toHaveBeenCalled();
+    await expect(sent).toHaveBeenCalledOnce();
+    await expect(email).toHaveFocus();
+    await expect(email).toHaveValue("alan@example.com");
+    await userEvent.keyboard("{Escape}");
+    await question(UNKNOWN);
+  },
+};
+
+/** Nothing filled in, it closes at once; something typed, it asks and can be kept. */
+export const LeavingANewUser: Story = {
+  ...createdByHand,
+  async play({ userEvent }) {
+    const name = await screen.findByLabelText("Full name");
+    await waitFor(() => expect(name).toHaveFocus());
+    await userEvent.keyboard("Alan");
+    await userEvent.click(button("Cancel"));
+    await question();
+    await userEvent.click(button("Keep editing"));
+    await noQuestion();
+    await expect(name).toHaveValue("Alan");
+    await userEvent.clear(name);
+    await userEvent.click(button("Cancel"));
+    await expect(screen.queryByRole("alertdialog")).toBeNull();
+    await modalClosed();
+    await expect(sent).not.toHaveBeenCalled();
+  },
+};
+
+/** The invitation over the list, its form answered by the story, when it says so. */
+const invitedByHand = {
+  ...InviteModal,
+  beforeEach({ msw }: { msw: Msw }) {
+    return holdSubmits(
+      msw,
+      "post",
+      "/users/invite",
+      ListUsersPage,
+      () => ({ ...usersPage("admin", new URLSearchParams()), url: "/users" }),
+      { email: EMAIL_TAKEN },
+    );
+  },
+} satisfies Story;
+
+const NOTE = "Welcome! Your first review is on Monday.";
+
+/** An invitation with a note, sent once however often the button is pressed. */
+async function sendInvitation(userEvent: User) {
+  const email = await screen.findByLabelText("Email");
+  await waitFor(() => expect(email).toHaveFocus());
+  await userEvent.keyboard("alan@example.com");
+  await userEvent.type(screen.getByLabelText(/^Description/), NOTE);
+  await userEvent.dblClick(button("Send Invitation"));
+  await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+}
+
+/** Refused, the note stays; accepted, it closes without asking. */
+export const SendingAnInvitation: Story = {
+  ...invitedByHand,
+  async play({ userEvent }) {
+    await sendInvitation(userEvent);
+    await sending();
+    await expect(button("Send Invitation")).toHaveFocus();
+    await expect(sent).toHaveBeenCalledOnce();
+    answer("refused");
+    await expect(await screen.findByText(EMAIL_TAKEN)).toBeVisible();
+    await expect(screen.queryByText("Invitation sent")).toBeNull();
+    await expect(screen.getByLabelText(/^Description/)).toHaveValue(NOTE);
+
+    await userEvent.click(button("Send Invitation"));
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
+    answer("accepted");
+    await modalClosed();
+    await expect(screen.queryByRole("alertdialog")).toBeNull();
+    await expect(
+      await screen.findByText("Invitation sent"),
+    ).toBeInTheDocument();
+  },
+};
+
+/** No answer: told once, in the form, and why sending again mails nobody twice. Leaving asks, for the note. */
+export const InvitingWithoutAnAnswer: Story = {
+  ...invitedByHand,
+  async play({ userEvent }) {
+    await sendInvitation(userEvent);
+    answer("no answer");
+    await expect(await screen.findByRole("alert")).toHaveTextContent(
+      "the email shows as already taken and no second one goes out",
+    );
+    await aWhile();
+    await expect(toasted).not.toHaveBeenCalled();
+    await expect(screen.queryByText("Invitation sent")).toBeNull();
+    await expect(sent).toHaveBeenCalledOnce();
+    await userEvent.keyboard("{Escape}");
+    await question(UNKNOWN);
+    await userEvent.click(button("Keep editing"));
+    await noQuestion();
+    await expect(screen.getByLabelText(/^Description/)).toHaveValue(NOTE);
   },
 };

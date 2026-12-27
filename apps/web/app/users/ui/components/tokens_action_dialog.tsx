@@ -1,4 +1,6 @@
 import { Field, FieldError, Form } from '#core/ui/components/form'
+import { FormFailure } from '#core/ui/components/form_failure'
+import { SubmitButton } from '#core/ui/components/submit_button'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 
 import { Button } from '@workspace/ui/components/button'
@@ -37,7 +39,7 @@ export function TokensActionDialog({ open, onOpenChange }: Props) {
           onSuccess={() => onOpenChange(false)}
           className="contents"
         >
-          {({ processing, errors }) => (
+          {({ errors }) => (
             <>
               <Field name="name">
                 <FieldLabel htmlFor="name">{t('users.action.form.token.label')}</FieldLabel>
@@ -45,20 +47,18 @@ export function TokensActionDialog({ open, onOpenChange }: Props) {
                   id="name"
                   name="name"
                   placeholder={t('users.action.form.token.placeholder')}
-                  disabled={processing}
                   aria-invalid={!!errors.name}
                 />
                 <FieldError />
               </Field>
+              <FormFailure>{t('users.tokens.dialogs.add.no_answer')}</FormFailure>
               <DialogFooter>
                 <DialogClose asChild>
-                  <Button type="button" variant="outline" disabled={processing}>
+                  <Button type="button" variant="outline">
                     {t('users.action.actions.cancel')}
                   </Button>
                 </DialogClose>
-                <Button type="submit" disabled={processing}>
-                  {t('users.action.actions.add')}
-                </Button>
+                <SubmitButton>{t('users.action.actions.add')}</SubmitButton>
               </DialogFooter>
             </>
           )}

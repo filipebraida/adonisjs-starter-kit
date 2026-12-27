@@ -3,6 +3,7 @@ import { useFormContext } from '@inertiajs/react'
 
 import { Button } from '@workspace/ui/components/button'
 
+import { useFormFailure } from '#core/ui/components/form_context'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 
 /** Under this, an indicator would only blink. */
@@ -20,7 +21,8 @@ type SubmitButtonProps = Omit<
  */
 export function SubmitButton(props: SubmitButtonProps) {
   const { t } = useTranslation()
-  const processing = useFormContext()?.processing ?? false
+  useFormFailure('SubmitButton')
+  const { processing } = useFormContext()!
   const [slow, setSlow] = useState(false)
 
   useEffect(() => {

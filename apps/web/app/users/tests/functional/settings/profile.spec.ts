@@ -2,6 +2,7 @@ import drive from '@adonisjs/drive/services/main'
 import testUtils from '@adonisjs/core/services/test_utils'
 import fileGenerator from '@poppinss/file-generator'
 import { test } from '@japa/runner'
+import { attachmentManager } from '@jrmc/adonis-attachment'
 
 import env from '#start/env'
 import User from '#auth/models/user'
@@ -33,6 +34,38 @@ test.group('Endpoint PUT /settings/profile', (group) => {
     const avatar = await refreshed.avatar.get()
     assert.exists(avatar)
     assert.isTrue(await disk.exists(avatar!.attachment.path))
+  })
+
+  test('without a new picture, absent or null, the current one stays', async ({
+    client,
+    assert,
+  }) => {
+    using _disk = drive.fake(diskName)
+    const user = await UserFactory.merge({ fullName: 'Antes' }).create()
+    user.avatar.set(
+      await attachmentManager.createFromBuffer(Buffer.from('picture'), {
+        originalName: 'avatar.png',
+        mimeType: 'image/png',
+      })
+    )
+    await user.save()
+    const before = await user.avatar.get()
+
+    for (const body of [{ fullName: 'Ausente' }, { fullName: 'Nulo', avatar: null }]) {
+      const response = await client
+        .put('/settings/profile')
+        .loginAs(user)
+        .withCsrfToken()
+        .redirects(0)
+        .json(body)
+
+      response.assertStatus(302)
+      assert.equal(response.header('location'), '/settings')
+      const saved = await User.findOrFail(user.id)
+      assert.equal(saved.fullName, body.fullName)
+      const after = await saved.avatar.get()
+      assert.equal(after?.attachmentId, before!.attachmentId)
+    }
   })
 
   test('without auth redirects to login and changes no one', async ({ client, assert }) => {

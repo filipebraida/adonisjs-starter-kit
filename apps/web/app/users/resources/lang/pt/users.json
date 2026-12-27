@@ -78,7 +78,8 @@
     "impersonating": "Você está na conta desta pessoa: só ela troca a própria senha.",
     "new": "Nova senha",
     "not_set": "Você entra por um provedor, então esta conta não tem senha. Para criar uma, abra o link que enviamos ao seu e-mail.",
-    "send_link": "Enviar o link"
+    "send_link": "Enviar o link",
+    "no_answer": "Recarregue a página antes de tentar de novo. Se ela pedir para entrar, ou depois recusar a senha atual, a troca pode ter sido salva: use a senha nova."
   },
   "identities": {
     "title": "Contas vinculadas",
@@ -89,7 +90,9 @@
     "unlink": "Desvincular {provider}",
     "unlinked": "Conta desvinculada. As suas outras sessões foram encerradas.",
     "needs_password": "Crie uma senha antes, na seção acima: sem ela, você poderia ficar sem como entrar.",
-    "impersonating": "Você está agindo como este usuário: só ele muda por onde entra."
+    "impersonating": "Você está agindo como este usuário: só ele muda por onde entra.",
+    "link_no_answer": "Você pode tentar de novo: nada é vinculado até você confirmar no {provider}.",
+    "unlink_no_answer": "Recarregue a página antes de tentar de novo: ela mostra se {provider} continua vinculado. Talvez seja preciso entrar outra vez."
   },
   "profile": {
     "breadcrumbs": {
@@ -103,7 +106,8 @@
     "email": "E-mail",
     "role": "Papel",
     "not_set": "Não informado",
-    "no_role": "Nenhum"
+    "no_role": "Nenhum",
+    "no_answer": "Você pode salvar de novo: isso só repete a mesma alteração."
   },
   "tokens": {
     "breadcrumbs": {
@@ -119,7 +123,8 @@
     "dialogs": {
       "add": {
         "title": "Adicionar Token",
-        "description": "Preencha os detalhes abaixo para adicionar um novo token. Clique em salvar quando terminar."
+        "description": "Preencha os detalhes abaixo para adicionar um novo token. Clique em salvar quando terminar.",
+        "no_answer": "Recarregue a página e confira a lista antes de tentar de novo. Se um novo token foi criado e você não recebeu o valor, exclua-o antes de gerar outro."
       },
       "generated": {
         "title": "Token Gerado",
@@ -131,7 +136,8 @@
   "action": {
     "create": {
       "title": "Criar Usuário",
-      "description": "Preencha os dados abaixo para adicionar um novo usuário. Clique em adicionar quando terminar."
+      "description": "Preencha os dados abaixo para adicionar um novo usuário. Clique em adicionar quando terminar.",
+      "no_answer": "Você pode adicionar de novo: se o usuário foi criado, o e-mail aparece como já em uso."
     },
     "edit": {
       "title": "Editar Usuário",
@@ -243,7 +249,8 @@
     },
     "toast": {
       "title": "Convite enviado"
-    }
+    },
+    "no_answer": "Você pode enviar de novo: se o convite foi criado, o e-mail aparece como já em uso e nenhum segundo convite é enviado."
   },
   "emails": {
     "welcome": {

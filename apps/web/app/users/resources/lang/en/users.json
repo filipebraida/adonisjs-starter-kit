@@ -78,7 +78,8 @@
     "impersonating": "You are acting as this user: only they change their password.",
     "new": "New password",
     "not_set": "You sign in with a provider, so this account has no password. To set one, open the link we send to your e-mail.",
-    "send_link": "Send me the link"
+    "send_link": "Send me the link",
+    "no_answer": "Reload the page before trying again. If it asks you to sign in, or then refuses your current password, the change may have been saved: use the new password."
   },
   "identities": {
     "title": "Linked accounts",
@@ -89,7 +90,9 @@
     "unlink": "Unlink {provider}",
     "unlinked": "Account unlinked. Your other sessions were closed.",
     "needs_password": "Set a password first, in the section above: without one, you could lose the way in.",
-    "impersonating": "You are acting as this user: only they change what signs them in."
+    "impersonating": "You are acting as this user: only they change what signs them in.",
+    "link_no_answer": "You can try again: nothing is linked until you confirm at {provider}.",
+    "unlink_no_answer": "Reload the page before trying again: it shows whether {provider} is still linked. You may have to sign in again."
   },
   "profile": {
     "breadcrumbs": {
@@ -103,7 +106,8 @@
     "email": "E-mail",
     "role": "Role",
     "not_set": "Not set",
-    "no_role": "None"
+    "no_role": "None",
+    "no_answer": "You can save again: it only repeats the same change."
   },
   "tokens": {
     "breadcrumbs": {
@@ -119,7 +123,8 @@
     "dialogs": {
       "add": {
         "title": "Add Token",
-        "description": "Fill in the details below to add a new token. Click save when you're done."
+        "description": "Fill in the details below to add a new token. Click save when you're done.",
+        "no_answer": "Reload the page and check the list before trying again. If a new token was created and you did not get its value, delete it before adding another."
       },
       "generated": {
         "title": "Token Generated",
@@ -131,7 +136,8 @@
   "action": {
     "create": {
       "title": "Create User",
-      "description": "Fill in the details below to add a new user. Click add when you're done."
+      "description": "Fill in the details below to add a new user. Click add when you're done.",
+      "no_answer": "You can add again: if the user was created, the email shows as already in use."
     },
     "edit": {
       "title": "Edit User",
@@ -243,7 +249,8 @@
     },
     "toast": {
       "title": "Invitation sent"
-    }
+    },
+    "no_answer": "You can send it again: if the invitation was created, the email shows as already taken and no second one goes out."
   },
   "emails": {
     "welcome": {

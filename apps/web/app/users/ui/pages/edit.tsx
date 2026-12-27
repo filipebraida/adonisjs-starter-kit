@@ -79,9 +79,7 @@ export default function EditUserPage({
                 </Button>
                 <SubmitButton>{t('users.action.actions.save')}</SubmitButton>
               </footer>
-              <div className="mt-4 empty:hidden">
-                <FormFailure>{t('users.action.edit.no_answer')}</FormFailure>
-              </div>
+              <FormFailure className="mt-4">{t('users.action.edit.no_answer')}</FormFailure>
             </>
           )}
         </Form>

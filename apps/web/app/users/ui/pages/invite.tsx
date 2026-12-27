@@ -17,8 +17,10 @@ import { Textarea } from '@workspace/ui/components/textarea'
 import { toast } from '#core/ui/app/toast'
 
 import { Field, FieldError, Form } from '#core/ui/components/form'
+import { FormFailure } from '#core/ui/components/form_failure'
 import { initialFocus } from '#core/ui/components/initial_focus'
 import { PageModal } from '#core/ui/components/page_modal'
+import { SubmitButton } from '#core/ui/components/submit_button'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 import { userRoles } from '#users/ui/components/users_types'
 import { ROLES } from '#auth/enums/role'
@@ -52,6 +54,7 @@ export default function InviteUserPage({
       {({ close }) => (
         <Form
           ref={formRef}
+          guard
           route="users.invite.handle"
           options={{ preserveScroll: true }}
           onSuccess={() => {
@@ -61,7 +64,7 @@ export default function InviteUserPage({
           }}
           className="space-y-4"
         >
-          {({ errors, processing }) => (
+          {({ errors }) => (
             <>
               <Field name="email">
                 <FieldLabel htmlFor="email">{t('users.invite.form.email.label')}</FieldLabel>
@@ -115,10 +118,11 @@ export default function InviteUserPage({
                 <Button type="button" variant="outline" onClick={close}>
                   {t('users.invite.actions.cancel')}
                 </Button>
-                <Button type="submit" disabled={processing}>
+                <SubmitButton>
                   {t('users.invite.actions.submit')} <Send />
-                </Button>
+                </SubmitButton>
               </footer>
+              <FormFailure>{t('users.invite.no_answer')}</FormFailure>
             </>
           )}
         </Form>

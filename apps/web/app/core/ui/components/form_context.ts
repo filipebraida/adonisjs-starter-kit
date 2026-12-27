@@ -1,4 +1,4 @@
-import { createContext } from 'react'
+import { createContext, use } from 'react'
 
 export type FormErrors = Record<string, string | string[] | undefined>
 
@@ -11,6 +11,16 @@ export const FormErrorsContext = createContext<FormErrors | undefined>(undefined
 export const FormFailureContext = createContext<
   { count: number; outcomeUnknown: boolean; onShown: () => () => void } | undefined
 >(undefined)
+
+/** Outside the project's `<Form>` a piece of it would be there and never tell anything: better to break at once. */
+export function useFormFailure(piece: string) {
+  const failure = use(FormFailureContext)
+  if (!failure) {
+    throw new Error(`<${piece}> works only inside <Form> from #core/ui/components/form`)
+  }
+  return failure
+}
+
 /** Asks before leaving when there is something to lose, and runs `leave` when there is not or the person agrees. */
 export type AskToLeave = (leave: () => void) => void
 

@@ -6,6 +6,7 @@ import { useModal } from 'adonis-inertia-modal/react'
 
 import { claimRequestFailure } from '#core/ui/app/toast'
 import {
+  type AskToLeave,
   type FormErrors,
   FormErrorsContext,
   FormFailureContext,
@@ -22,8 +23,9 @@ type FormSlotProps = InertiaChildren extends
   : never
 
 type AppFormProps = Record<string, unknown> & {
-  children: React.ReactNode | ((props: FormSlotProps) => React.ReactNode)
-  /** Asks before an exit throws away what was changed: the page-modal, another page, Back, a reload. */
+  /** `leave` closes a form that is not a page of its own: with `guard`, it asks first when something was changed. */
+  children: React.ReactNode | ((props: FormSlotProps & { leave: AskToLeave }) => React.ReactNode)
+  /** Asks before an exit throws away what was changed: the page-modal, another page, Back, a reload, `leave`. */
   guard?: boolean
 }
 
@@ -52,6 +54,13 @@ export function Form(props: AppFormProps) {
   // For the guard: the form's own submit is not an exit, and once accepted there is nothing to lose.
   const ownVisitRef = React.useRef<PendingVisit | null>(null)
   const releasedRef = React.useRef(false)
+  const askRef = React.useRef<AskToLeave | null>(null)
+  const leave = React.useCallback<AskToLeave>(
+    (go) => (askRef.current ? askRef.current(go) : go()),
+    []
+  )
+  // The errors on screen are of the last try the server judged: one it did not judge has none.
+  const formRef = React.useRef<Pick<FormSlotProps, 'clearErrors'> | null>(null)
   const failureShownRef = React.useRef(false)
   const [failures, setFailures] = React.useState(0)
   const [outcomeUnknown, setOutcomeUnknown] = React.useState(false)
@@ -103,6 +112,7 @@ export function Form(props: AppFormProps) {
     onNetworkError: (error) => {
       setFailures((count) => count + 1)
       setOutcomeUnknown(true)
+      formRef.current?.clearErrors()
       // Told in the form, this failure is not told by a toast too. Only here is
       // it in time: later, in an effect, the toast may already be open.
       const shown = failureShownRef.current
@@ -115,6 +125,7 @@ export function Form(props: AppFormProps) {
     onHttpException: (response) => {
       setFailures(0)
       if (response.status >= 500) setOutcomeUnknown(true)
+      formRef.current?.clearErrors()
       return given.onHttpException?.(response)
     },
     // Also after a failure, a cancel or an interruption.
@@ -129,13 +140,16 @@ export function Form(props: AppFormProps) {
       // Saved and still on screen, what was sent is what the next change is compared with.
       setDefaultsOnSuccess={guard}
       {...(formProps as any)}
+      ref={formRef}
       options={submitOptions}
     >
       {(slotProps) => (
         <FormErrorsContext value={slotProps.errors as FormErrors | undefined}>
           <FormFailureContext value={failure}>
-            {typeof children === 'function' ? children(slotProps) : children}
-            {guard && <LeaveGuard ownVisitRef={ownVisitRef} releasedRef={releasedRef} />}
+            {typeof children === 'function' ? children({ ...slotProps, leave }) : children}
+            {guard && (
+              <LeaveGuard ownVisitRef={ownVisitRef} releasedRef={releasedRef} askRef={askRef} />
+            )}
           </FormFailureContext>
         </FormErrorsContext>
       )}
