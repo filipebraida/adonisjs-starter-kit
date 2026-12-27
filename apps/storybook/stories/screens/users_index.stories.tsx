@@ -1,6 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, waitFor, within } from "storybook/test";
+import { expect, fn, screen, waitFor, within } from "storybook/test";
 
+import { Input } from "@workspace/ui/components/input";
+import { Label } from "@workspace/ui/components/label";
+
+import { Form } from "@web/app/core/ui/components/form";
+import { PageModal } from "@web/app/core/ui/components/page_modal";
 import CreateUserPage from "@web/app/users/ui/pages/create";
 import EditUserPage from "@web/app/users/ui/pages/edit";
 import ListUsersPage from "@web/app/users/ui/pages/index";
@@ -299,6 +304,154 @@ export const InviteModal: Story = {
     await expect(email).toHaveValue("ana@");
   },
 };
+
+const REFUSED = "The Email field must be a valid email address";
+
+/** The address Inertia keeps for the page: the board's own bar shows the story's. */
+const pageAddress = () => window.history.state.page.url;
+
+/** The edit modal over the list at `opened`; the server answers the form at `answered`. */
+function answeredEdit(
+  opened: string,
+  answered: string,
+  errors: Record<string, string>,
+): Story {
+  const list = usersPage("admin", new URL(opened, "http://board").searchParams);
+  return {
+    beforeEach({ msw }) {
+      msw.use(
+        inertiaRoute(
+          "/users/3",
+          ListUsersPage,
+          () => ({ ...list, url: answered, errors }),
+          "put",
+        ),
+      );
+    },
+    render: () =>
+      inertiaPage(ListUsersPage, {
+        url: opened,
+        ...list,
+        modal: {
+          component: "users/edit",
+          Page: EditUserPage,
+          props: {
+            user: {
+              id: 3,
+              fullName: "Alan Turing",
+              email: "alan@example.com",
+              roles: ["user"],
+            },
+            isSelf: false,
+            institutionalRoles: ["reviewer"],
+            canManageRoles: true,
+            canGrantAdmin: true,
+          },
+        },
+      }),
+    async play({ userEvent }) {
+      const email = await screen.findByLabelText("Email");
+      await userEvent.clear(email);
+      await userEvent.type(email, "alan@{Enter}");
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await expect(pageAddress()).toBe(answered);
+    },
+  };
+}
+
+/** Refused at the same address, however the server spells it: the modal stays and so does the address. */
+function refusedEdit(opened: string, answered: string): Story {
+  return {
+    ...answeredEdit(opened, answered, { email: REFUSED }),
+    async play({ userEvent }) {
+      const email = await screen.findByLabelText("Email");
+      await userEvent.clear(email);
+      await userEvent.type(email, "alan@{Enter}");
+      await expect(await screen.findByText(REFUSED)).toBeVisible();
+      await expect(
+        screen.getByRole("dialog", { name: "Edit User" }),
+      ).toBeVisible();
+      await expect(screen.getByLabelText("Email")).toHaveValue("alan@");
+      await expect(pageAddress()).toBe(opened);
+    },
+  };
+}
+
+/** Refused over a list filtered from its own controls: the modal stays, with what was typed and the error. */
+export const RefusedOverAFilter = refusedEdit(
+  "/users?q=alan&roles[]=user",
+  "/users?q=alan&roles[]=user",
+);
+
+/** The same from a pasted link, whose brackets came encoded and come back plain. */
+export const RefusedOverAPastedLink = refusedEdit(
+  "/users?roles%5B%5D=user",
+  "/users?roles[]=user",
+);
+
+/** The same with signs the browser leaves as typed and the server encodes. */
+export const RefusedOverASearchWithSigns = refusedEdit(
+  "/users?q=(alan)%20!*&roles[]=user",
+  "/users?q=%28alan%29%20%21%2A&roles[]=user",
+);
+
+const onBeforeUpdate = fn();
+
+function FormWithACallback() {
+  return (
+    <PageModal title="Edit User" description="A form with its own callback.">
+      {() => (
+        <Form
+          route="users.update"
+          routeParams={{ id: 3 }}
+          options={{ onBeforeUpdate }}
+        >
+          <Label htmlFor="email">Email</Label>
+          <Input id="email" name="email" defaultValue="alan@example.com" />
+        </Form>
+      )}
+    </PageModal>
+  );
+}
+
+const pasted = refusedEdit("/users?roles%5B%5D=user", "/users?roles[]=user");
+
+/** A form's own `onBeforeUpdate` still runs, once, with the page as it will be applied. */
+export const RefusedWithACallback: Story = {
+  ...pasted,
+  render: () =>
+    inertiaPage(ListUsersPage, {
+      url: "/users?roles%5B%5D=user",
+      ...usersPage("admin", new URLSearchParams("roles[]=user")),
+      modal: { component: "users/edit", Page: FormWithACallback, props: {} },
+    }),
+  async play({ userEvent }) {
+    onBeforeUpdate.mockClear();
+    const email = await screen.findByLabelText("Email");
+    await userEvent.type(email, "{Enter}");
+    await waitFor(() => expect(onBeforeUpdate).toHaveBeenCalledOnce());
+    await expect(onBeforeUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ url: "/users?roles%5B%5D=user" }),
+    );
+    await expect(
+      screen.getByRole("dialog", { name: "Edit User" }),
+    ).toBeVisible();
+  },
+};
+
+/** Accepted, the modal closes and the page takes the server's address, spelled its way. */
+export const AcceptedOverAPastedLink = answeredEdit(
+  "/users?roles%5B%5D=user",
+  "/users?roles[]=user",
+  {},
+);
+
+/** Refused but sent to another address: that is a navigation, and it is followed. */
+export const RefusedToAnotherAddress = answeredEdit(
+  "/users?roles[]=user",
+  "/users",
+  { email: REFUSED },
+);
 
 /** Deleting asks for the e-mail; giving up with the keyboard returns to the row it started from. */
 export const DeleteFromTheRow: Story = {
