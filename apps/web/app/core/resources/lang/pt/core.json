@@ -72,6 +72,7 @@
       "title": "Erro no servidor",
       "description": "Desculpe o transtorno. Tente de novo mais tarde."
     },
+    "outcome_unknown": "Não dá para saber se a operação foi concluída. Confira antes de tentar de novo.",
     "actions": {
       "back": "Voltar",
       "home": "Ir para o início"

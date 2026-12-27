@@ -18,6 +18,7 @@ export default class RoleHasMembersException extends Exception {
 
     // The key: the toast is translated when it is delivered, in that request's locale.
     ctx.toast.error('errors.E_ROLE_HAS_MEMBERS').values({ total: error.total })
-    ctx.response.redirect().back()
+    ctx.session.flashInputErrors({ [error.code!]: error.code! })
+    ctx.response.redirect().withQs().back()
   }
 }

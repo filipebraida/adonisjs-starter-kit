@@ -8,6 +8,10 @@ export const appKey = env.get('APP_KEY')
 
 export const appUrl = env.get('APP_URL')
 
+// Where a page opened by its address leads when it is refused: one that refuses
+// nobody, signed in or not, or the redirects would not end.
+export const refusedPageRedirectRoute = 'marketing.show'
+
 export const http = defineConfig({
   generateRequestId: true,
   allowMethodSpoofing: false,

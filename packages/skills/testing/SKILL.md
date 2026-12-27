@@ -146,12 +146,12 @@ Cover: **unauth** (302 → /login), **forbidden** (via `.withInertia()` + `db.as
 
 ### Testing authorization in an Inertia app
 
-The exception handler for `E_AUTHORIZATION_FAILURE` branches on `Accept`:
+The exception handler answers `E_AUTHORIZATION_FAILURE` by who asks:
 
-- **JSON**: returns **403**.
-- **HTML / Inertia** (what the real client sends): flashes + `redirect().back()` → **302**.
+- **JSON** and **Inertia** (`.withInertia()`, what the real client sends): **403**, for Inertia without a page.
+- **A page opened by its address**: a toast and a redirect to a fixed page → **302**.
 
-`.assertStatus(403)` on `.accept('json')` exercises a code path the UI never triggers. Assert the **effect** — the state that would change if the block failed:
+The status does not prove that nothing changed. Assert the **effect** — the state that would change if the block failed:
 
 ```ts
 test('non-owner cannot delete another user\'s post', async ({ client, db }) => {
@@ -173,6 +173,7 @@ test('non-owner cannot delete another user\'s post', async ({ client, db }) => {
 Rules of thumb:
 
 - Ownership tests use `.withInertia()` + `db.assertMissing` / `db.assertHas` to check the effect.
+- A refusal that redirects must leave an error, or Inertia calls it a success: `errorsAfter` in `app/core/tests/functional/errors/refused_mutation.spec.ts`.
 - Only assert status codes when the client cares about the exact number (422, `Location: /login`).
 
 ### Unit spec for an action
@@ -287,7 +288,7 @@ const auth = { use: () => ({ login }) } as unknown as Parameters<Action['handle'
 - ❌ Real network / mail / drive calls in tests — flaky, slow, sometimes sends real emails.
 - ❌ POST/PUT/DELETE without `.withCsrfToken()` — will 403.
 - ❌ Asserting redirect location on a JSON call — chain `.accept('json')` instead.
-- ❌ Asserting the exception handler's 302 as if it were the policy's return — assert the resource state (`assertHas` / `assertMissing`), not the redirect.
+- ❌ Asserting the exception handler's status as if it were the policy's return — assert the resource state (`assertHas` / `assertMissing`), not the redirect.
 - ❌ Sharing state between tests via module-level variables — transaction rollback doesn't clean JS state.
 - ❌ Testing controllers directly (instantiate + call handler) — go through `client` so middleware, validators and policies actually run.
 - ❌ Faking the emitter _and_ expecting the listener to run — the fake swallows the event.

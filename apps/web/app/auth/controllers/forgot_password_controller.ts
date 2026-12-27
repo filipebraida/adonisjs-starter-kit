@@ -35,6 +35,7 @@ export default class ForgotPasswordController {
     )
 
     if (!sent) {
+      session.flashInputErrors({ E_TOO_MANY_REQUESTS: 'E_TOO_MANY_REQUESTS' })
       if (await auth.check()) {
         toast.error('errors.E_TOO_MANY_REQUESTS')
         return response.redirect().back()

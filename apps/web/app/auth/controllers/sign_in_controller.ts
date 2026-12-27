@@ -44,6 +44,7 @@ export default class SignInController {
 
     if (errors) {
       session.flash('error', i18n.t('errors.E_TOO_MANY_REQUESTS'))
+      session.flashInputErrors({ E_TOO_MANY_REQUESTS: 'E_TOO_MANY_REQUESTS' })
       return response.redirect().toRoute('auth.sign_in.show')
     }
 

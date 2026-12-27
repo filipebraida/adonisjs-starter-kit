@@ -3,6 +3,7 @@ import { allParts } from 'adonis-inertia-notifications/client/all'
 import { transmitRealtime } from 'adonis-inertia-notifications/client/transmit'
 import {
   NotificationsProvider,
+  getNotificationsClient,
   initNotifications,
   setIconResolver,
   setTranslations,
@@ -41,8 +42,6 @@ export function startNotifications() {
   return initNotifications({
     parts: allParts({
       realtime: transmitRealtime(),
-      // In development Inertia's dialog shows the AdonisJS error page, which a toast would hide.
-      errorToasts: import.meta.env.PROD,
       arrivalToasts: 'requested',
       // The unread count in the tab's title and a sound: nothing to ask the user for.
       alerts: { titleCount: true, sound: true },
@@ -61,10 +60,28 @@ function labelsFor(language: string): NotificationLabels {
 /**
  * The same texts for what the package makes outside React, in the browser:
  * error toasts, the toast of a notification that arrives, of a failed action.
+ * It turns the error toasts on too, whose own texts come from the kit's table.
  * Never on the server, where this table is shared by every request.
  */
 export function translateNotifications(i18n: I18n) {
-  const apply = (language: string) => setTranslations(labelsFor(language), { replace: true })
+  const apply = (language: string) => {
+    setTranslations(labelsFor(language), { replace: true })
+    getNotificationsClient()?.configure({
+      errorToasts: {
+        // What a form is answered when its record is gone; a page has its own.
+        404: {
+          title: i18n.t('core.errors.not_found.title'),
+          description: i18n.t('core.errors.not_found.description'),
+        },
+        // It may come after the commit: neither "saved" nor "not saved" is known.
+        // In development Inertia's dialog shows the AdonisJS error page, which a toast would hide.
+        default: import.meta.env.PROD && {
+          title: i18n.t('core.errors.server_error.title'),
+          description: i18n.t('core.errors.outcome_unknown'),
+        },
+      },
+    })
+  }
   apply(i18n.language)
   i18n.on('languageChanged', apply)
 }

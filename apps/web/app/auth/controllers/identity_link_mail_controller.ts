@@ -30,8 +30,12 @@ export default class IdentityLinkMailController {
       return true
     })
 
-    if (sent) session.flash('success', i18n.t('auth.link_identity.sent'))
-    else session.flash('error', i18n.t('errors.E_TOO_MANY_REQUESTS'))
+    if (sent) {
+      session.flash('success', i18n.t('auth.link_identity.sent'))
+    } else {
+      session.flash('error', i18n.t('errors.E_TOO_MANY_REQUESTS'))
+      session.flashInputErrors({ E_TOO_MANY_REQUESTS: 'E_TOO_MANY_REQUESTS' })
+    }
     return response.redirect().toRoute('social.link.show')
   }
 

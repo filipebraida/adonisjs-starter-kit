@@ -1,4 +1,4 @@
-import app from '@adonisjs/core/services/app'
+import { Exception } from '@adonisjs/core/exceptions'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { errors as limiterErrors, LimiterResponse } from '@adonisjs/limiter'
 import { test } from '@japa/runner'
@@ -7,6 +7,27 @@ import { assertToast } from 'adonis-inertia-notifications/testing'
 import { ROLES } from '#auth/enums/role'
 import { UserFactory } from '#auth/database/factories/user'
 import { withRole } from '#tests/helpers/rbac'
+
+const SECRET = 'connection to db.internal refused'
+
+/** What the handler answers in production to a PUT that throws. */
+async function answered(error: Error, headers: Record<string, string>) {
+  const { default: HttpExceptionHandler } = await import('#core/exceptions/handler')
+  const handler = Object.assign(new HttpExceptionHandler(), {
+    debug: false,
+    renderStatusPages: true,
+  })
+  const ctx = await testUtils.createHttpContext()
+  ctx.request.request.method = 'PUT'
+  Object.assign(ctx.request.request.headers, {
+    accept: 'text/html, application/xhtml+xml',
+    referer: '/users?q=ana',
+    ...headers,
+  })
+  await handler.handle(error, ctx)
+  const content = ctx.response.content?.[0]
+  return { ctx, body: typeof content === 'string' ? content : JSON.stringify(content ?? '') }
+}
 
 test.group('Exception handler', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
@@ -53,32 +74,21 @@ test.group('Exception handler', (group) => {
     assert.isString(response.body().message)
   })
 
-  test('E_TOO_MANY_REQUESTS on a page goes back with a toast, keeping the limit headers', async ({
+  test('E_TOO_MANY_REQUESTS in an Inertia form is a 429 without a page, keeping the limit headers', async ({
     assert,
   }) => {
-    const { default: HttpExceptionHandler } = await import('#core/exceptions/handler')
-    const i18n = await app.container.make('i18n')
-    // A throttled Inertia form post from a signed-in page (the kit's ready-made
-    // `throttle` middleware, start/limiter.ts, throws exactly this).
-    const ctx = await testUtils.createHttpContext()
-    ctx.request.request.headers['x-inertia'] = 'true'
-    ctx.request.request.headers['accept'] = 'text/html, application/xhtml+xml'
-    ctx.request.request.headers['referer'] = '/settings'
-    Object.defineProperty(ctx, 'i18n', { value: i18n.locale('en'), configurable: true })
-    const error = new limiterErrors.E_TOO_MANY_REQUESTS(
-      new LimiterResponse({ limit: 10, remaining: 0, consumed: 11, availableIn: 600 })
+    // What the kit's ready-made `throttle` middleware (start/limiter.ts) throws.
+    const { ctx } = await answered(
+      new limiterErrors.E_TOO_MANY_REQUESTS(
+        new LimiterResponse({ limit: 10, remaining: 0, consumed: 11, availableIn: 600 })
+      ),
+      { 'x-inertia': 'true' }
     )
 
-    await new HttpExceptionHandler().handle(error, ctx)
-
-    assert.equal(ctx.response.getStatus(), 302)
-    assert.equal(ctx.response.getHeader('location'), '/settings')
+    assert.equal(ctx.response.getStatus(), 429)
     assert.equal(ctx.response.getHeader('retry-after'), 600)
-    const toasts = ctx.toast.drain(ctx.i18n)
-    assert.deepEqual(
-      toasts.map((t) => [t.type, t.title]),
-      [['error', 'Too many attempts, please try again later.']]
-    )
+    assert.isUndefined(ctx.response.getHeader('location'))
+    assert.isUndefined(ctx.response.getHeader('x-inertia'))
   })
 
   test('E_TOO_MANY_REQUESTS in JSON keeps the limiter answer', async ({ assert }) => {
@@ -95,6 +105,40 @@ test.group('Exception handler', (group) => {
     assert.isTrue(ctx.toast.isEmpty())
   })
 
+  // Without a page of Inertia the form stays, with what was typed, and `onSuccess` does not run.
+  test('an error in an Inertia form keeps its status, without a page nor its message')
+    .with([{ status: 404 }, { status: 500 }, { status: 503 }])
+    .run(async ({ assert }, { status }) => {
+      const { ctx, body } = await answered(new Exception(SECRET, { status }), {
+        'x-inertia': 'true',
+      })
+
+      assert.equal(ctx.response.getStatus(), status)
+      assert.isUndefined(ctx.response.getHeader('location'))
+      assert.isUndefined(ctx.response.getHeader('x-inertia'))
+      assert.isNotEmpty(body)
+      assert.notInclude(body, SECRET)
+    })
+
+  test('an internal error in JSON keeps its shape, without its message')
+    .with([{ accept: 'application/json' }, { accept: 'application/vnd.api+json' }])
+    .run(async ({ assert }, { accept }) => {
+      const { ctx, body } = await answered(new Error(SECRET), { accept })
+
+      assert.equal(ctx.response.getStatus(), 500)
+      assert.notInclude(body, SECRET)
+      assert.include(body, 'Internal server error')
+    })
+
+  test('a refusal in JSON keeps its message', async ({ assert }) => {
+    const { ctx, body } = await answered(new Exception('Not yours.', { status: 403 }), {
+      accept: 'application/json',
+    })
+
+    assert.equal(ctx.response.getStatus(), 403)
+    assert.deepEqual(JSON.parse(body), { message: 'Not yours.' })
+  })
+
   test('status pages send no error to the browser: neither the message nor the stack', async ({
     assert,
   }) => {
@@ -105,7 +149,10 @@ test.group('Exception handler', (group) => {
       }
     ).statusPages
     const rendered: unknown[] = []
-    const ctx = { inertia: { render: (_: string, props: unknown) => rendered.push(props) } }
+    const ctx = {
+      request: { header: () => undefined, method: () => 'GET' },
+      inertia: { render: (_: string, props: unknown) => rendered.push(props) },
+    }
 
     await pages['500..599'](new Error('database password: secret'), ctx)
     await pages['404'](new Error('internal route'), ctx)

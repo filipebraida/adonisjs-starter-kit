@@ -35,8 +35,8 @@ const { user, inbox } = usePage().props
 Flash is a top-level field (a sibling of `props`), returned by the middleware's `flash()` method and read with `usePage().flash`:
 
 ```ts
-// controller or exception handler
-session.flash('error', i18n.t('errors.E_AUTHORIZATION_FAILURE'))
+// controller, for the page it redirects to; a refused form also needs an error (forms.md)
+session.flash('error', i18n.t('errors.E_TOO_MANY_REQUESTS'))
 return response.redirect().back()
 ```
 

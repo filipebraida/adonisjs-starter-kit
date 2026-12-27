@@ -1319,6 +1319,44 @@ export const SavedAsksNothing: Story = {
   },
 };
 
+/**
+ * Refused by a rule of the business, with no field to blame: the redirect
+ * brings a key that no field shows. It is not a success, and leaving asks.
+ */
+export const RefusedWithoutAField: Story = {
+  ...answeredByHand,
+  beforeEach({ msw }) {
+    sent.mockClear();
+    const list = usersPage("admin", new URLSearchParams("q=alan"));
+    msw.use(
+      inertiaRoute(
+        "/users/3",
+        ListUsersPage,
+        () => {
+          sent();
+          return {
+            ...list,
+            url: "/users?q=alan",
+            errors: { E_LAST_ADMIN: "E_LAST_ADMIN" },
+          };
+        },
+        "put",
+      ),
+    );
+  },
+  async play({ userEvent }) {
+    const name = await sendName(userEvent);
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    await waitFor(() =>
+      expect(button("Save")).not.toHaveAttribute("aria-disabled"),
+    );
+    await expect(screen.queryByText("User saved")).toBeNull();
+    await expect(name).toHaveValue("Alan M. Turing");
+    await userEvent.click(button("Cancel"));
+    await question();
+  },
+};
+
 /** Statuses the server answers in turn, without a page; after the last one it accepts. */
 function answeredWith(...statuses: number[]) {
   return ({ msw }: { msw: Msw }) => {
@@ -1364,6 +1402,30 @@ async function leavingAsks(userEvent: User, title?: string) {
   await userEvent.click(button("Keep editing"));
   await noQuestion();
 }
+
+/** Refused with a status, as no permission, an expired page and too many tries are: nothing was saved, and the form stays. */
+export const RefusedWithAStatus: Story = {
+  ...answeredByHand,
+  beforeEach: answeredWith(403, 419, 429),
+  async play({ userEvent }) {
+    const name = await sendName(userEvent);
+    for (const times of [1, 2, 3]) {
+      if (times > 1) await userEvent.click(button("Save"));
+      await stayed(name, times);
+      await expect(toasted).toHaveBeenCalledTimes(times);
+      await leavingAsks(userEvent);
+    }
+    await expect(toasted.mock.calls).toEqual([
+      ["This action is unauthorized."],
+      ["This page has expired."],
+      ["Too many requests."],
+    ]);
+
+    await userEvent.click(button("Save"));
+    await screen.findByText("User saved");
+    await modalClosed();
+  },
+};
 
 /** An error of the server may come after the change was saved. A refusal of the next try does not settle the first one. */
 export const LeavingAfterAServerError: Story = {

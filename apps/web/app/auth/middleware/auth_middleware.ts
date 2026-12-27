@@ -30,9 +30,13 @@ export default class AuthMiddleware {
       if (err instanceof errors.E_UNAUTHORIZED_ACCESS) {
         if (await new ImpersonationSession().returnToAdmin(ctx)) {
           ctx.toast.warning('auth.impersonation.ended')
+          // What was asked did not happen: without this, Inertia calls it accepted.
+          ctx.session.flashInputErrors({ E_IMPERSONATION_ENDED: 'E_IMPERSONATION_ENDED' })
           return ctx.response.redirect().toRoute(afterAuthRedirectRoute)
         }
-        ctx.session.put(returnToKey, ctx.request.url(true))
+        // Only a page can be returned to: a form's address answers no GET.
+        if (ctx.request.method() === 'GET') ctx.session.put(returnToKey, ctx.request.url(true))
+        else ctx.session.flashInputErrors({ [err.code!]: err.code! })
       }
 
       throw err

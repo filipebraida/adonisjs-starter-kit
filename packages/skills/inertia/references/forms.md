@@ -130,6 +130,10 @@ In the controller, fields declared as `vine.file({ extnames, size })` arrive as 
 ## Errors — field vs root
 
 - **Field errors** (VineJS 422): land in `errors[fieldName]`. The wrapper's `<FieldError />` resolves them.
+- **How a mutation is refused.** Inertia runs `onSuccess` whenever a page answers without `errors`, whatever its status or toasts say: a toast alone tells the person, not the form.
+  - **Nowhere to go**: a status and no page. The form stays with what was typed and the notifications client shows the toast. Throwing is enough: `#core/exceptions/handler` does it for no permission (403), an expired page (419), a record that is gone (404) and an internal error, the limiter for 429.
+  - **A redirect** (a rule of the business with its own message, another page to go to): `session.flashInputErrors({ E_CODE: 'E_CODE' })` before it, in the exception, controller or middleware that redirects: `last_admin_exception.ts`, `forgot_password_controller.ts`. Back to a list, `redirect().withQs().back()`: without its search, the page-modal closes.
+  - **Validation** needs neither: `request.validateUsing` already goes back with the fields' errors.
 - **Unknown is not refused.** A 5xx or no answer may come after the commit. Never say that nothing was saved, never send again by yourself: say to check first. `<Form>` keeps the doubt until a try is accepted, and `guard` asks accordingly.
 - **No answer, told in the form**: `<FormFailure>` under the actions. A component of its own that tells it calls `claimRequestFailure(error)` (`#core/ui/app/toast`) synchronously in `onNetworkError`, or the general toast tells it too.
 - **Root errors of a pre-login form** (sign in, sign up, password reset): `session.flash('error', i18n.t('...'))` in the controller, read with `usePage().flash.error` and shown inline. On signed-in pages the same flash is toasted by the shells' `useFlashToasts()`; a message that needs a translation key, a description or an action is a server toast: `ctx.toast.error('errors.KEY').values({ ... })` (see [[notifications]]).

@@ -72,6 +72,7 @@
       "title": "Server error",
       "description": "Sorry for the inconvenience. Please try again later."
     },
+    "outcome_unknown": "We cannot tell whether it was done. Check before trying again.",
     "actions": {
       "back": "Go back",
       "home": "Back to home"

@@ -19,6 +19,7 @@ export default class IdentityLinkException extends Exception {
       return ctx.response.status(error.status).send({ errors: [{ message: ctx.i18n.t(key) }] })
     }
 
+    ctx.session.flashInputErrors({ [error.code!]: error.code! })
     if (await ctx.auth.use('web').check()) {
       ctx.toast.error(key)
       return ctx.response.redirect().toRoute('settings.index')

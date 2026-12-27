@@ -18,6 +18,7 @@ export default class LastAdminException extends Exception {
 
     // The key: the toast is translated when it is delivered, in that request's locale.
     ctx.toast.error('errors.E_LAST_ADMIN')
+    ctx.session.flashInputErrors({ [error.code!]: error.code! })
     ctx.response.redirect().withQs().back()
   }
 }
