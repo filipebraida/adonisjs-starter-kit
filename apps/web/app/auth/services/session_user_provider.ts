@@ -1,31 +1,26 @@
-import { createHash } from 'node:crypto'
-
-import { safeEqual } from '@adonisjs/core/helpers'
 import { SessionLucidUserProvider } from '@adonisjs/auth/session'
 
 import type User from '#auth/models/user'
 
 /**
- * What a session keeps of who signed in: the user's id and a digest of their
- * current password hash. The hash is salted, so every new password changes it.
+ * What a session keeps of who signed in: the user's id and the version of
+ * their account's access at that moment. It is no secret and proves nothing by
+ * itself: the framework seals the cookie that carries it.
  */
 export function sessionIdentity(user: User): string {
-  const digest = createHash('sha256')
-    .update(user.password ?? '')
-    .digest('base64url')
-  return `${user.id}.${digest}`
+  return `${user.id}.${user.authVersion}`
 }
 
-/** Whether a session opened with this identity still stands: nobody changed the password since. */
+/** Whether a session opened with this identity still stands: nothing ended the account's sessions since. */
 export function isCurrentIdentity(user: User, identity: unknown): boolean {
-  return safeEqual(sessionIdentity(user), String(identity))
+  return sessionIdentity(user) === identity
 }
 
 /**
- * Ends the sessions of an account whose password changed. They live in the
- * visitor's cookie, so there is no list of them to delete: each request
- * compares the identity it brings with the account as it is now. Whoever
- * writes the password, in whatever transaction, revokes them by doing so.
+ * Ends the sessions of an account when `User.endSessions` says so. They live
+ * in the visitor's cookie, so there is no list of them to delete: each request
+ * compares the version it brings with the account's. It does not depend on a
+ * password, which an account that signs in with a provider does not have.
  */
 export default class SessionUserProvider extends SessionLucidUserProvider<typeof User> {
   async createUserForGuard(user: User) {

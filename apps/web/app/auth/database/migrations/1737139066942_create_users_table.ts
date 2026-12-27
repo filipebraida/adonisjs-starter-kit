@@ -9,6 +9,7 @@ export default class extends BaseSchema {
       table.string('full_name').nullable()
       table.string('email', 254).notNullable().unique()
       table.string('password').nullable()
+      table.integer('auth_version').notNullable().defaultTo(1)
       table.string('avatar_url').nullable().defaultTo(null)
       table.string('locale', 8).nullable()
 

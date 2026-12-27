@@ -146,6 +146,23 @@ test.group('Sessions after a new password', (group) => {
     assert.isFalse(await isOpen(client, { auth_web: user.id }))
   })
 
+  test('an account without a password can be signed out everywhere too', async ({
+    client,
+    assert,
+  }) => {
+    const user = await UserFactory.merge({ password: null }).create()
+    const bystander = await signIn(client, await account())
+    const open = await client.get('/settings').loginAs(user).redirects(0)
+    const session = open.session()
+    assert.isTrue(await isOpen(client, session))
+
+    const reloaded = await User.findOrFail(user.id)
+    await reloaded.endSessions()
+
+    assert.isFalse(await isOpen(client, session))
+    assert.isTrue(await isOpen(client, bystander))
+  })
+
   test('the session carries no password hash', async ({ client, assert }) => {
     const user = await account()
 

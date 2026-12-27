@@ -80,8 +80,10 @@ export class ResetPasswordTokenSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['avatarUrl', 'createdAt', 'email', 'fullName', 'id', 'locale', 'password', 'updatedAt'] as const
+  static $columns = ['authVersion', 'avatarUrl', 'createdAt', 'email', 'fullName', 'id', 'locale', 'password', 'updatedAt'] as const
   $columns = UserSchema.$columns
+  @column()
+  declare authVersion: number
   @column()
   declare avatarUrl: string | null
   @column.dateTime({ autoCreate: true })

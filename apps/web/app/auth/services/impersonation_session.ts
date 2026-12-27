@@ -9,7 +9,7 @@ import { isCurrentIdentity } from '#auth/services/session_user_provider'
 export default class ImpersonationSession {
   /**
    * The admin behind an impersonation, or null once the session they started it
-   * from would be closed: the account is gone or its password changed. An
+   * from would be closed: the account is gone or signed out everywhere. An
    * impersonation is that session under another name, and ends with it.
    */
   async adminBehind(mark: ImpersonationMark): Promise<User | null> {
@@ -19,7 +19,7 @@ export default class ImpersonationSession {
 
   /**
    * Gives the session back to the admin when the impersonated account closed
-   * under them: it was deleted, or its password changed. Without this they would
+   * under them: it was deleted or signed out everywhere. Without this they would
    * land on the sign in page, with an impersonation they can no longer stop.
    */
   async returnToAdmin({ auth, session }: Pick<HttpContext, 'auth' | 'session'>): Promise<boolean> {

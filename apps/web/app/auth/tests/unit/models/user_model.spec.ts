@@ -1,8 +1,10 @@
 import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
 
+import User from '#auth/models/user'
 import PasswordResetService from '#auth/services/password_reset_service'
 import { UserFactory } from '#auth/database/factories/user'
+import { contend } from '#tests/helpers/contention'
 import { marker, taggedEmail } from '#tests/helpers/marker'
 
 test.group('User model — email normalization', (group) => {
@@ -56,5 +58,66 @@ test.group('User model — reset links', (group) => {
       await user.merge(change).save()
       assert.isNull(await service.getToken(token))
     }
+  })
+})
+
+test.group('User model — session version', () => {
+  const versionOf = async (user: User) => {
+    const stored = await User.findOrFail(user.id)
+    return stored.authVersion
+  }
+
+  test('a new password moves it by one; other edits leave it alone', async ({
+    assert,
+    cleanup,
+  }) => {
+    const user = await UserFactory.create()
+    cleanup(() => user.delete())
+    assert.equal(await versionOf(user), 1)
+
+    await user.merge({ fullName: 'Renamed', email: taggedEmail(marker('moved')) }).save()
+    assert.equal(await versionOf(user), 1)
+
+    await user.merge({ password: 'new-password-2' }).save()
+    assert.equal(user.authVersion, 2)
+    await user.merge({ fullName: 'Again' }).save()
+    assert.equal(await versionOf(user), 2)
+  })
+
+  test('changes at the same time are all counted, also from stale copies', async ({
+    assert,
+    cleanup,
+  }) => {
+    const user = await UserFactory.create()
+    cleanup(() => user.delete())
+    const copies = await Promise.all([1, 2, 3].map(() => User.findOrFail(user.id)))
+
+    const settled = await contend(
+      (trx) => User.query({ client: trx }).where('id', user.id).forUpdate().firstOrFail(),
+      copies.map((copy) => () => copy.endSessions())
+    )
+
+    assert.deepEqual(
+      settled.map(({ status }) => status),
+      ['fulfilled', 'fulfilled', 'fulfilled']
+    )
+    assert.equal(await versionOf(user), 4)
+  })
+
+  test('a password that is rolled back closes no session', async ({ assert, cleanup }) => {
+    const user = await UserFactory.create()
+    cleanup(() => user.delete())
+
+    await assert.rejects(
+      () =>
+        User.transaction(async (trx) => {
+          const locked = await User.findOrFail(user.id, { client: trx })
+          await locked.merge({ password: 'new-password-2' }).save()
+          throw new Error('later step failed')
+        }),
+      'later step failed'
+    )
+
+    assert.equal(await versionOf(user), 1)
   })
 })

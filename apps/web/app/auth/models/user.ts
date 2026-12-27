@@ -1,6 +1,13 @@
 import hash from '@adonisjs/core/services/hash'
 import { compose } from '@adonisjs/core/helpers'
-import { beforeSave, beforeUpdate, column, hasMany, manyToMany } from '@adonisjs/lucid/orm'
+import {
+  beforeCreate,
+  beforeSave,
+  beforeUpdate,
+  column,
+  hasMany,
+  manyToMany,
+} from '@adonisjs/lucid/orm'
 import { withAuthFinder } from '@adonisjs/auth/mixins/lucid'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
@@ -35,7 +42,8 @@ export default class User extends compose(
   static auditableName = AUDITABLE_TYPES.USER
   static auditMask = ['password']
   // The avatar JSON and its derived URL change with every upload; the upload itself is not a security event.
-  static auditExclude = ['avatarUrl']
+  // The session version says nothing the password or identity event beside it does not.
+  static auditExclude = ['avatarUrl', 'authVersion']
 
   @column({ isPrimary: true })
   declare id: number
@@ -48,6 +56,10 @@ export default class User extends compose(
 
   @column({ serializeAs: null })
   declare password: string | null
+
+  /** Which sessions still stand: one opened under an older version is closed. See `endSessions`. */
+  @column({ serializeAs: null })
+  declare authVersion: number
 
   @column()
   declare locale: string | null
@@ -74,6 +86,17 @@ export default class User extends compose(
     if (user.$dirty.email && typeof user.email === 'string') {
       user.email = user.email.trim().toLowerCase()
     }
+  }
+
+  @beforeCreate()
+  static startAuthVersion(user: User) {
+    user.authVersion ??= 1
+  }
+
+  /** A new password, whoever sets it and why, closes the sessions opened with the old one. */
+  @beforeUpdate()
+  static async endSessionsOfOldPassword(user: User) {
+    if (user.$dirty.password !== undefined) await user.endSessions()
   }
 
   /**
@@ -118,6 +141,21 @@ export default class User extends compose(
         old: { tokenId: String(id), name },
       })
     }
+  }
+
+  /**
+   * Signs the account out everywhere: sessions carry the version they were
+   * opened under (`SessionUserProvider`). The database adds the one, so two
+   * changes at once count as two. Whoever keeps the current browser signed in
+   * logs this instance in again, which already knows the new version.
+   */
+  async endSessions(): Promise<void> {
+    const mine = () => User.query({ client: this.$trx }).where('id', this.id)
+    await mine().increment('auth_version', 1)
+    const { authVersion } = await mine().select('id', 'auth_version').firstOrFail()
+    // Already stored: left dirty, a later save could write it over a newer one.
+    this.$attributes.authVersion = authVersion
+    this.$original.authVersion = authVersion
   }
 
   /** Facteur's target per channel; the inbox channel also pushes the SSE event itself. */
