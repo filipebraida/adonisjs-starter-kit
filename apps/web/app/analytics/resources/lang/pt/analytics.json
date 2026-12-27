@@ -2,11 +2,17 @@
   "dashboard": {
     "breadcrumb": "Dashboard",
     "title": "Visão geral",
-    "welcome": "Bem-vindo de volta — veja o que está acontecendo hoje.",
+    "welcome": "Que bom ver você de volta. Veja o que está acontecendo hoje.",
     "period": {
+      "label": "Período",
       "7d": "7D",
       "30d": "30D",
       "90d": "90D"
+    },
+    "outcome": {
+      "improved": "Melhorou",
+      "worsened": "Piorou",
+      "same": "Sem mudança"
     },
     "kpi": {
       "revenue": "Receita",

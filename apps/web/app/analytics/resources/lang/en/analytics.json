@@ -2,11 +2,17 @@
   "dashboard": {
     "breadcrumb": "Dashboard",
     "title": "Overview",
-    "welcome": "Welcome back — here's what's happening today.",
+    "welcome": "Welcome back. Here's what's happening today.",
     "period": {
+      "label": "Period",
       "7d": "7D",
       "30d": "30D",
       "90d": "90D"
+    },
+    "outcome": {
+      "improved": "Improved",
+      "worsened": "Got worse",
+      "same": "No change"
     },
     "kpi": {
       "revenue": "Revenue",

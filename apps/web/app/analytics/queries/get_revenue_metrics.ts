@@ -1,13 +1,17 @@
+import { DateTime } from 'luxon'
+
+import { GOOD_WHEN, type GoodWhen } from '#analytics/enums/metric'
 import { PERIOD_STEPS, type Period } from '#analytics/enums/period'
 
 export type RevenueMetrics = {
   revenue: {
     value: number
     change: number
+    goodWhen: GoodWhen
     trend: number[]
     format: 'currency'
   }
-  chart: number[]
+  chart: { date: string; value: number }[]
 }
 
 export interface GetRevenueMetricsInput {
@@ -41,10 +45,16 @@ export default class GetRevenueMetrics {
       revenue: {
         value: 18420,
         change: CHANGE_BY_PERIOD[period],
+        goodWhen: GOOD_WHEN.UP,
         trend: walk(15000, 18420, steps, 250),
         format: 'currency',
       },
-      chart: walk(15000, 18420, steps, 250),
+      chart: walk(15000, 18420, steps, 250).map((value, i) => ({
+        date: DateTime.utc()
+          .minus({ days: steps - 1 - i })
+          .toISODate(),
+        value,
+      })),
     }
   }
 }

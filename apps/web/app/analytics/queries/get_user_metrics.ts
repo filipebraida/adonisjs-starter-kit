@@ -1,13 +1,17 @@
+import { DateTime } from 'luxon'
+
+import { GOOD_WHEN, type GoodWhen } from '#analytics/enums/metric'
 import { PERIOD_STEPS, type Period } from '#analytics/enums/period'
 
 export type UserMetrics = {
   activeUsers: {
     value: number
     change: number
+    goodWhen: GoodWhen
     trend: number[]
     format: 'number'
   }
-  signupsChart: number[]
+  signupsChart: { date: string; value: number }[]
 }
 
 export interface GetUserMetricsInput {
@@ -41,10 +45,16 @@ export default class GetUserMetrics {
       activeUsers: {
         value: 1284,
         change: ACTIVE_CHANGE_BY_PERIOD[period],
+        goodWhen: GOOD_WHEN.UP,
         trend: walk(1150, 1284, steps, 12),
         format: 'number',
       },
-      signupsChart: walk(40, 110, steps, 6),
+      signupsChart: walk(40, 110, steps, 6).map((value, i) => ({
+        date: DateTime.utc()
+          .minus({ days: steps - 1 - i })
+          .toISODate(),
+        value,
+      })),
     }
   }
 }
