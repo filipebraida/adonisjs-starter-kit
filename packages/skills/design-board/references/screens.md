@@ -76,7 +76,7 @@ Stop at the first yes. The number of fields is not a criterion: what counts is h
 - A change to one row returns to the list as it was: `backToList` (`#core/utils/back_to_list`). A creation goes to the plain list, where the new row shows.
 - A form opened by its own link returns to the plain list. Never `history.back()`, never an address taken from the request as it came.
 - Closing a dialog gives the focus back to what opened it: a dialog opened from a menu passes `returnFocus` (`ConfirmDialog`) or `onAfterLeave` (`ModalLink`), because the menu item no longer exists.
-- A page-modal starts on its first field: `ref={initialFocus}`.
+- A page-modal starts on its first control by itself: put the field to fill first, and set no focus.
 
 ## Three kinds of empty
 
