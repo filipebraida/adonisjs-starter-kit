@@ -80,7 +80,8 @@
   },
   "impersonation": {
     "acting_as": "You are signed in as {name}",
-    "return_as": "Return as {name}"
+    "return_as": "Return as {name}",
+    "no_answer": "The server did not answer. Reload the page: this bar goes away once you are back in your account."
   },
   "search": {
     "clear": "Clear search"

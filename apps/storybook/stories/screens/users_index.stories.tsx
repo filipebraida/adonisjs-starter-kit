@@ -27,6 +27,7 @@ import {
   sent,
   toasted,
 } from "../../src/form_server";
+import { deletes } from "../../src/confirmation";
 import { helpRoutes } from "../../src/help_server";
 import { inertiaPage, inertiaRoute, SIGNED_IN } from "../../src/inertia_page";
 
@@ -1683,8 +1684,59 @@ export const DeleteFromTheRow: Story = {
         within(dialog).getByRole("button", { name: "Cancel" }),
       ).toHaveFocus(),
     );
+    // Typed and given up: next time it is asked for again.
+    await userEvent.type(within(dialog).getByRole("textbox"), GRACE);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(menu).toHaveFocus());
+    await openFromTheRow(userEvent, "Delete");
+    await expect(
+      await screen.findByPlaceholderText(/confirm deletion/),
+    ).toHaveValue("");
+  },
+};
+
+const GRACE = USERS.find((user) => user.email.startsWith("grace"))!.email;
+
+async function openFromTheRow(userEvent: User, item: string) {
+  screen.getByRole("button", { name: "Open menu" }).focus();
+  await userEvent.keyboard("{Enter}");
+  (await screen.findByRole("menuitem", { name: item })).focus();
+  await userEvent.keyboard("{Enter}");
+}
+
+/** A confirmation over Grace's row, answered by the story. */
+function confirmedByHand(method: "post" | "delete", path: string): Story {
+  const grace = usersPage("admin", new URLSearchParams("q=grace"));
+  return {
+    ...story("admin", "q=grace"),
+    beforeEach: ({ msw }) =>
+      holdSubmits(
+        msw,
+        method,
+        path,
+        ListUsersPage,
+        () => ({ ...grace, url: "/users?q=grace" }),
+        { E_REFUSED: "E_REFUSED" },
+      ),
+  };
+}
+const graceId = USERS.find((user) => user.email === GRACE)!.id;
+
+/** Deleting a user, through every answer. */
+export const DeletingAUser: Story = {
+  ...confirmedByHand("delete", `/users/${graceId}`),
+  async play({ userEvent }) {
+    await openFromTheRow(userEvent, "Delete");
+    await deletes(userEvent, "Delete", GRACE);
+  },
+};
+
+/** Not a deletion, and its button is not destructive; it is sent and told the same way. */
+export const Impersonating: Story = {
+  ...confirmedByHand("post", `/users/impersonate/${graceId}`),
+  async play({ userEvent }) {
+    await openFromTheRow(userEvent, "Impersonate");
+    await deletes(userEvent, "Impersonate");
   },
 };
 

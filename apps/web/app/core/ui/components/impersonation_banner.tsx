@@ -1,7 +1,7 @@
-import { router } from '@inertiajs/react'
 import { UserRoundSearch } from 'lucide-react'
 
 import { urlFor } from '~/app/client'
+import { useConfirmedRequest } from '#core/ui/hooks/use_confirmed_request'
 import usePageProps from '#core/ui/hooks/use_page_props'
 import useUser from '#core/ui/hooks/use_user'
 import { useTranslation } from '#core/ui/hooks/use_translation'
@@ -11,6 +11,10 @@ export function ImpersonationBanner() {
   const { t } = useTranslation()
   const { impersonation } = usePageProps<{ impersonation: { returnTo: string } | null }>()
   const user = useUser()
+  const { send, processing, noAnswer } = useConfirmedRequest(
+    'delete',
+    urlFor('users.impersonate.stop')
+  )
 
   if (!impersonation || !user) return null
 
@@ -24,11 +28,17 @@ export function ImpersonationBanner() {
       </span>
       <button
         type="button"
-        onClick={() => router.delete(urlFor('users.impersonate.stop'))}
+        aria-disabled={processing || undefined}
+        onClick={send}
         className="cursor-pointer font-medium text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
       >
         {t('core.impersonation.return_as', { name: impersonation.returnTo })}
       </button>
+      {noAnswer && (
+        <span role="alert" className="basis-full">
+          {t('core.impersonation.no_answer')}
+        </span>
+      )}
     </div>
   )
 }

@@ -173,7 +173,7 @@ export function LeaveGuard({ ownVisitRef, releasedRef, askRef }: LeaveGuardProps
       desc={t(unknown ? 'core.form.leave_unknown.description' : 'core.form.leave.description')}
       cancelBtnText={t('core.form.leave.stay')}
       confirmText={t(unknown ? 'core.form.leave_unknown.confirm' : 'core.form.leave.confirm')}
-      destructive="solid"
+      destructive
       returnFocus={returnFocusRef}
       handleConfirm={() => {
         setLeave(null)

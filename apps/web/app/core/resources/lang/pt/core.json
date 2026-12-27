@@ -80,7 +80,8 @@
   },
   "impersonation": {
     "acting_as": "Você está como {name}",
-    "return_as": "Voltar como {name}"
+    "return_as": "Voltar como {name}",
+    "no_answer": "O servidor não respondeu. Recarregue a página: esta faixa some quando você volta à sua conta."
   },
   "search": {
     "clear": "Limpar busca"

@@ -62,7 +62,6 @@ Follow these in new designs; do not claim the kit already does them.
 
 - **Theme:** the system's, light when it says nothing, and the person's explicit choice above both. Today the default is dark.
 - **Short tasks on touch** open as a bottom sheet. Today they are centred modals.
-- **Solid destructive** on the final confirmation. Today it is tinted.
 
 ## Board
 

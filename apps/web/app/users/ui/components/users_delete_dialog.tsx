@@ -1,6 +1,3 @@
-// useForm and not <Form>: nothing is typed into a form here. The confirm button sits in
-// the footer of ConfirmDialog and shows the request in flight through `processing`.
-import { useForm } from '@inertiajs/react'
 import { useMemo, useState } from 'react'
 import { Trans } from 'react-i18next'
 import { AlertTriangleIcon } from 'lucide-react'
@@ -10,6 +7,7 @@ import { Input } from '@workspace/ui/components/input'
 import { toast } from '#core/ui/app/toast'
 
 import { ConfirmDialog } from '#core/ui/components/confirm_dialog'
+import { useConfirmedRequest } from '#core/ui/hooks/use_confirmed_request'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 import { urlFor } from '~/app/client'
 
@@ -27,21 +25,23 @@ interface Props {
 
 export function UsersDeleteDialog({ open, onOpenChange, currentRow, returnFocus }: Props) {
   const [value, setValue] = useState('')
-  const { delete: destroy, processing } = useForm()
   const { t } = useTranslation()
+  const { send, processing, noAnswer } = useConfirmedRequest(
+    'delete',
+    urlFor('users.destroy', { id: currentRow.id }),
+    {
+      onClose: () => onOpenChange(false),
+      onSuccess: () =>
+        toast.success(t('users.delete.toast.title'), { description: currentRow.email }),
+    }
+  )
 
   const roleName = roleLabel(t, displayRole(currentRow.roles) ?? ROLES.USER)
 
   const handleDelete = () => {
     if (value.trim() !== currentRow.email) return
 
-    destroy(urlFor('users.destroy', { id: currentRow.id }), {
-      preserveScroll: true,
-      onSuccess: () => {
-        onOpenChange(false)
-        toast.success(t('users.delete.toast.title'), { description: currentRow.email })
-      },
-    })
+    send()
   }
 
   const title = useMemo(
@@ -89,8 +89,9 @@ export function UsersDeleteDialog({ open, onOpenChange, currentRow, returnFocus 
       onOpenChange={onOpenChange}
       returnFocus={returnFocus}
       handleConfirm={handleDelete}
-      disabled={value.trim() !== currentRow.email || processing}
+      disabled={value.trim() !== currentRow.email}
       isLoading={processing}
+      noAnswer={noAnswer && t('users.delete.no_answer')}
       title={title}
       desc={desc}
       confirmText={t('users.delete.confirm_button')}

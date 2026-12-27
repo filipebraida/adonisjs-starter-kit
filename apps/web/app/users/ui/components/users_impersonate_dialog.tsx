@@ -1,6 +1,3 @@
-// useForm and not <Form>: nothing is typed into a form here. The confirm button sits in
-// the footer of ConfirmDialog and shows the request in flight through `processing`.
-import { useForm } from '@inertiajs/react'
 import { useMemo } from 'react'
 import { Trans } from 'react-i18next'
 import { UserIcon } from 'lucide-react'
@@ -9,6 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from '@workspace/ui/components/al
 import { toast } from '#core/ui/app/toast'
 
 import { ConfirmDialog } from '#core/ui/components/confirm_dialog'
+import { useConfirmedRequest } from '#core/ui/hooks/use_confirmed_request'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 import { urlFor } from '~/app/client'
 
@@ -25,20 +23,18 @@ interface Props {
 }
 
 export function UsersImpersonateDialog({ open, onOpenChange, currentRow, returnFocus }: Props) {
-  const { post, processing } = useForm()
   const { t } = useTranslation()
+  const { send, processing, noAnswer } = useConfirmedRequest(
+    'post',
+    urlFor('users.impersonate.handle', { id: currentRow.id }),
+    {
+      onClose: () => onOpenChange(false),
+      onSuccess: () =>
+        toast.success(t('users.impersonate.toast.title'), { description: currentRow.email }),
+    }
+  )
 
   const roleName = roleLabel(t, displayRole(currentRow.roles) ?? ROLES.USER)
-
-  const handleImpersonate = () => {
-    post(urlFor('users.impersonate.handle', { id: currentRow.id }), {
-      preserveScroll: true,
-      onSuccess: () => {
-        onOpenChange(false)
-        toast.success(t('users.impersonate.toast.title'), { description: currentRow.email })
-      },
-    })
-  }
 
   const title = useMemo(
     () => (
@@ -78,8 +74,9 @@ export function UsersImpersonateDialog({ open, onOpenChange, currentRow, returnF
       open={open}
       onOpenChange={onOpenChange}
       returnFocus={returnFocus}
-      handleConfirm={handleImpersonate}
+      handleConfirm={send}
       isLoading={processing}
+      noAnswer={noAnswer && t('users.impersonate.no_answer')}
       title={title}
       desc={desc}
       confirmText={t('users.impersonate.confirm_button')}

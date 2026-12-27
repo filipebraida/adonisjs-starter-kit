@@ -199,7 +199,8 @@
     },
     "toast": {
       "title": "Usuário excluído"
-    }
+    },
+    "no_answer": "O usuário pode ter sido excluído. Recarregue a página e confira a lista antes de tentar de novo."
   },
   "delete_token": {
     "title": "Excluir Token",
@@ -212,7 +213,8 @@
     },
     "toast": {
       "title": "Token excluído"
-    }
+    },
+    "no_answer": "O token pode ter sido revogado. Recarregue a página e confira a lista antes de tentar de novo."
   },
   "impersonate": {
     "title": "Assumir Usuário",
@@ -224,7 +226,8 @@
     },
     "toast": {
       "title": "Agora você está na conta deste usuário"
-    }
+    },
+    "no_answer": "Recarregue a página: uma faixa no topo mostra se você já está agindo como este usuário."
   },
   "invite": {
     "title": "Convidar Usuário",

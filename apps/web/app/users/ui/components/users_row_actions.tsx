@@ -101,18 +101,23 @@ export function DataTableRowActions({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <UsersDeleteDialog
-        open={openDelete}
-        onOpenChange={setOpenDelete}
-        currentRow={row.original}
-        returnFocus={menuButtonRef}
-      />
-      <UsersImpersonateDialog
-        open={openImpersonate}
-        onOpenChange={setOpenImpersonate}
-        currentRow={row.original}
-        returnFocus={menuButtonRef}
-      />
+      {/* Gone when closed, with what was typed to confirm: it is asked for again each time. */}
+      {openDelete && (
+        <UsersDeleteDialog
+          open
+          onOpenChange={setOpenDelete}
+          currentRow={row.original}
+          returnFocus={menuButtonRef}
+        />
+      )}
+      {openImpersonate && (
+        <UsersImpersonateDialog
+          open
+          onOpenChange={setOpenImpersonate}
+          currentRow={row.original}
+          returnFocus={menuButtonRef}
+        />
+      )}
     </>
   )
 }

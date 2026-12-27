@@ -14,6 +14,7 @@ import {
   sent,
   toasted,
 } from "../../src/form_server";
+import { deletes } from "../../src/confirmation";
 import { helpRoutes } from "../../src/help_server";
 import { inertiaPage, inertiaRoute, SIGNED_IN } from "../../src/inertia_page";
 
@@ -826,5 +827,121 @@ export const LinkingWithoutAnAnswer: Story = {
     await expect(
       await confirmWithoutAnAnswer(context, "Link Google"),
     ).toHaveTextContent("nothing is linked until you confirm at Google");
+  },
+};
+
+/** Revoking a token, through every answer; given up, the keyboard is back on its button. */
+export const DeletingAToken: Story = {
+  beforeEach: ({ msw }) =>
+    answeredByHand(
+      msw,
+      "delete",
+      `/settings/tokens/${TOKENS[0].id}`,
+      SettingsPage,
+      settings,
+      { E_REFUSED: "E_REFUSED" },
+    ),
+  render: () => page("admin", { tokens: TOKENS }),
+  async play({ canvas, userEvent }) {
+    const trigger = canvas.getAllByRole("button", { name: "Delete" })[0];
+    await userEvent.click(trigger);
+    await screen.findByRole("alertdialog");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(trigger).toHaveFocus());
+    await userEvent.click(trigger);
+    await deletes(userEvent, "Delete", TOKENS[0].name);
+  },
+};
+
+/** Closed while it runs, for the answer may never come: that cancels nothing and sends nothing again, and the result comes in a toast. */
+export const ClosingWhileATokenIsDeleted: Story = {
+  beforeEach: ({ msw }) =>
+    answeredByHand(
+      msw,
+      "delete",
+      `/settings/tokens/${TOKENS[0].id}`,
+      SettingsPage,
+      settings,
+      {},
+    ),
+  render: () => page("admin", { tokens: TOKENS }),
+  async play({ canvas, userEvent }) {
+    const triggers = canvas.getAllByRole("button", { name: "Delete" });
+    const open = async (index: number) => {
+      await userEvent.click(triggers[index]);
+      return within(await screen.findByRole("alertdialog"));
+    };
+    const confirm = async (dialog: ReturnType<typeof within>) => {
+      await userEvent.type(dialog.getByRole("textbox"), TOKENS[0].name);
+      await userEvent.click(dialog.getByRole("button", { name: "Delete" }));
+    };
+    const closed = () =>
+      waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+
+    // No answer after it was closed: with no dialog to tell it, the toast does.
+    let dialog = await open(0);
+    await confirm(dialog);
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    await userEvent.click(dialog.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(triggers[0]).toHaveFocus());
+    answer("no answer");
+    await waitFor(() => expect(toasted).toHaveBeenCalledOnce());
+
+    // Opened again while it runs, it is still that request, and closes with it.
+    dialog = await open(0);
+    await expect(dialog.queryByText("The server did not answer")).toBeNull();
+    await confirm(dialog);
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
+    await userEvent.keyboard("{Escape}");
+    await closed();
+    dialog = await open(0);
+    await confirm(dialog);
+    await expect(await dialog.findByText("Sending…")).toBeInTheDocument();
+    await aWhile();
+    await expect(sent).toHaveBeenCalledTimes(2);
+    answer("accepted");
+    await closed();
+    await waitFor(() =>
+      expect(screen.getByText("Token deleted")).toBeVisible(),
+    );
+
+    // Another token's dialog is not closed by the answer to this one.
+    dialog = await open(0);
+    await confirm(dialog);
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(3));
+    await userEvent.keyboard("{Escape}");
+    await closed();
+    dialog = await open(1);
+    await expect(dialog.queryByText("Sending…")).toBeNull();
+    answer("accepted");
+    await aWhile();
+    await expect(dialog.getByRole("textbox")).toBeVisible();
+  },
+};
+
+/** Going back to one's own account: once however often it is pressed, and the bar tells when no answer came. */
+export const ReturningFromAnImpersonation: Story = {
+  beforeEach: ({ msw }) =>
+    answeredByHand(
+      msw,
+      "delete",
+      "/users/impersonate",
+      SettingsPage,
+      settings,
+      {},
+    ),
+  render: () =>
+    page("user", {}, { impersonation: { returnTo: "Grace Hopper" } }),
+  async play({ canvas, userEvent }) {
+    const back = canvas.getByRole("button", { name: "Return as Grace Hopper" });
+    await userEvent.dblClick(back);
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    answer("no answer");
+    await expect(
+      await canvas.findByText(/this bar goes away once you are back/),
+    ).toBeVisible();
+    await aWhile();
+    await expect(sent).toHaveBeenCalledOnce();
+    await expect(toasted).not.toHaveBeenCalled();
   },
 };

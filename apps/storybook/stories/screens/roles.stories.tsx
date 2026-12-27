@@ -1,6 +1,6 @@
 import { router } from "@inertiajs/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, waitFor } from "storybook/test";
+import { expect, screen, waitFor, within } from "storybook/test";
 
 import CreateRolePage from "@web/app/auth/ui/pages/roles/create";
 import RolesPage from "@web/app/auth/ui/pages/roles/index";
@@ -13,6 +13,7 @@ import {
   toasted,
 } from "../../src/form_server";
 import { inertiaPage } from "../../src/inertia_page";
+import { deletes } from "../../src/confirmation";
 
 const VOCABULARY = [
   "tokens.create",
@@ -390,5 +391,92 @@ export const RemovingAnUnrecognizedCapability: Story = {
     await expect(lastSent()).toEqual({ capabilities: [] });
     answer("accepted");
     await closed();
+  },
+};
+
+/** Deleting: the name typed, one request however often it is pressed. Without an answer it says to check; given up, the keyboard is back on the button. */
+export const DeletingARole: Story = {
+  beforeEach: ({ msw }) =>
+    answeredByHand(
+      msw,
+      "delete",
+      "/roles/ethics_committee",
+      RolesPage,
+      () => ({
+        ...page,
+        props: {
+          ...page.props,
+          roles: page.props.roles.slice(
+            0,
+            sent.mock.calls.length < 3 ? undefined : 3,
+          ),
+        },
+      }),
+      { E_ROLE_HAS_MEMBERS: "E_ROLE_HAS_MEMBERS" },
+    ),
+  render: () => inertiaPage(RolesPage, page),
+  async play({ userEvent }) {
+    await userEvent.click(button("Edit"));
+    const trigger = button("Delete role");
+    await userEvent.click(trigger);
+    const dialog = within(await screen.findByRole("alertdialog"));
+    await waitFor(() =>
+      expect(dialog.getByRole("button", { name: "Cancel" })).toHaveFocus(),
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(trigger).toHaveFocus());
+
+    await userEvent.click(trigger);
+    await deletes(userEvent, "Delete role", "ethics_committee");
+  },
+};
+
+const reviewers = {
+  name: "reviewers",
+  structural: false,
+  capabilities: [],
+  members: 0,
+};
+const twoRoles = {
+  ...page,
+  props: { ...page.props, roles: [...page.props.roles, reviewers] },
+};
+
+/** What a try without an answer told is gone with its dialog: opened again, for this role or another, it starts clean. */
+export const DeletingARoleAfterAnEarlierFailure: Story = {
+  beforeEach: ({ msw }) =>
+    answeredByHand(
+      msw,
+      "delete",
+      "/roles/ethics_committee",
+      RolesPage,
+      () => twoRoles,
+      {},
+    ),
+  render: () => inertiaPage(RolesPage, twoRoles),
+  async play({ userEvent }) {
+    const [committee, others] = screen.getAllByRole("button", { name: "Edit" });
+    await userEvent.click(committee);
+    await userEvent.click(others);
+    const triggers = screen.getAllByRole("button", { name: "Delete role" });
+
+    await userEvent.click(triggers[0]);
+    const dialog = within(await screen.findByRole("alertdialog"));
+    await userEvent.type(dialog.getByRole("textbox"), "ethics_committee");
+    await userEvent.click(dialog.getByRole("button", { name: "Delete role" }));
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    answer("no answer");
+    await dialog.findByText("The server did not answer");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(triggers[0]).toHaveFocus());
+
+    for (const trigger of triggers) {
+      await userEvent.click(trigger);
+      const again = within(await screen.findByRole("alertdialog"));
+      await expect(again.queryByText("The server did not answer")).toBeNull();
+      await expect(again.getByRole("textbox")).toHaveValue("");
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(trigger).toHaveFocus());
+    }
   },
 };

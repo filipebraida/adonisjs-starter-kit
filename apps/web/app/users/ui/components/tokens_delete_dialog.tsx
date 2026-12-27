@@ -1,4 +1,3 @@
-import { router } from '@inertiajs/react'
 import { useMemo, useState } from 'react'
 import { Trans } from 'react-i18next'
 
@@ -8,6 +7,7 @@ import { Input } from '@workspace/ui/components/input'
 import { toast } from '#core/ui/app/toast'
 import { AlertTriangleIcon } from 'lucide-react'
 
+import { useConfirmedRequest } from '#core/ui/hooks/use_confirmed_request'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 import { urlFor } from '~/app/client'
 
@@ -22,19 +22,20 @@ interface Props {
 export function TokensDeleteDialog({ open, onOpenChange, currentRow }: Props) {
   const [value, setValue] = useState('')
   const { t } = useTranslation()
+  const { send, processing, noAnswer } = useConfirmedRequest(
+    'delete',
+    urlFor('tokens.destroy', { id: currentRow.id }),
+    {
+      onClose: () => onOpenChange(false),
+      onSuccess: () =>
+        toast.success(t('users.delete_token.toast.title'), { description: currentRow.name }),
+    }
+  )
 
   const handleDelete = () => {
     if (value.trim() !== currentRow.name) return
 
-    router.delete(urlFor('tokens.destroy', { id: currentRow.id }), {
-      preserveScroll: true,
-      onSuccess: () => {
-        onOpenChange(false)
-        toast.success(t('users.delete_token.toast.title'), {
-          description: currentRow.name,
-        })
-      },
-    })
+    send()
   }
 
   const title = useMemo(
@@ -82,6 +83,8 @@ export function TokensDeleteDialog({ open, onOpenChange, currentRow }: Props) {
       onOpenChange={onOpenChange}
       handleConfirm={handleDelete}
       disabled={value.trim() !== currentRow.name}
+      isLoading={processing}
+      noAnswer={noAnswer && t('users.delete_token.no_answer')}
       title={title}
       desc={desc}
       confirmText={t('users.delete.confirm_button')}

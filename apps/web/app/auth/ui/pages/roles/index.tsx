@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Head, router } from '@inertiajs/react'
+import { Head } from '@inertiajs/react'
 import { ModalLink } from 'adonis-inertia-modal/react'
 import { AlertTriangle, ShieldPlus } from 'lucide-react'
 
@@ -10,6 +10,7 @@ import { Checkbox } from '@workspace/ui/components/checkbox'
 import { Input } from '@workspace/ui/components/input'
 
 import { urlFor } from '~/app/client'
+import { toast } from '#core/ui/app/toast'
 import type { InertiaProps } from '#core/ui/app/types'
 import AdminLayout from '#core/ui/layouts/admin'
 import { ConfirmDialog } from '#core/ui/components/confirm_dialog'
@@ -18,6 +19,7 @@ import { FormFailure } from '#core/ui/components/form_failure'
 import Heading from '#core/ui/components/heading'
 import { Main } from '#core/ui/components/main'
 import { SubmitButton } from '#core/ui/components/submit_button'
+import { useConfirmedRequest } from '#core/ui/hooks/use_confirmed_request'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 
 import type { RoleInMatrix } from '#auth/queries/roles_matrix'
@@ -233,7 +235,6 @@ function EditCapabilities({
 function DeleteRole({ role }: { role: RoleInMatrix }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
-  const [typed, setTyped] = useState('')
   const hasMembers = role.members > 0
 
   return (
@@ -253,38 +254,55 @@ function DeleteRole({ role }: { role: RoleInMatrix }) {
         {t('auth.roles.delete')}
       </Button>
 
-      <ConfirmDialog
-        open={open}
-        onOpenChange={(next) => {
-          setOpen(next)
-          if (!next) setTyped('')
-        }}
-        destructive
-        disabled={typed.trim() !== role.name}
-        cancelBtnText={t('auth.roles.cancel')}
-        confirmText={t('auth.roles.delete')}
-        handleConfirm={() => router.delete(urlFor('roles.destroy', { id: role.name }))}
-        title={
-          <span className="flex items-center gap-2 text-destructive">
-            <AlertTriangle className="mr-1 inline-block stroke-destructive" size={18} />
-            <span>{t('auth.roles.delete')}</span>
-          </span>
-        }
-        desc={
-          <div className="space-y-3">
-            <p>{t('auth.roles.delete_confirm', { role: role.name })}</p>
-            <Input
-              value={typed}
-              onChange={(event) => setTyped(event.target.value)}
-              placeholder={role.name}
-              aria-label={t('auth.roles.delete_type', { role: role.name })}
-            />
-            <p className="text-xs text-muted-foreground">
-              {t('auth.roles.delete_type', { role: role.name })}
-            </p>
-          </div>
-        }
-      />
+      {/* Gone when closed, with what was typed and what the last try told. */}
+      {open && <DeleteRoleDialog role={role} onClose={() => setOpen(false)} />}
     </div>
+  )
+}
+
+function DeleteRoleDialog({ role, onClose }: { role: RoleInMatrix; onClose: () => void }) {
+  const { t } = useTranslation()
+  const [typed, setTyped] = useState('')
+  const { send, processing, noAnswer } = useConfirmedRequest(
+    'delete',
+    urlFor('roles.destroy', { id: role.name }),
+    {
+      onClose,
+      onSuccess: () => toast.success(t('auth.roles.deleted'), { description: role.name }),
+    }
+  )
+
+  return (
+    <ConfirmDialog
+      open
+      onOpenChange={onClose}
+      destructive
+      disabled={typed.trim() !== role.name}
+      cancelBtnText={t('auth.roles.cancel')}
+      confirmText={t('auth.roles.delete')}
+      isLoading={processing}
+      noAnswer={noAnswer && t('auth.roles.delete_no_answer')}
+      handleConfirm={send}
+      title={
+        <span className="flex items-center gap-2 text-destructive">
+          <AlertTriangle className="mr-1 inline-block stroke-destructive" size={18} />
+          <span>{t('auth.roles.delete')}</span>
+        </span>
+      }
+      desc={
+        <div className="space-y-3">
+          <p>{t('auth.roles.delete_confirm', { role: role.name })}</p>
+          <Input
+            value={typed}
+            onChange={(event) => setTyped(event.target.value)}
+            placeholder={role.name}
+            aria-label={t('auth.roles.delete_type', { role: role.name })}
+          />
+          <p className="text-xs text-muted-foreground">
+            {t('auth.roles.delete_type', { role: role.name })}
+          </p>
+        </div>
+      }
+    />
   )
 }

@@ -199,7 +199,8 @@
     },
     "toast": {
       "title": "User deleted"
-    }
+    },
+    "no_answer": "They may have been deleted. Reload the page and check the list before trying again."
   },
   "delete_token": {
     "title": "Delete Token",
@@ -212,7 +213,8 @@
     },
     "toast": {
       "title": "Token deleted"
-    }
+    },
+    "no_answer": "It may have been revoked. Reload the page and check the list before trying again."
   },
   "impersonate": {
     "title": "Impersonate User",
@@ -224,7 +226,8 @@
     },
     "toast": {
       "title": "You are now signed in as this user"
-    }
+    },
+    "no_answer": "Reload the page: a bar at the top tells whether you are already acting as this user."
   },
   "invite": {
     "title": "Invite User",

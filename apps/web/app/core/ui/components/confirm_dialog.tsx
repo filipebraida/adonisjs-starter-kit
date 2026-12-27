@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useModalContainer } from 'adonis-inertia-modal/react'
 
 import {
@@ -9,8 +10,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@workspace/ui/components/alert-dialog'
-import { Button } from '@workspace/ui/components/button'
 
+import { NoAnswerAlert } from '#core/ui/components/form_failure'
+import { PendingButton } from '#core/ui/components/pending_button'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 
 interface ConfirmDialogProps {
@@ -21,11 +23,14 @@ interface ConfirmDialogProps {
   desc: React.JSX.Element | string
   cancelBtnText?: string
   confirmText?: React.ReactNode
-  /** `solid` for the button that finally does it, as DESIGN.md asks; the others are still tinted. */
-  destructive?: boolean | 'solid'
+  /** Solid: this is the button that finally does it. What opens the dialog is quieter. */
+  destructive?: boolean
   handleConfirm: () => void
+  /** What it confirmed is running: it cannot be confirmed again. It can be closed, which does not cancel it. */
   isLoading?: boolean
-  /** What gets the keyboard back on close, when what opened the dialog is gone by then (a menu item). */
+  /** No answer came: what to check before trying again (`useConfirmedRequest`). */
+  noAnswer?: React.ReactNode
+  /** What gets the keyboard back on close, when it is not what had it on open (a menu item, gone by then). */
   returnFocus?: React.RefObject<HTMLElement | null>
   children?: React.ReactNode
 }
@@ -34,6 +39,7 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
   const { t } = useTranslation()
   // A page-modal is in the browser's top layer: over it, only what is inside it shows.
   const modalContainer = useModalContainer()
+  const openerRef = useRef<Element | null>(null)
   const {
     title,
     desc,
@@ -41,22 +47,25 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
     confirmText,
     cancelBtnText,
     destructive,
-    isLoading,
+    isLoading = false,
+    noAnswer,
     disabled = false,
     handleConfirm,
     returnFocus,
     ...actions
   } = props
-  const confirmVariant =
-    destructive === 'solid' ? 'destructive-solid' : destructive ? 'destructive' : 'default'
   return (
     <AlertDialog {...actions}>
       <AlertDialogContent
         container={modalContainer ?? undefined}
+        // Opened by a prop, it has no trigger of its own to give the keyboard back to.
+        onOpenAutoFocus={() => {
+          openerRef.current = document.activeElement
+        }}
         onCloseAutoFocus={(event) => {
-          if (!returnFocus?.current) return
           event.preventDefault()
-          returnFocus.current.focus()
+          const target = returnFocus?.current ?? openerRef.current
+          if (target instanceof HTMLElement) target.focus()
         }}
       >
         <AlertDialogHeader className="text-left">
@@ -66,13 +75,19 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
           </AlertDialogDescription>
         </AlertDialogHeader>
         {children}
+        {noAnswer && <NoAnswerAlert>{noAnswer}</NoAnswerAlert>}
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={isLoading}>
-            {cancelBtnText ?? t('core.confirm.cancel')}
+          <AlertDialogCancel>
+            {isLoading ? t('core.dialog.close') : (cancelBtnText ?? t('core.confirm.cancel'))}
           </AlertDialogCancel>
-          <Button variant={confirmVariant} onClick={handleConfirm} disabled={disabled || isLoading}>
+          <PendingButton
+            variant={destructive ? 'destructive-solid' : 'default'}
+            onClick={() => !isLoading && handleConfirm()}
+            disabled={disabled}
+            processing={isLoading}
+          >
             {confirmText ?? t('core.confirm.continue')}
-          </Button>
+          </PendingButton>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

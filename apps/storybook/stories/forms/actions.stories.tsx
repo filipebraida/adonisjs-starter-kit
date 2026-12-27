@@ -28,7 +28,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Modal: Cancel then the primary, right-aligned. Settings section: the primary alone, left. Auth page: the primary full width. Destructive: Cancel then `destructive`, in a `ConfirmDialog`. While the request is in flight the primary is disabled.",
+          "Modal: Cancel then the primary, right-aligned. Settings section: the primary alone, left. Auth page: the primary full width. Destructive: Cancel then the solid `destructive-solid`, in a `ConfirmDialog`. While the request is in flight the primary shows it and keeps the focus (`SubmitButton`).",
       },
     },
   },
@@ -78,7 +78,7 @@ export const InAModal: Story = {
             </FieldGroup>
             <footer className="flex justify-end gap-2 pt-4">
               <Button variant="outline">Cancel</Button>
-              <Button disabled={processing}>Add</Button>
+              <Button pending={processing}>Add</Button>
             </footer>
           </div>
         </Side>
@@ -102,7 +102,7 @@ export const InASettingsSection: Story = {
             <FieldGroup>
               <NameField />
               <Field orientation="responsive">
-                <Button disabled={processing}>Save</Button>
+                <Button pending={processing}>Save</Button>
               </Field>
             </FieldGroup>
           </section>
@@ -140,34 +140,50 @@ export const OnAnAuthPage: Story = {
   ),
 };
 
-export const DestructiveConfirmation: Story = {
-  parameters: { layout: "fullscreen" },
-  render: function Render() {
-    const [typed, setTyped] = useState("");
-    const email = "alan@example.com";
-    return (
-      <ConfirmDialog
-        open
-        onOpenChange={() => {}}
-        title="Delete this user?"
-        desc={
-          <div className="space-y-4">
-            <p>
-              Type <span className="font-bold">{email}</span> to confirm. Their
-              activity stays in the audit trail.
-            </p>
-            <Input
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              placeholder={email}
-            />
-          </div>
-        }
-        confirmText="Delete user"
-        destructive
-        disabled={typed !== email}
-        handleConfirm={() => {}}
-      />
-    );
-  },
-};
+/** The confirmation, as it opens, while it runs and when no answer came. */
+function deleteUser(
+  state: Partial<React.ComponentProps<typeof ConfirmDialog>>,
+): Story {
+  return {
+    parameters: { layout: "fullscreen" },
+    render: function Render() {
+      const email = "alan@example.com";
+      const [typed, setTyped] = useState(
+        Object.keys(state).length ? email : "",
+      );
+      return (
+        <ConfirmDialog
+          open
+          onOpenChange={() => {}}
+          title="Delete this user?"
+          desc={
+            <div className="space-y-4">
+              <p>
+                Type <span className="font-bold">{email}</span> to confirm.
+                Their activity stays in the audit trail.
+              </p>
+              <Input
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                placeholder={email}
+              />
+            </div>
+          }
+          confirmText="Delete user"
+          destructive
+          disabled={typed !== email}
+          handleConfirm={() => {}}
+          {...state}
+        />
+      );
+    },
+  };
+}
+
+export const DestructiveConfirmation: Story = deleteUser({});
+export const DestructiveConfirmationRunning: Story = deleteUser({
+  isLoading: true,
+});
+export const DestructiveConfirmationWithoutAnAnswer: Story = deleteUser({
+  noAnswer: "Reload the page and check the list before trying again.",
+});
