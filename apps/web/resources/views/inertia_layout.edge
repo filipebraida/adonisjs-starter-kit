@@ -30,6 +30,20 @@
       StarterKit
     </title>
 
+    {{-- Before the first paint, so the page never flashes the other theme. Same key and rule as ThemeProvider (packages/ui). --}}
+    <script nonce="{{ cspNonce ?? '' }}">
+      (function () {
+        var theme = null
+        try {
+          theme = localStorage.getItem('vite-ui-theme')
+        } catch (error) {}
+        var dark =
+          theme === 'dark' ||
+          (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.classList.add(dark ? 'dark' : 'light')
+      })()
+    </script>
+
     @stack('dumper')
     @viteReactRefresh()
     @inertiaHead()

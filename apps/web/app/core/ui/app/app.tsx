@@ -26,7 +26,7 @@ startNotifications()
 drawLucideIcons()
 
 createInertiaApp({
-  progress: { color: 'black' },
+  progress: { color: 'var(--primary)' },
 
   title: (title) => (title ? `${title} - ${appName}` : appName),
 
@@ -61,7 +61,7 @@ createInertiaApp({
     // server's inbox snapshot to the first render, so the markup matches.
     const tree = (
       <I18nextProvider i18n={i18nInstance}>
-        <ThemeProvider defaultTheme="dark" storageKey="vite-ui-theme">
+        <ThemeProvider>
           <TooltipProvider>
             <TuyauProvider client={client}>
               <ModalStackProvider>

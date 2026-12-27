@@ -1,4 +1,10 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 type Theme = "dark" | "light" | "system";
 
@@ -26,7 +32,10 @@ const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
 // throw; the page still mounts, with the default theme and no memory of it.
 function readTheme(storageKey: string): Theme | null {
   try {
-    return localStorage.getItem(storageKey) as Theme | null;
+    const saved = localStorage.getItem(storageKey);
+    return saved === "dark" || saved === "light" || saved === "system"
+      ? saved
+      : null;
   } catch {
     return null;
   }
@@ -40,42 +49,63 @@ function writeTheme(storageKey: string, theme: Theme) {
   }
 }
 
+function createThemeStore(storageKey: string, defaultTheme: Theme) {
+  let theme = readTheme(storageKey) ?? defaultTheme;
+  const listeners = new Set<() => void>();
+
+  return {
+    get: () => theme,
+    set(next: Theme) {
+      theme = next;
+      writeTheme(storageKey, next);
+      listeners.forEach((listener) => listener());
+    },
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
+
+/**
+ * The person's choice, or the system's while there is none. The first paint is
+ * not this component's: a script in the page's head reads the same key and sets
+ * the class before anything is drawn.
+ */
 export function ThemeProvider({
   children,
   defaultTheme = "system",
   storageKey = "vite-ui-theme",
   ...props
 }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(
-    () => readTheme(storageKey) || defaultTheme,
+  const [store] = useState(() => createThemeStore(storageKey, defaultTheme));
+  // The server knows no choice: hydration starts from the default, as it did.
+  const theme = useSyncExternalStore(
+    store.subscribe,
+    store.get,
+    () => defaultTheme,
   );
 
   useEffect(() => {
-    const root = window.document.documentElement;
+    // The store's, not the render's, which is the default while hydrating.
+    const chosen = store.get();
+    const system = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      const dark = chosen === "system" ? system.matches : chosen === "dark";
+      const root = window.document.documentElement;
+      root.classList.toggle("dark", dark);
+      root.classList.toggle("light", !dark);
+    };
 
-    root.classList.remove("light", "dark");
+    apply();
+    if (chosen !== "system") return;
+    system.addEventListener("change", apply);
+    return () => system.removeEventListener("change", apply);
+  }, [store, theme]);
 
-    if (theme === "system") {
-      const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
-        .matches
-        ? "dark"
-        : "light";
-
-      root.classList.add(systemTheme);
-      return;
-    }
-
-    root.classList.add(theme);
-  }, [theme]);
-
-  const value = {
-    theme,
-    setTheme: (theme: Theme) => {
-      writeTheme(storageKey, theme);
-      setTheme(theme);
-    },
-    defaultTheme,
-  };
+  const value = { theme, setTheme: store.set, defaultTheme };
 
   return (
     <ThemeProviderContext.Provider {...props} value={value}>
