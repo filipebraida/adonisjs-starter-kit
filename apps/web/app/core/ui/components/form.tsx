@@ -4,6 +4,7 @@ import { usePage } from '@inertiajs/react'
 import { Form as InertiaForm } from '@adonisjs/inertia/react'
 import { useModal } from 'adonis-inertia-modal/react'
 
+import { claimRequestFailure } from '#core/ui/app/toast'
 import {
   type FormErrors,
   FormErrorsContext,
@@ -86,9 +87,13 @@ export function Form(props: AppFormProps) {
     },
     onNetworkError: (error) => {
       setFailures((count) => count + 1)
+      // Told in the form, this failure is not told by a toast too. Only here is
+      // it in time: later, in an effect, the toast may already be open.
+      const shown = failureShownRef.current
+      if (shown) claimRequestFailure(error)
       const result = given.onNetworkError?.(error)
-      // Told in the form, it is handled; otherwise Inertia goes on reporting it.
-      return failureShownRef.current ? false : result
+      // And it is handled; otherwise Inertia goes on reporting it.
+      return shown ? false : result
     },
     // Also after a failure, a cancel or an interruption.
     onFinish: (visit) => {

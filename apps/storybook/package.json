@@ -14,7 +14,7 @@
     "@inertiajs/react": "^3.12.0",
     "@workspace/ui": "workspace:*",
     "adonis-inertia-modal": "^1.0.0",
-    "adonis-inertia-notifications": "^0.10.0",
+    "adonis-inertia-notifications": "^0.11.0",
     "i18next": "^27.2.16",
     "i18next-icu": "^2.7.1",
     "lucide-react": "^1.95.0",

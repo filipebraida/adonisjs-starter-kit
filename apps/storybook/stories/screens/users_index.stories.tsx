@@ -1,13 +1,17 @@
 import { router } from "@inertiajs/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { http, HttpResponse } from "msw";
+import { useState } from "react";
+import { inbox } from "adonis-inertia-notifications/client/inbox";
 import { getNotificationsClient } from "adonis-inertia-notifications/react";
 import { expect, fn, screen, waitFor, within } from "storybook/test";
 
+import { Button } from "@workspace/ui/components/button";
 import { Input } from "@workspace/ui/components/input";
 import { Label } from "@workspace/ui/components/label";
 
 import { Form } from "@web/app/core/ui/components/form";
+import { FormFailure } from "@web/app/core/ui/components/form_failure";
 import { PageModal } from "@web/app/core/ui/components/page_modal";
 import { SubmitButton } from "@web/app/core/ui/components/submit_button";
 import CreateUserPage from "@web/app/users/ui/pages/create";
@@ -525,17 +529,40 @@ export const RefusedToAnotherAddress = answeredEdit(
   { email: REFUSED },
 );
 
+type Msw = Parameters<NonNullable<Story["play"]>>[0]["msw"];
 type Answer = "accepted" | "refused" | "no answer";
 
 /** One call per request that reached the server. */
 const sent = fn();
 /** Answers the request in flight: until then, the form is sending. */
 let answer: (answer: Answer) => void;
+/** One call per error toast raised, with its title, an open one raised again included. */
+const toasted = fn();
+const OFFLINE = "You appear to be offline.";
+
+/** A request without a page of the app also shows a toast, in place of Inertia's dialog. */
+function asInProduction() {
+  const client = getNotificationsClient();
+  client?.configure({ errorToasts: true });
+  toasted.mockClear();
+  const seen = new Set<object>();
+  const stop = client?.toast?.store.subscribe(() => {
+    for (const toast of client.toast!.store.getSnapshot().toasts) {
+      if (toast.type !== "error" || toast.state === "closing") continue;
+      if (!seen.has(toast)) toasted(toast.title);
+      seen.add(toast);
+    }
+  });
+  return () => {
+    stop?.();
+    client?.configure({ errorToasts: false });
+  };
+}
 
 /** The edit modal over the list, its form answered by the story, when it says so. */
-const answeredByHand: Story = {
+const answeredByHand = {
   ...answeredEdit("/users?q=alan", "/users?q=alan", {}),
-  beforeEach({ msw }) {
+  beforeEach({ msw }: { msw: Msw }) {
     sent.mockClear();
     const list = usersPage("admin", new URLSearchParams("q=alan"));
     let errors = {};
@@ -557,12 +584,9 @@ const answeredByHand: Story = {
         "put",
       ),
     );
-    // As in production, where a request without an answer also shows a toast.
-    const client = getNotificationsClient();
-    client?.configure({ errorToasts: true });
-    return () => client?.configure({ errorToasts: false });
+    return asInProduction();
   },
-};
+} satisfies Story;
 
 const NO_ANSWER = "The server did not answer";
 
@@ -573,6 +597,9 @@ const box = ({
   offsetWidth,
   offsetHeight,
 }: HTMLElement) => [offsetLeft, offsetTop, offsetWidth, offsetHeight];
+
+/** Long enough for a toast on its way, or a request sent again by itself, to show up. */
+const aWhile = () => new Promise((resolve) => setTimeout(resolve, 150));
 
 const saveButton = () => screen.getByRole("button", { name: "Save" });
 const sending = () => screen.findByText("Sending…");
@@ -673,9 +700,8 @@ export const NoAnswer: Story = {
       "We cannot tell whether it was saved. Check whether the change was applied before saving again.",
     );
     // Told once: the form's notice takes the place of the general toast.
-    await waitFor(() =>
-      expect(screen.queryByText("You appear to be offline.")).toBeNull(),
-    );
+    await aWhile();
+    await expect(toasted).not.toHaveBeenCalled();
     await waitFor(() =>
       expect(saveButton()).not.toHaveAttribute("aria-disabled"),
     );
@@ -722,9 +748,7 @@ export const NoAnswerOutsideTheForm: Story = {
     const dialog = await screen.findByRole("dialog", { name: "Edit User" });
     // Handled, or the test takes Inertia's rejection for an error of the page.
     router.visit("/reports", { async: true, onNetworkError: () => false });
-    await waitFor(() =>
-      expect(screen.getByText("You appear to be offline.")).toBeVisible(),
-    );
+    await waitFor(() => expect(screen.getByText(OFFLINE)).toBeVisible());
     await expect(dialog).toBeVisible();
     await expect(screen.queryByText(NO_ANSWER)).toBeNull();
     await expect(sent).not.toHaveBeenCalled();
@@ -758,6 +782,241 @@ export const NoAnswerThenSentAgain: Story = {
     answer("accepted");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await expect(pageAddress()).toBe("/users?q=alan");
+    await expect(toasted).not.toHaveBeenCalled();
+  },
+};
+
+/** Holds a request of the inbox at the server; the returned function answers it. */
+async function inboxInFlight(msw: Msw) {
+  const asked = fn();
+  let release!: () => void;
+  const released = new Promise<void>((resolve) => (release = resolve));
+  msw.use(
+    http.get("/_notifications", async () => {
+      asked();
+      await released;
+      return HttpResponse.json({ items: [], nextCursor: null });
+    }),
+  );
+  const client = getNotificationsClient()!;
+  // A page's list starts this part; here there is none on screen.
+  client.use(inbox());
+  const loaded = client.inbox!.view().load();
+  await waitFor(() => expect(asked).toHaveBeenCalledOnce());
+  return async () => {
+    release();
+    await loaded;
+  };
+}
+
+/** The inbox is loading when the form fails: the form alone tells it, also once the inbox is done. */
+export const NoAnswerWhileTheInboxLoads: Story = {
+  ...answeredByHand,
+  async play({ userEvent, msw }) {
+    const answerInbox = await inboxInFlight(msw);
+    const name = await sendName(userEvent);
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    answer("no answer");
+    await expect(await screen.findByRole("alert")).toHaveTextContent(NO_ANSWER);
+    await aWhile();
+    await expect(toasted).not.toHaveBeenCalled();
+
+    await answerInbox();
+    await aWhile();
+    await expect(toasted).not.toHaveBeenCalled();
+    await expect(screen.getByRole("alert")).toHaveTextContent(NO_ANSWER);
+    await expect(name).toHaveValue("Alan M. Turing");
+    await expect(sent).toHaveBeenCalledOnce();
+  },
+};
+
+/** The toast another request left open stays: the form's failure is not the one it tells. */
+export const NoAnswerUnderAnOpenToast: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    await screen.findByRole("dialog", { name: "Edit User" });
+    router.visit("/reports", { async: true, onNetworkError: () => false });
+    const toast = await screen.findByText(OFFLINE);
+    await sendName(userEvent);
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    answer("no answer");
+    await expect(await screen.findByRole("alert")).toHaveTextContent(NO_ANSWER);
+    // Longer than a toast takes to leave.
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await expect(toast).toBeVisible();
+    await expect(toasted).toHaveBeenCalledOnce();
+  },
+};
+
+/** Two requests to the form's own address fail, in either order: only the one that is not the form's is told by a toast. */
+export const NoAnswerTwiceAtTheSameAddress: Story = {
+  ...answeredByHand,
+  async play({ userEvent }) {
+    const sendAnother = () =>
+      router.visit("/users/3", {
+        method: "put",
+        async: true,
+        preserveState: true,
+        onNetworkError: () => false,
+      });
+    await screen.findByRole("dialog", { name: "Edit User" });
+    sendAnother();
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
+    let answerOther = answer;
+    await sendName(userEvent);
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
+    answer("no answer");
+    const first = await screen.findByRole("alert");
+    await aWhile();
+    await expect(toasted).not.toHaveBeenCalled();
+    answerOther("no answer");
+    await waitFor(() => expect(toasted).toHaveBeenCalledTimes(1));
+
+    sendAnother();
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(3));
+    answerOther = answer;
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(4));
+    const answerForm = answer;
+    answerOther("no answer");
+    await waitFor(() => expect(toasted).toHaveBeenCalledTimes(2));
+    await expect(first).toBeInTheDocument();
+    answerForm("no answer");
+    await waitFor(() => expect(first).not.toBeInTheDocument());
+    await expect(screen.getByRole("alert")).toHaveTextContent(NO_ANSWER);
+    await aWhile();
+    await expect(toasted).toHaveBeenCalledTimes(2);
+  },
+};
+
+const onNetworkError = fn();
+/** Inertia's own event, for a failure no callback handled. */
+const unhandled = fn(() => false);
+
+/** The form over the list, with the consumer's own callback, and the notice or not. */
+function withCallback(notice: boolean): Story {
+  const Page = () => (
+    <PageModal title="Edit User" description="A form with its own callback.">
+      {() => (
+        <Form
+          route="users.update"
+          routeParams={{ id: 3 }}
+          options={{ onNetworkError }}
+        >
+          <Label htmlFor="name">Full name</Label>
+          <Input id="name" name="fullName" defaultValue="Alan Turing" />
+          <SubmitButton>Save</SubmitButton>
+          {notice && <FormFailure>Check it first.</FormFailure>}
+        </Form>
+      )}
+    </PageModal>
+  );
+  return {
+    ...answeredByHand,
+    beforeEach(context) {
+      onNetworkError.mockReset();
+      unhandled.mockClear();
+      const stop = router.on("networkError", unhandled);
+      const restore = answeredByHand.beforeEach(context);
+      return () => {
+        stop();
+        restore();
+      };
+    },
+    render: () =>
+      inertiaPage(ListUsersPage, {
+        url: "/users?q=alan",
+        ...usersPage("admin", new URLSearchParams("q=alan")),
+        modal: { component: "users/edit", Page, props: {} },
+      }),
+  };
+}
+
+/** The form's own callback still runs, once, with the error; told in the form, the failure goes no further. */
+export const NoAnswerWithACallback: Story = {
+  ...withCallback(true),
+  async play({ userEvent }) {
+    await sendName(userEvent);
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    answer("no answer");
+    await expect(await screen.findByRole("alert")).toHaveTextContent(NO_ANSWER);
+    await aWhile();
+    await expect(onNetworkError).toHaveBeenCalledOnce();
+    await expect(onNetworkError).toHaveBeenCalledWith(
+      expect.objectContaining({ code: "ERR_NETWORK" }),
+    );
+    await expect(unhandled).not.toHaveBeenCalled();
+    await expect(toasted).not.toHaveBeenCalled();
+  },
+};
+
+function RemovableForm() {
+  const [removed, setRemoved] = useState(false);
+  return (
+    <main className="max-w-md space-y-4 p-6">
+      <Button variant="outline" onClick={() => setRemoved(true)}>
+        Remove
+      </Button>
+      {!removed && (
+        <Form
+          route="users.update"
+          routeParams={{ id: 3 }}
+          options={{ onNetworkError: () => false }}
+        >
+          <Label htmlFor="name">Full name</Label>
+          <Input id="name" name="fullName" defaultValue="Alan Turing" />
+          <FormFailure>Check it first.</FormFailure>
+        </Form>
+      )}
+    </main>
+  );
+}
+
+/** Gone while it was sending, the form has nowhere to tell the failure: the toast does. */
+export const NoAnswerAfterTheFormIsGone: Story = {
+  ...answeredByHand,
+  render: () =>
+    inertiaPage(RemovableForm, {
+      component: "users/form",
+      url: "/users/3",
+      props: {},
+    }),
+  async play({ userEvent }) {
+    await sendName(userEvent);
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+    await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+    answer("no answer");
+    await waitFor(() => expect(toasted).toHaveBeenCalledOnce());
+    await expect(screen.queryByText(NO_ANSWER)).toBeNull();
+  },
+};
+
+/** Without a notice in the form, the toast tells every failure, held back only by the inbox, and what the callback returns is what Inertia gets. */
+export const NoAnswerWithoutANotice: Story = {
+  ...withCallback(false),
+  async play({ userEvent, msw }) {
+    const name = await sendName(userEvent);
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(1));
+    answer("no answer");
+    await waitFor(() => expect(screen.getByText(OFFLINE)).toBeVisible());
+    await expect(toasted).toHaveBeenCalledTimes(1);
+    await expect(onNetworkError).toHaveBeenCalledTimes(1);
+    await expect(unhandled).toHaveBeenCalledTimes(1);
+    await expect(screen.queryByText(NO_ANSWER)).toBeNull();
+
+    onNetworkError.mockReturnValue(false);
+    const answerInbox = await inboxInFlight(msw);
+    await userEvent.click(saveButton());
+    await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
+    answer("no answer");
+    await waitFor(() => expect(onNetworkError).toHaveBeenCalledTimes(2));
+    await aWhile();
+    await expect(toasted).toHaveBeenCalledTimes(1);
+    await answerInbox();
+    await waitFor(() => expect(toasted).toHaveBeenCalledTimes(2));
+    await expect(unhandled).toHaveBeenCalledTimes(1);
+    await expect(name).toHaveValue("Alan M. Turing");
+    await expect(sent).toHaveBeenCalledTimes(2);
   },
 };
 
@@ -770,6 +1029,10 @@ export const CancelledSubmit: Story = {
     router.cancelAll();
     await waitFor(() => expect(screen.queryByText("Sending…")).toBeNull());
     await expect(name).toHaveValue("Alan M. Turing");
+    await aWhile();
+    await expect(sent).toHaveBeenCalledOnce();
+    await expect(toasted).not.toHaveBeenCalled();
+    await expect(screen.queryByText(NO_ANSWER)).toBeNull();
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
   },

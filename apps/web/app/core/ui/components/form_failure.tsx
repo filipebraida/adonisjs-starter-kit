@@ -3,19 +3,8 @@ import { WifiOff } from 'lucide-react'
 
 import { Alert, AlertDescription, AlertTitle } from '@workspace/ui/components/alert'
 
-import { toast } from '#core/ui/app/toast'
 import { FormFailureContext } from '#core/ui/components/form_context'
 import { useTranslation } from '#core/ui/hooks/use_translation'
-
-/**
- * The toast the notifications package shows for any request without an answer
- * (`errorToasts`, in production). It comes from the http client, which no
- * callback of a visit reaches, and on a phone it would cover this notice. The
- * package (0.10) has no way to leave out one request, so this closes the toast
- * by an id of its own, which every request shares: one left by another failure
- * goes too, and one held back by a request of the inbox in flight comes later.
- */
-const NETWORK_TOAST = 'error-toast:error_toast_network'
 
 /**
  * Tells, inside a `<Form>` and under its actions, that the connection failed
@@ -31,9 +20,6 @@ export function FormFailure({ children }: { children: React.ReactNode }) {
   const count = failure?.count ?? 0
 
   useEffect(() => onShown?.(), [onShown])
-  useEffect(() => {
-    if (count > 0) toast.dismiss(NETWORK_TOAST)
-  }, [count])
 
   if (count === 0) return null
 
