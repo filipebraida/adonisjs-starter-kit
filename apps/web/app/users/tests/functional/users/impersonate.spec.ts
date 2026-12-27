@@ -1,16 +1,18 @@
 import testUtils from '@adonisjs/core/services/test_utils'
-import type { ApiRequest } from '@japa/api-client'
+import type { SessionData } from '@adonisjs/session/types'
+import type { ApiClient, ApiRequest } from '@japa/api-client'
 import { test } from '@japa/runner'
 
 import authz from '@adonis-agora/authz/services/main'
 
 import { AUDIT_EVENTS } from '#auth/enums/audit_event'
+import { CAPABILITIES_AUTH } from '#auth/enums/capability'
 import { ROLES } from '#auth/enums/role'
 import User from '#auth/models/user'
 import { UserFactory } from '#auth/database/factories/user'
 import { assertForbiddenRedirect } from '#tests/helpers/http'
 import { marker, taggedEmail } from '#tests/helpers/marker'
-import { withRole } from '#tests/helpers/rbac'
+import { delegate, withRole } from '#tests/helpers/rbac'
 import { sessionIdentity } from '#auth/services/session_user_provider'
 import { impersonating, impersonationMark } from '#tests/helpers/session'
 
@@ -97,6 +99,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
     assert,
   }) => {
     const admin = await UserFactory.create()
+    await withRole(admin, ROLES.ADMIN)
     const alvo = await UserFactory.create()
 
     await client
@@ -138,6 +141,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
     assert,
   }) => {
     const [admin, target] = await UserFactory.createMany(2)
+    await withRole(admin, ROLES.ADMIN)
     const mark = impersonationMark(admin, target)
 
     const response = await client.get('/').loginAs(target).withSession({ impersonation: mark })
@@ -226,6 +230,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
     assert,
   }) => {
     const [admin, target, other] = await UserFactory.createMany(3)
+    await withRole(admin, ROLES.ADMIN)
     // The target may do all of this in a session of their own.
     await withRole(target, ROLES.ADMIN)
     await withRole(other, ROLES.USER)
@@ -279,6 +284,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
     assert,
   }) => {
     const [admin, target] = await UserFactory.createMany(2)
+    await withRole(admin, ROLES.ADMIN)
     await withRole(target, ROLES.ADMIN)
 
     const own = await client.get('/settings').loginAs(target).withInertia()
@@ -301,5 +307,112 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
     await admin.removeRole(ROLES.ADMIN)
 
     assertForbiddenRedirect(await client.get('/users').loginAs(admin).redirects(0))
+  })
+})
+
+test.group('An administrator impersonating another', (group) => {
+  group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
+
+  async function acting(client: ApiClient) {
+    const [admin, target] = await UserFactory.createMany(2)
+    await withRole(admin, ROLES.ADMIN)
+    await withRole(target, ROLES.ADMIN)
+    const response = await client
+      .post(`/users/impersonate/${target.id}`)
+      .loginAs(admin)
+      .withCsrfToken()
+      .redirects(0)
+    return { admin, target, session: response.session() }
+  }
+
+  const profileOf = async (client: ApiClient, session: SessionData) => {
+    const page = await client.get('/settings').withSession(session).withInertia()
+    return page.inertiaProps.profile
+  }
+
+  test('acts as the other, on the trail as both, and comes back', async ({ client, assert }) => {
+    const { admin, target, session } = await acting(client)
+    const regular = await UserFactory.create()
+    await withRole(regular, ROLES.USER)
+    const profile = await profileOf(client, session)
+    assert.equal(profile.id, target.id)
+
+    // Not read only: the work the other administrator may do goes on.
+    await client.delete(`/users/${regular.id}`).withSession(session).withCsrfToken().redirects(0)
+    assert.isNull(await User.find(regular.id))
+    const deleted = await regular.audits().where('event', 'deleted').firstOrFail()
+    assert.equal(deleted.userId, String(target.id))
+    assert.equal(deleted.metadata?.impersonated_by, admin.id)
+
+    const back = await client
+      .delete('/users/impersonate')
+      .withSession(session)
+      .withCsrfToken()
+      .redirects(0)
+    const own = await profileOf(client, back.session())
+    assert.equal(own.id, admin.id)
+  })
+
+  test('losing the role sends them back to what their own account allows', async ({
+    client,
+    assert,
+  }) => {
+    const { admin, target, session } = await acting(client)
+    await admin.removeRole(ROLES.ADMIN)
+    // The capability alone does not reach an administrator.
+    await delegate(admin, [CAPABILITIES_AUTH.usersImpersonate])
+
+    const response = await client.get('/users').withSession(session).redirects(0)
+
+    assert.equal(response.header('location'), '/dashboard')
+    assert.isUndefined(response.session().impersonation)
+    const own = await profileOf(client, response.session())
+    assert.equal(own.id, admin.id)
+    assertForbiddenRedirect(await client.get('/users').withSession(response.session()).redirects(0))
+    await target.audits().where('event', AUDIT_EVENTS.IMPERSONATION_STOPPED).firstOrFail()
+  })
+
+  test('so does losing the capability, over a regular account', async ({ client, assert }) => {
+    const [support, target] = await UserFactory.createMany(2)
+    await withRole(target, ROLES.USER)
+    await delegate(support, [CAPABILITIES_AUTH.usersImpersonate])
+    const started = await client
+      .post(`/users/impersonate/${target.id}`)
+      .loginAs(support)
+      .withCsrfToken()
+      .redirects(0)
+    const profile = await profileOf(client, started.session())
+    assert.equal(profile.id, target.id)
+
+    await support.removeRole(`delegate_${support.id}`)
+
+    const response = await client.get('/settings').withSession(started.session()).redirects(0)
+    assert.isUndefined(response.session().impersonation)
+    const own = await profileOf(client, response.session())
+    assert.equal(own.id, support.id)
+  })
+
+  test('ends when the original is signed out everywhere', async ({ client, assert }) => {
+    const { admin, session } = await acting(client)
+
+    await admin.endSessions()
+
+    const response = await client.get('/settings').withSession(session).redirects(0)
+    assert.equal(response.header('location'), '/login')
+    assert.isUndefined(response.session().auth_web)
+    assert.isUndefined(response.session().impersonation)
+  })
+
+  test('goes back to the original when the target is signed out everywhere', async ({
+    client,
+    assert,
+  }) => {
+    const { admin, target, session } = await acting(client)
+
+    await target.endSessions()
+
+    const response = await client.get('/settings').withSession(session).redirects(0)
+    const own = await profileOf(client, response.session())
+    assert.equal(own.id, admin.id)
   })
 })

@@ -7,6 +7,7 @@ import { afterAuthRedirectRoute } from '#config/auth'
 
 import { currentImpersonation, IMPERSONATION_SESSION_KEY } from '#auth/enums/impersonation'
 import ImpersonationSession from '#auth/services/impersonation_session'
+import Authorizer from '#core/authz/authorizer'
 
 export const returnToKey = 'return_to'
 
@@ -40,14 +41,24 @@ export default class AuthMiddleware {
     return next()
   }
 
-  /** Signs an impersonation out when the admin who started it no longer has a session. */
-  private async endWithItsAdmin({ auth, session }: HttpContext) {
+  /**
+   * Ends an impersonation whose admin no longer has a session, by signing out,
+   * or may no longer impersonate this account, by going back to their own.
+   */
+  private async endWithItsAdmin({ auth, containerResolver, session }: HttpContext) {
     const mark = currentImpersonation(session, auth.user?.id)
-    if (!mark || (await new ImpersonationSession().adminBehind(mark))) return
+    if (!mark) return
 
-    session.forget(IMPERSONATION_SESSION_KEY)
-    await auth.use('web').logout()
-    throw new errors.E_UNAUTHORIZED_ACCESS('The admin session behind this one has ended', {
+    const impersonation = new ImpersonationSession()
+    const admin = await impersonation.adminBehind(mark)
+    if (admin) {
+      const authz = await containerResolver.make(Authorizer)
+      if (await impersonation.mayContinue(admin, auth.user!, authz)) return
+    } else {
+      session.forget(IMPERSONATION_SESSION_KEY)
+      await auth.use('web').logout()
+    }
+    throw new errors.E_UNAUTHORIZED_ACCESS('This impersonation has ended', {
       guardDriverName: 'session',
       redirectTo: this.redirectTo,
     })

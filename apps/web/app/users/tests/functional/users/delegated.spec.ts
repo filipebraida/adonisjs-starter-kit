@@ -71,7 +71,7 @@ test.group('Delegated user management', (group) => {
     client,
     assert,
   }) => {
-    const { delegated, admin, regular } = await people([CAPABILITIES_USERS.usersImpersonate])
+    const { delegated, admin, regular } = await people([CAPABILITIES_AUTH.usersImpersonate])
     const impersonate = (target: User) =>
       client.post(`/users/impersonate/${target.id}`).loginAs(delegated).withCsrfToken().redirects(0)
 

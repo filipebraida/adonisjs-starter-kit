@@ -1,5 +1,6 @@
 export const CAPABILITIES_AUTH = {
   usersManageRoles: 'users.manage_roles',
+  usersImpersonate: 'users.impersonate',
   workflowsView: 'workflows.view',
 } as const
 

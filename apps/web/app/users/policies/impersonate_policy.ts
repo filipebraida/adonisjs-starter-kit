@@ -4,7 +4,7 @@ import { inject } from '@adonisjs/core'
 
 import Authorizer from '#core/authz/authorizer'
 
-import { CAPABILITIES_USERS } from '#users/enums/capability'
+import { CAPABILITIES_AUTH } from '#auth/enums/capability'
 import type User from '#auth/models/user'
 import type { ImpersonationMark } from '#auth/enums/impersonation'
 
@@ -26,7 +26,7 @@ export default class ImpersonatePolicy extends BasePolicy {
     if (mark !== null) return false
     if (currentUser.id === user.id) return false
     if (!(await currentUser.mayAdminister(user))) return false
-    return this.authz.can(currentUser, CAPABILITIES_USERS.usersImpersonate)
+    return this.authz.can(currentUser, CAPABILITIES_AUTH.usersImpersonate)
   }
 
   /** Only a session impersonating the signed-in user switches back, to the admin who started it. */
