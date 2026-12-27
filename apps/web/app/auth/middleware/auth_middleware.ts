@@ -9,8 +9,6 @@ import { currentImpersonation, IMPERSONATION_SESSION_KEY } from '#auth/enums/imp
 import ImpersonationSession from '#auth/services/impersonation_session'
 import Authorizer from '#core/authz/authorizer'
 
-export const returnToKey = 'return_to'
-
 export default class AuthMiddleware {
   protected redirectTo = '/login'
 
@@ -34,9 +32,10 @@ export default class AuthMiddleware {
           ctx.session.flashInputErrors({ E_IMPERSONATION_ENDED: 'E_IMPERSONATION_ENDED' })
           return ctx.response.redirect().toRoute(afterAuthRedirectRoute)
         }
-        // Only a page can be returned to: a form's address answers no GET.
-        if (ctx.request.method() === 'GET') ctx.session.put(returnToKey, ctx.request.url(true))
-        else ctx.session.flashInputErrors({ [err.code!]: err.code! })
+        // Where to go back to after signing in. A page opened by its address is kept
+        // by the framework (`withIntendedUrl`), which leaves an Inertia visit out.
+        if (ctx.request.method() !== 'GET') ctx.session.flashInputErrors({ [err.code!]: err.code! })
+        else if (ctx.request.header('x-inertia')) ctx.session.setIntendedUrl(ctx.request.url(true))
       }
 
       throw err

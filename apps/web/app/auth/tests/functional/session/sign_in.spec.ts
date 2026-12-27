@@ -1,12 +1,18 @@
 import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
+import type { ApiClient } from '@japa/api-client'
 
-import { returnToKey } from '#auth/middleware/auth_middleware'
 import { UserFactory } from '#auth/database/factories/user'
 import { sessionIdentity } from '#auth/services/session_user_provider'
 
 const email = 'alice@example.test'
 const password = 'senha-secreta-123'
+
+/** What a guest's request leaves in the session. */
+async function visit(client: ApiClient, asked: string | ReturnType<ApiClient['get']>) {
+  const response = await (typeof asked === 'string' ? client.get(asked) : asked).redirects(0)
+  return { session: response.session() }
+}
 
 test.group('Endpoint /login', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
@@ -30,35 +36,73 @@ test.group('Endpoint /login', (group) => {
     assert.equal(response.session().auth_web, sessionIdentity(user))
   })
 
-  test('honors a safe internal returnTo stored in the session', async ({ client, assert }) => {
-    await UserFactory.merge({ email, password }).create()
-
-    const response = await client
-      .post('/login')
-      .redirects(0)
-      .withCsrfToken()
-      .withSession({ [returnToKey]: '/settings' })
-      .json({ email, password })
-
-    response.assertStatus(302)
-    assert.equal(response.header('location'), '/settings')
-  })
-
-  test('discards returnTo with an external URL and falls back to the dashboard', async ({
+  test('refused as often as it takes, a sign in still ends on the page that asked for it', async ({
     client,
     assert,
   }) => {
     await UserFactory.merge({ email, password }).create()
+    let { session } = await visit(client, '/users/activity?actorId=1')
+    const send = (body: object) => client.post('/login').redirects(0).withCsrfToken().json(body)
+
+    for (const refused of [
+      { email, password: 'wrong' },
+      { email: 'not an e-mail', password },
+      { email, password: 'wrong again' },
+    ]) {
+      const response = await send(refused).header('accept', 'text/html').withSession(session)
+      response.assertStatus(302)
+      assert.isUndefined(response.session().auth_web)
+      session = response.session()
+    }
+
+    const response = await send({ email, password }).withSession(session)
+    assert.equal(response.header('location'), '/users/activity?actorId=1')
+
+    // Used up: the next sign in goes to the start.
+    const next = await send({ email, password }).withSession(response.session())
+    assert.equal(next.header('location'), '/dashboard')
+  })
+
+  test('the form opens the page again by its address, for it to answer as any page does', async ({
+    client,
+    assert,
+  }) => {
+    await UserFactory.merge({ email, password }).create()
+    const { session } = await visit(client, '/roles')
 
     const response = await client
       .post('/login')
       .redirects(0)
       .withCsrfToken()
-      .withSession({ [returnToKey]: 'http://evil.example/steal' })
+      .withInertia()
+      .withSession(session)
       .json({ email, password })
 
-    response.assertStatus(302)
-    assert.equal(response.header('location'), '/dashboard')
+    response.assertStatus(409)
+    assert.equal(response.header('x-inertia-location'), '/roles')
+    assert.isDefined(response.session().auth_web)
+  })
+
+  test('only a page is gone back to: a visit is, data and a mutation are not', async ({
+    client,
+    assert,
+  }) => {
+    await UserFactory.merge({ email, password }).create()
+    const from = async (request: ReturnType<ApiClient['get']>) => {
+      const { session } = await visit(client, request)
+      const response = await client
+        .post('/login')
+        .redirects(0)
+        .withCsrfToken()
+        .withSession(session)
+        .json({ email, password })
+      return response.header('location')
+    }
+
+    assert.equal(await from(client.get('/settings').withInertia()), '/settings')
+    assert.equal(await from(client.get('/settings').accept('json')), '/dashboard')
+    assert.equal(await from(client.put('/settings/profile').withCsrfToken()), '/dashboard')
+    assert.equal(await from(client.delete('/users/1').withCsrfToken().withInertia()), '/dashboard')
   })
 
   test('invalid credentials: does not establish a session', async ({ client, assert }) => {

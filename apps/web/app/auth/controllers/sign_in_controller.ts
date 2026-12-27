@@ -5,23 +5,14 @@ import { afterAuthRedirectRoute } from '#config/auth'
 import SignIn from '#auth/actions/sign_in'
 import { IMPERSONATION_SESSION_KEY } from '#auth/enums/impersonation'
 import LoginLimiter from '#auth/services/login_limiter'
-import { returnToKey } from '#auth/middleware/auth_middleware'
 import { signInValidator } from '#auth/validators/auth'
 
 import { setUserLocaleCookie } from '#core/utils/user_locale'
 
-export function isSafeInternalPath(path?: string | null): path is string {
-  if (!path) return false
-  if (!path.startsWith('/') || path.startsWith('//')) return false
-  if (path.includes('\\')) return false
-
-  return true
-}
-
 /**
  * The sign in form and its submit. Public: the visitor is not signed in yet.
  * Five failed attempts per IP and email lock the pair out for a minute, and a
- * success returns to the internal page the auth middleware remembered.
+ * success goes on to the page that asked for the sign in.
  */
 export default class SignInController {
   static readonly public = true
@@ -32,10 +23,9 @@ export default class SignInController {
     return inertia.render('auth/sign_in', {})
   }
 
-  async store({ auth, request, response, session, i18n }: HttpContext) {
+  async store({ auth, inertia, request, response, session, i18n }: HttpContext) {
     const { email, password } = await request.validateUsing(signInValidator)
 
-    const returnTo = session.pull(returnToKey, null)
     const key = this.loginLimiter.key(request.ip(), email)
 
     const [errors, user] = await this.loginLimiter.limiter.penalize(key, async () => {
@@ -57,9 +47,11 @@ export default class SignInController {
       setUserLocaleCookie(response, user.locale)
     }
 
-    const safeReturnTo = isSafeInternalPath(returnTo) ? returnTo : null
-    if (safeReturnTo) return response.redirect().toPath(safeReturnTo)
+    // Opened again by its address, as it was asked for: followed as an Inertia visit,
+    // a page this person may not see would leave them on this form, already signed in.
+    const intended = request.header('x-inertia') ? session.pullIntendedUrl() : null
+    if (intended) return inertia.location(intended)
 
-    return response.redirect().toRoute(afterAuthRedirectRoute)
+    return response.redirect().toIntendedRoute(afterAuthRedirectRoute)
   }
 }

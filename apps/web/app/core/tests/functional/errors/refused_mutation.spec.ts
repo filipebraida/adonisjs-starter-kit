@@ -15,7 +15,6 @@ import RoleHasMembersException from '#auth/exceptions/role_has_members_exception
 import RoleNotFoundException from '#auth/exceptions/role_not_found_exception'
 import StructuralRoleException from '#auth/exceptions/structural_role_exception'
 import UnknownCapabilityException from '#auth/exceptions/unknown_capability_exception'
-import { returnToKey } from '#auth/middleware/auth_middleware'
 import User from '#auth/models/user'
 import { sessionIdentity } from '#auth/services/session_user_provider'
 import { refusedPageRedirectRoute } from '#config/app'
@@ -267,17 +266,6 @@ test.group('Refused mutation', (group) => {
       .redirects(0)
 
     assert.equal(response.header('location'), '/users?q=ana')
-  })
-
-  test('signing in again goes to a page, never to the address of a form', async ({
-    client,
-    assert,
-  }) => {
-    const page = await client.get('/settings').redirects(0)
-    const form = await send(client.put('/settings/profile').withCsrfToken())
-
-    assert.equal(page.session()[returnToKey], '/settings')
-    assert.notProperty(form.session(), returnToKey)
   })
 
   test('too many tries, told by a controller', async ({ client, assert }) => {
