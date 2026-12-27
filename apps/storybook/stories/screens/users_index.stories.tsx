@@ -165,6 +165,8 @@ function story(as: As, search = ""): Story {
     beforeEach({ msw }) {
       msw.use(
         inertiaRoute("/users", ListUsersPage, (query) => usersPage(as, query)),
+        // Not on the board. The real server says so too, but late when it is busy.
+        http.get("/roles", () => new HttpResponse(null, { status: 404 })),
       );
     },
     render: () =>
