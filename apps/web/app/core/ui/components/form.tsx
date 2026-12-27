@@ -129,13 +129,7 @@ export function Form(props: AppFormProps) {
   }
 
   return (
-    <InertiaForm
-      // Saved and still on screen, what was sent is what the next change is compared with.
-      setDefaultsOnSuccess={guard}
-      {...(formProps as any)}
-      ref={formRef}
-      options={submitOptions}
-    >
+    <InertiaForm {...(formProps as any)} ref={formRef} options={submitOptions}>
       {(slotProps) => (
         <FormErrorsContext value={slotProps.errors as FormErrors | undefined}>
           <FormFailureContext value={failure}>

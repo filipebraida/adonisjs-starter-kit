@@ -288,7 +288,6 @@ export const LeavingThePageWithChanges: Story = {
   async play({ userEvent }) {
     await userEvent.click(button("Edit"));
     await userEvent.click(await box("Invite users"));
-    await aWhile();
     router.visit("/dashboard");
     await question();
   },

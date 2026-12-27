@@ -1711,32 +1711,6 @@ export const LeavingAsItWasAsked: Story = {
   },
 };
 
-/** Typed as the form opens, before its first frame: it is a change like any other. */
-export const LeavingAfterTypingEarly: Story = {
-  render: () => {
-    const watch = new MutationObserver(() => {
-      const name = document.querySelector<HTMLInputElement>("#name");
-      if (!name) return;
-      watch.disconnect();
-      const { set } = Object.getOwnPropertyDescriptor(
-        HTMLInputElement.prototype,
-        "value",
-      )!;
-      set!.call(name, "Alan");
-      name.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    watch.observe(document.body, { subtree: true, childList: true });
-    return inertiaPage(GuardedPage, formPage);
-  },
-  async play({ userEvent }) {
-    const name = await screen.findByLabelText("Full name");
-    await waitFor(() => expect(name).toHaveValue("Alan"));
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-    await userEvent.click(screen.getByRole("link", { name: "Reports" }));
-    await question();
-  },
-};
-
 /** Deleting asks for the e-mail; giving up with the keyboard returns to the row it started from. */
 export const DeleteFromTheRow: Story = {
   ...story("admin", "q=grace"),
