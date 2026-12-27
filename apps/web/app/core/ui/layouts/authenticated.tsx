@@ -49,8 +49,8 @@ export default function AuthenticatedLayout({
     <>
       <div className="h-svh flex flex-col overflow-hidden">
         <ImpersonationBanner />
-        <div className="border-sidebar-border/80 border-b shrink-0">
-          <div className="mx-auto flex h-16 items-center px-6 max-w-7xl">
+        <div className="border-b shrink-0">
+          <div className="mx-auto flex h-16 items-center px-4 md:px-6 max-w-7xl">
             <AppLogo />
 
             <div className="ml-6 hidden h-full items-center space-x-6 lg:flex">
@@ -67,14 +67,14 @@ export default function AuthenticatedLayout({
         </div>
 
         <div className="flex-1 overflow-y-auto w-full">
-          <div className="border-sidebar-border/70 flex w-full border-b shrink-0">
-            <div className="mx-auto flex h-12 w-full items-center justify-start px-6 max-w-7xl">
+          <div className="flex w-full border-b shrink-0">
+            <div className="mx-auto flex h-12 w-full items-center justify-start px-4 md:px-6 max-w-7xl">
               <Breadcrumb breadcrumbs={breadcrumbs} />
             </div>
           </div>
 
           {/* On a phone the tab bar covers the foot of the page: the content stops above it. */}
-          <main className="mx-auto flex h-full w-full max-w-7xl flex-col gap-4 px-6 pb-24 lg:pb-0">
+          <main className="mx-auto flex h-full w-full max-w-7xl flex-col gap-4 px-4 pb-24 md:px-6 lg:pb-0">
             {children}
           </main>
         </div>

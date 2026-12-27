@@ -37,7 +37,7 @@ export function TabBar({ items, area }: { items: TabItem[]; area: ShellArea }) {
             aria-current={current ? 'page' : undefined}
             className="group flex min-w-0 flex-1 flex-col items-center gap-1 py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <span className="relative flex h-7 w-12 items-center justify-center rounded-full text-muted-foreground group-aria-[current=page]:bg-accent group-aria-[current=page]:text-foreground">
+            <span className="relative flex h-7 w-12 items-center justify-center rounded-full text-muted-foreground group-aria-[current=page]:bg-accent group-aria-[current=page]:text-accent-foreground">
               <Icon className="size-5" aria-hidden />
               {!!count && (
                 <span className="absolute -top-1.5 right-0">

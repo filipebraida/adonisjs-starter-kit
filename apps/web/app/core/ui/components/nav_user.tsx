@@ -33,9 +33,13 @@ export function NavUser({ user, role, options }: NavUserProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <div>
-          <UserAvatar className="cursor-pointer" user={user} />
-        </div>
+        <button
+          type="button"
+          aria-label={user.fullName ?? user.email}
+          className="touch-target cursor-pointer rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/65"
+        >
+          <UserAvatar user={user} />
+        </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56" side="bottom" align="end">
         <div className="text-muted-foreground">

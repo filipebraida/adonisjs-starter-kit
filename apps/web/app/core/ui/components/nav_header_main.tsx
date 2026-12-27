@@ -12,7 +12,7 @@ export interface NavHeaderMainProps {
 }
 
 const linkBase =
-  'flex h-10 w-max items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground'
+  'flex h-10 w-max pointer-coarse:h-11 items-center justify-center rounded-md px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground'
 const linkActive = 'bg-accent text-accent-foreground'
 
 const subLinkBase =
@@ -42,7 +42,7 @@ export function NavHeaderMain({ items }: NavHeaderMainProps) {
                 <div
                   className={cn(
                     'flex items-center rounded-md px-3 py-1.5 text-sm font-medium',
-                    sectionHasActive && 'bg-accent/60 text-accent-foreground'
+                    sectionHasActive && 'bg-accent text-accent-foreground'
                   )}
                 >
                   {item.title}
@@ -71,6 +71,7 @@ export function NavHeaderMain({ items }: NavHeaderMainProps) {
                       <Link
                         key={subItem.url}
                         href={subItem.url}
+                        aria-current={active ? 'page' : undefined}
                         className={cn(subLinkBase, active && subLinkActive)}
                       >
                         {subItem.icon && <subItem.icon className="h-4 w-4 shrink-0" />}
@@ -103,7 +104,12 @@ export function NavHeaderMain({ items }: NavHeaderMainProps) {
           )
         }
         return (
-          <Link key={item.url} href={item.url} className={cn(linkBase, active && linkActive)}>
+          <Link
+            key={item.url}
+            href={item.url}
+            aria-current={active ? 'page' : undefined}
+            className={cn(linkBase, active && linkActive)}
+          >
             {item.icon && <item.icon className="mr-2 h-4 w-4 shrink-0" />}
             {item.title}
           </Link>

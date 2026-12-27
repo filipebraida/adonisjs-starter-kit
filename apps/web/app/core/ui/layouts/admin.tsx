@@ -57,7 +57,7 @@ export default function AdminLayout({
         >
           <AppSidebar navMain={navMain} variant="inset" collapsible="icon" />
           <SidebarInset className="overflow-hidden">
-            <header className="flex h-16 shrink-0 items-center gap-2 border-b px-6">
+            <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 md:px-6">
               <div className="flex flex-row items-center gap-2">
                 {/* On a phone the tab bar takes the sidebar's place. */}
                 <SidebarTrigger
@@ -74,7 +74,7 @@ export default function AdminLayout({
               </div>
             </header>
             {/* A div: SidebarInset is already the page's <main>. */}
-            <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-6 pt-4 pb-24 md:pb-4">
+            <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-24 md:px-6 md:pt-2 md:pb-4">
               {children}
             </div>
           </SidebarInset>

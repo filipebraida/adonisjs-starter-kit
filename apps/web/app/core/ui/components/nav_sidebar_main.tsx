@@ -47,7 +47,7 @@ export function NavSidebarMain({ items }: NavSidebarMainProps) {
                                 <span>{subItem.title}</span>
                               </a>
                             ) : (
-                              <Link href={subItem.url}>
+                              <Link href={subItem.url} aria-current={active ? 'page' : undefined}>
                                 {subItem.icon && <subItem.icon className="h-4 w-4 shrink-0" />}
                                 <span>{subItem.title}</span>
                               </Link>
@@ -82,7 +82,7 @@ export function NavSidebarMain({ items }: NavSidebarMainProps) {
                               <span>{item.title}</span>
                             </a>
                           ) : (
-                            <Link href={item.url}>
+                            <Link href={item.url} aria-current={active ? 'page' : undefined}>
                               {item.icon && <item.icon className="h-4 w-4 shrink-0" />}
                               <span>{item.title}</span>
                             </Link>

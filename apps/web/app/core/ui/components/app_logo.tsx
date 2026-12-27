@@ -4,7 +4,7 @@ import logo from '../images/logo.png'
 
 export function AppLogo() {
   return (
-    <Link route="marketing.show" prefetch className="flex items-center space-x-2">
+    <Link route="marketing.show" prefetch className="touch-target flex items-center space-x-2">
       <div className="flex aspect-square size-8 items-center justify-center">
         <img src={logo} alt="Logo" className="size-8" />
       </div>
