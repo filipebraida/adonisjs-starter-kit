@@ -2,7 +2,8 @@ import { defineConfig } from 'adonis-inertia-notifications'
 
 /**
  * Every option is optional; the commented lines show the default, so
- * uncomment one only when you want a different value.
+ * uncomment one only when you want a different value. The `docs/` pages are
+ * the installed package's, in `node_modules/adonis-inertia-notifications/`.
  */
 export default defineConfig({
   // Table that stores the inbox items. The published migration hardcodes
@@ -32,7 +33,7 @@ export default defineConfig({
   // a thread are on by default, so the kit relies on the defaults here.
   // actions: { unread: true, archive: true, delete: true, complete: true, snooze: true, mute: true },
 
-  // Throttle per category (past a limit a minute, items arrive quietly): https://github.com/filipebraida/adonis-inertia-notifications/blob/main/docs/item-lifecycle.md
+  // Throttle per category (past a limit a minute, items arrive quietly): docs/sending/repeats.md
 
   // The categories items are sent with (`.category('team')`), in display
   // order; the label is a translation key. Every category gets its unread count.
@@ -60,15 +61,15 @@ export default defineConfig({
     },
   },
 
-  // Web push (notifications with the app closed): https://github.com/filipebraida/adonis-inertia-notifications/blob/main/docs/web-push.md
+  // Web push (notifications with the app closed): docs/delivery/web-push.md
 
-  // Digests and notification hours (mail gathered hourly, daily or weekly; quiet hours): https://github.com/filipebraida/adonis-inertia-notifications/blob/main/docs/digests-and-hours.md
+  // Digests and notification hours (mail gathered hourly, daily or weekly; quiet hours): docs/people/digests.md
 
   // "Pause notifications" in the bell's and the page's "More actions" menu,
   // with the default times.
   pause: {},
 
-  // Announcements (one message for every user, from `node ace inbox:announce`): https://github.com/filipebraida/adonis-inertia-notifications/blob/main/docs/announcements.md
+  // Announcements (one message for every user, from `node ace inbox:announce`): docs/sending/announcements.md
 
   // Show the categories as filter chips in the bell's panel and on the page.
   categoryFilter: true,
