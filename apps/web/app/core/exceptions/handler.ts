@@ -16,6 +16,12 @@ const isInertia = ({ request }: HttpContext) => request.header('x-inertia') !== 
  */
 const isForm = (ctx: HttpContext) => isInertia(ctx) && ctx.request.method() !== 'GET'
 
+/** A page-modal being opened reads only its own prop: a page of error sent to it would show nowhere. */
+const opensModal = ({ request }: HttpContext) =>
+  request.header('x-inertia-partial-data') === 'modal'
+
+const keepsPage = (ctx: HttpContext) => isForm(ctx) || opensModal(ctx)
+
 export default class HttpExceptionHandler extends ExceptionHandler {
   protected debug = !app.inProduction
 
@@ -25,9 +31,9 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     // The error stays out of the props: the pages do not read it, and it would
     // carry the stack and the internal message to the browser.
     '404': (_, ctx) =>
-      isForm(ctx) ? 'Not found' : ctx.inertia.render('core/errors/not_found', {}),
+      keepsPage(ctx) ? 'Not found' : ctx.inertia.render('core/errors/not_found', {}),
     '500..599': (_, ctx) =>
-      isForm(ctx) ? 'Server error' : ctx.inertia.render('core/errors/server_error', {}),
+      keepsPage(ctx) ? 'Server error' : ctx.inertia.render('core/errors/server_error', {}),
   }
 
   async handle(error: unknown, ctx: HttpContext) {
