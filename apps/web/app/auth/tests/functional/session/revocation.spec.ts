@@ -1,3 +1,4 @@
+import emitter from '@adonisjs/core/services/emitter'
 import hash from '@adonisjs/core/services/hash'
 import testUtils from '@adonisjs/core/services/test_utils'
 import limiter from '@adonisjs/limiter/services/main'
@@ -41,6 +42,7 @@ test.group('Sessions after a new password', (group) => {
     client,
     assert,
   }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const user = await account()
     const bystander = await account()
     await User.accessTokens.create(user)
@@ -67,6 +69,7 @@ test.group('Sessions after a new password', (group) => {
     client,
     assert,
   }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const user = await account()
     const bystander = await account()
     await User.accessTokens.create(user, undefined, { name: 'left behind' })
@@ -98,6 +101,7 @@ test.group('Sessions after a new password', (group) => {
   })
 
   test('an admin’s reset closes the account, and not the admin', async ({ client, assert }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const admin = await account()
     await withRole(admin, ROLES.ADMIN)
     const user = await account()

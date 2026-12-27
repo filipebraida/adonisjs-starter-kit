@@ -16,6 +16,7 @@ test.group('UpdatePassword', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
 
   test('changes the password and revokes the reset link still out', async ({ assert }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const user = await UserFactory.merge({ password: 'old-password-1' }).create()
     const { token } = await issueResetToken(user)
 
@@ -63,6 +64,7 @@ test.group('UpdatePassword, two at once', (group) => {
   group.each.setup(() => limiter.clear())
 
   test('the second change no longer knows the password', async ({ assert, cleanup }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const user = await UserFactory.merge({ password: 'old-password-1' }).create()
     cleanup(() => user.delete())
     const change = (password: string) => () =>

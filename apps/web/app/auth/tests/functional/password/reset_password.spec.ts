@@ -1,3 +1,4 @@
+import emitter from '@adonisjs/core/services/emitter'
 import hash from '@adonisjs/core/services/hash'
 import testUtils from '@adonisjs/core/services/test_utils'
 import limiter from '@adonisjs/limiter/services/main'
@@ -18,6 +19,7 @@ test.group('Endpoint /reset-password/:token', (group) => {
     db,
     assert,
   }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const user = await UserFactory.create()
     const { token } = await issueResetToken(user)
 
@@ -131,6 +133,7 @@ test.group('Endpoint /reset-password/:token', (group) => {
     client,
     assert,
   }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const user = await UserFactory.merge({ password: 'old-password-1' }).create()
     const signIn = (password: string) =>
       client.post('/login').withCsrfToken().redirects(0).json({ email: user.email, password })
@@ -151,6 +154,7 @@ test.group('Endpoint /reset-password/:token', (group) => {
   })
 
   test('the audit of a reset names the route, never the token', async ({ client, assert }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const user = await UserFactory.create()
     const { token } = await issueResetToken(user)
 
@@ -166,6 +170,7 @@ test.group('Endpoint /reset-password/:token', (group) => {
   })
 
   test('no answer of the link tells its URL to another request', async ({ client, assert }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const user = await UserFactory.create()
     const { token } = await issueResetToken(user)
     const url = `/reset-password/${token}`
@@ -210,6 +215,7 @@ test.group('Endpoint /reset-password/:token', (group) => {
   })
 
   test('the session of the visitor never keeps the link', async ({ client, assert }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const user = await UserFactory.create()
     const { token } = await issueResetToken(user)
     const url = `/reset-password/${token}`

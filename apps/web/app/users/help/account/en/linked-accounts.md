@@ -22,6 +22,8 @@ Click **Unlink Google** and enter your password. The account stops signing you i
 
 ## If you suspect someone else got in
 
+We email you whenever an account is linked or unlinked. If you did not do it, act on it.
+
 A new password alone does not remove linked accounts, and whoever linked theirs would still get in. To take your account back:
 
 1. On the sign-in screen, use **Forgot your password?** and open the link from your email.

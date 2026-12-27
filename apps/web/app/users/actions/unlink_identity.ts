@@ -1,3 +1,4 @@
+import emitter from '@adonisjs/core/services/emitter'
 import db from '@adonisjs/lucid/services/db'
 
 import type { SocialProvider } from '#auth/enums/social_provider'
@@ -18,16 +19,24 @@ export interface UnlinkIdentityInput {
  */
 export default class UnlinkIdentity {
   async handle({ target, provider, currentPassword }: UnlinkIdentityInput): Promise<User> {
-    return db.transaction(async (trx) => {
-      const user = await User.query({ client: trx })
+    const { user, unlinked } = await db.transaction(async (trx) => {
+      const holder = await User.query({ client: trx })
         .where('id', target.id)
         .forUpdate()
         .firstOrFail()
-      await new PasswordConfirmation().confirm(user, currentPassword)
+      await new PasswordConfirmation().confirm(holder, currentPassword)
 
-      const unlinked = await user.unlinkIdentities(provider)
-      if (unlinked.length > 0) await user.endSessions()
-      return user
+      const removed = await holder.unlinkIdentities(provider)
+      if (removed.length > 0) await holder.endSessions()
+      return { user: holder, unlinked: removed.length > 0 }
     })
+
+    if (unlinked) {
+      await emitter.emit('user:access_changed', {
+        user,
+        changes: [{ kind: 'identity_unlinked', provider }],
+      })
+    }
+    return user
   }
 }

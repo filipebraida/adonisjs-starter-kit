@@ -10,6 +10,7 @@ import facteur from '@facteurjs/adonisjs/services/main'
 
 import User from '#auth/models/user'
 import Authorizer from '#core/authz/authorizer'
+import { DeliveryFailed, deliveryFailureReason } from '#core/utils/delivery_failure'
 import { CAPABILITIES_USERS } from '#users/enums/capability'
 import MemberInvitedNotification, {
   type MemberInvitedParams,
@@ -91,7 +92,7 @@ async function deliver(
           // Facteur wraps what the channel threw. The run keeps what a step
           // throws: only the reason, as in the log.
           const [cause = error] = error instanceof AggregateError ? error.errors : []
-          throw new DeliveryFailed(reasonOf(cause))
+          throw new DeliveryFailed(cause)
         }
       },
       options
@@ -99,33 +100,8 @@ async function deliver(
   } catch (error) {
     if (isWorkflowControlFlowSignal(error)) throw error
     logger.error(
-      { adminId, userId, channel, reason: reasonOf(error) },
+      { adminId, userId, channel, reason: deliveryFailureReason(error) },
       'the invitation notice failed on a channel'
     )
-  }
-}
-
-class DeliveryFailed extends Error {
-  code?: string | number
-  responseCode?: number
-
-  constructor(reason: ReturnType<typeof reasonOf>) {
-    super('the invitation notice could not be delivered')
-    this.name = reason.name
-    Object.assign(this, reason)
-  }
-}
-
-/**
- * What failed, without what it was about: an SMTP refusal names the
- * recipient's address in its message, response, `rejected` and envelope, and
- * the app logs only identifiers. The error's name and codes are enough to act on.
- */
-function reasonOf(error: unknown) {
-  const { name, code, responseCode } = (error ?? {}) as Record<string, unknown>
-  return {
-    name: typeof name === 'string' ? name : 'Error',
-    ...(typeof code === 'string' || typeof code === 'number' ? { code } : {}),
-    ...(typeof responseCode === 'number' ? { responseCode } : {}),
   }
 }

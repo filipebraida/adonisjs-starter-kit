@@ -26,7 +26,7 @@ Dar um papel acima de **Usuário** exige poder gerenciar papéis. Só um adminis
 
 O menu **…** no fim de cada linha mostra só o que você pode fazer com aquela conta:
 
-- **Editar** muda o nome, o e-mail, o papel ou a senha. Uma senha nova encerra as sessões da pessoa e exclui os tokens de API dela. Na sua própria conta, trocar o e-mail ou a senha pede a sua senha atual.
+- **Editar** muda o nome, o e-mail, o papel ou a senha. Uma senha nova encerra as sessões da pessoa e exclui os tokens de API dela. A pessoa é avisada por e-mail de uma senha ou de um e-mail novo; neste caso, também no endereço anterior. Na sua própria conta, os dois pedem a sua senha atual.
 - **Entrar como** abre o app como aquela pessoa, para ver o que ela vê. Uma faixa no topo avisa com quem você está, e **Voltar como** retorna à sua conta. Enquanto isso, a senha, o e-mail e os papéis da pessoa ficam como estão, e nenhum token de API é criado.
 - **Ver atividade** abre o registro filtrado por aquela pessoa.
 - **Excluir** apaga a conta. Para confirmar, você escreve o e-mail dela.

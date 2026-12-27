@@ -4,6 +4,9 @@
  */
 
 export const listeners = {
+  auth: {
+    SendSecurityNoticeListener: () => import('#app/auth/listeners/send_security_notice_listener'),
+  },
   users: {
     NotifyMemberInvitedListener: () => import('#app/users/listeners/notify_member_invited_listener'),
     SendWelcomeListener: () => import('#app/users/listeners/send_welcome_listener'),

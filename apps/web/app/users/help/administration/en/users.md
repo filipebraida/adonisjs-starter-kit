@@ -26,7 +26,7 @@ Giving a role above **User** takes being able to manage roles. Only an administr
 
 The **…** menu at the end of each row only shows what you may do with that account:
 
-- **Edit** changes the name, email, role or password. A new password signs the person out everywhere and deletes their API tokens. On your own account, a new email or password asks for your current password.
+- **Edit** changes the name, email, role or password. A new password signs the person out everywhere and deletes their API tokens. The person is emailed about a new password or email; for a new email, at the previous address too. On your own account, both ask for your current password.
 - **Impersonate** opens the app as that person, to see what they see. A banner at the top says whom you are signed in as, and **Return as** takes you back to your account. Meanwhile, that person's password, email and roles stay as they are, and no API token is created.
 - **View activity** opens the log filtered by that person.
 - **Delete** removes the account. To confirm, you type its email.

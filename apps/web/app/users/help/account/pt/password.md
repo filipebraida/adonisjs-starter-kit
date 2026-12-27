@@ -10,6 +10,8 @@ Trocar a senha encerra a sua sessão em todos os outros lugares e mantém você 
 
 Uma senha criada pelo link do e-mail, ou por um administrador, também exclui os seus tokens de API, e você entra de novo.
 
+Avisamos por e-mail sempre que a sua senha muda. Essas mensagens não dependem das suas preferências de notificação.
+
 ## Uma boa senha
 
 > [!TIP]

@@ -1,3 +1,4 @@
+import emitter from '@adonisjs/core/services/emitter'
 import hash from '@adonisjs/core/services/hash'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { signedUrlFor } from '@adonisjs/core/services/url_builder'
@@ -41,6 +42,7 @@ test.group('An identity whose e-mail already has an account', (group) => {
   })
 
   test('opens nothing by itself, and asks for the password', async ({ client, assert }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const user = await UserFactory.merge({ password: PASSWORD }).create()
     const session = await comeBackAs(client, user)
 
@@ -76,6 +78,7 @@ test.group('An identity whose e-mail already has an account', (group) => {
     client,
     assert,
   }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const dispatch = sinon.stub(SendIdentityLinkWorkflow, 'dispatch')
     const user = await UserFactory.merge({ password: null }).create()
     const session = await comeBackAs(client, user)
@@ -156,6 +159,7 @@ test.group('An identity whose e-mail already has an account', (group) => {
     client,
     assert,
   }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const user = await UserFactory.merge({ password: PASSWORD }).create()
     const copy = await comeBackAs(client, user)
     const done = await finish(client, copy, { currentPassword: PASSWORD })

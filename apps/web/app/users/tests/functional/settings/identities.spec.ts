@@ -1,3 +1,4 @@
+import emitter from '@adonisjs/core/services/emitter'
 import testUtils from '@adonisjs/core/services/test_utils'
 import limiter from '@adonisjs/limiter/services/main'
 import type { SessionData } from '@adonisjs/session/types'
@@ -40,6 +41,7 @@ test.group('Linked accounts in the settings', (group) => {
     client,
     assert,
   }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const email = taggedEmail(marker('work'))
     const user = await account()
     const before = await client.get('/settings').loginAs(user).withInertia()
@@ -139,6 +141,7 @@ test.group('Linked accounts in the settings', (group) => {
     client,
     assert,
   }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const user = await account()
     await user.related('identities').create({ provider: 'google', providerUserId: 'mine' })
     await User.accessTokens.create(user)

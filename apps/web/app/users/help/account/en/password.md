@@ -10,6 +10,8 @@ Changing it signs you out everywhere else and keeps you signed in here. Your API
 
 A password set by the email link, or by an administrator, also deletes your API tokens, and you sign in again.
 
+We email you whenever your password changes. These messages do not depend on your notification preferences.
+
 ## A good password
 
 > [!TIP]

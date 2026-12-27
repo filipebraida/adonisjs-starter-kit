@@ -22,6 +22,7 @@ Each row: actor (`user_type`/`user_id`), `event`, `auditable_type`/`auditable_id
 - **Record in the action, not in a listener** — the actor and request metadata come from the request's `HttpContext` (`useAsyncLocalStorage: true` in `config/app.ts`).
 - **Actor under impersonation**: `user_id` is whoever is signed in — the target. The `impersonated_by` resolver adds the admin behind it from the session mark (`currentImpersonation`), and drops a stale mark.
 - **A row says something changed.** Attempt or change? The kit records changes: when an operation may find nothing to do (a role that exists, the same capabilities, a token already gone), learn that before recording, under the lock that keeps it true (`app/auth/actions/create_role.ts`).
+- **Recording is not telling.** The trail answers whoever investigates later; the owner of the account never reads it. A change in how an account is opened needs both: the audit row inside the transaction, and the notice after the commit (`user:access_changed`, [[mail]]). A change that did nothing gets neither.
 - **Never put a secret in `new`/`old`/`metadata`** — record a token's id and name, never its value; of a linked identity, the provider and not the person's id there. The `url` resolver hides a route's `:token` and leaves the query string out; a credential under another param name must be added there.
 - **Silence high-volume routes** with the `skipAudit` named middleware; escape it for one event with `auditing.withAuditing(...)`.
 - **Left to each application** (document the choice in the app):

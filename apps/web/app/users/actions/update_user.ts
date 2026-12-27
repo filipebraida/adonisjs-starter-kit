@@ -1,6 +1,8 @@
+import emitter from '@adonisjs/core/services/emitter'
 import db from '@adonisjs/lucid/services/db'
 import RoleAssignments from '#auth/services/role_assignments'
 import User from '#auth/models/user'
+import type { AccessChange } from '#auth/types/access_change'
 import PasswordConfirmation from '#auth/services/password_confirmation'
 
 export interface UpdateUserInput {
@@ -17,6 +19,7 @@ export interface UpdateUserInput {
 /**
  * Updates profile, role and audit together. A missing password keeps the current
  * one; a new one ends the account's sessions and, set by someone else, its API tokens.
+ * The owner is told of a new e-mail or password, at the previous address too.
  * @throws CurrentPasswordException if one's own e-mail or password changes unconfirmed.
  * @throws ManageRolesUnauthorizedException if the executor may not manage roles.
  * @throws AdminLockoutException if the executor would remove their own admin role.
@@ -25,7 +28,7 @@ export interface UpdateUserInput {
  */
 export default class UpdateUser {
   async handle(input: UpdateUserInput): Promise<User> {
-    return db.transaction(async (trx) => {
+    const { user, previousEmail } = await db.transaction(async (trx) => {
       // Serialize concurrent edits before comparing the current role assignments.
       const target = await User.query({ client: trx })
         .where('id', input.target.id)
@@ -41,6 +44,7 @@ export default class UpdateUser {
         desiredRoles: [input.role],
         executor: input.executor,
       })
+      const emailBefore = target.email
       target.merge({ fullName: input.fullName, email: input.email })
       if (input.password !== undefined) target.password = input.password
       await target.save()
@@ -48,7 +52,18 @@ export default class UpdateUser {
       if (input.password !== undefined && target.id !== input.executor.id) {
         await target.revokeAccessTokens(trx)
       }
-      return target
+      return {
+        user: target,
+        previousEmail: target.email === emailBefore ? undefined : emailBefore,
+      }
     })
+
+    const changes: AccessChange[] = []
+    if (previousEmail) changes.push({ kind: 'email_changed' })
+    if (input.password !== undefined) changes.push({ kind: 'password_changed' })
+    if (changes.length > 0) {
+      await emitter.emit('user:access_changed', { user, changes, previousEmail })
+    }
+    return user
   }
 }

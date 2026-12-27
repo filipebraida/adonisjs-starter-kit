@@ -1,3 +1,4 @@
+import emitter from '@adonisjs/core/services/emitter'
 import hash from '@adonisjs/core/services/hash'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
@@ -58,6 +59,7 @@ test.group('UpdateUser', (group) => {
   })
 
   test('admin updates fullName, email and role of the target', async ({ assert }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const admin = await UserFactory.create()
     await withRole(admin, ROLES.ADMIN)
     const alvo = await UserFactory.create()
@@ -97,6 +99,7 @@ test.group('UpdateUser', (group) => {
   })
 
   test('provided password replaces and hashes', async ({ assert }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const admin = await UserFactory.create()
     await withRole(admin, ROLES.ADMIN)
     const alvo = await UserFactory.merge({ password: 'antiga-1234' }).create()

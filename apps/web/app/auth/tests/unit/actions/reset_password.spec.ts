@@ -19,6 +19,7 @@ test.group('ResetPassword', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
 
   test('changes the password and invalidates the token', async ({ db, assert }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const user = await UserFactory.create()
     const { token } = await issueResetToken(user)
 
@@ -71,6 +72,7 @@ test.group('ResetPassword', (group) => {
   })
 
   test('token can only be used once', async ({ assert }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const user = await UserFactory.create()
     const { token } = await issueResetToken(user)
 
@@ -117,6 +119,7 @@ test.group('ResetPassword', (group) => {
   })
 
   test('a plain recovery keeps what a provider opens', async ({ assert, db }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const user = await UserFactory.create()
     await user.related('identities').create({ provider: 'google', providerUserId: marker('Id') })
     const { token } = await issueResetToken(user)
@@ -128,6 +131,7 @@ test.group('ResetPassword', (group) => {
   })
 
   test('a full recovery leaves the new password as the only way in', async ({ assert, db }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const user = await UserFactory.merge({ password: null }).create()
     const bystander = await UserFactory.create()
     await user.related('identities').create({ provider: 'google', providerUserId: marker('Id') })
@@ -160,6 +164,7 @@ test.group('ResetPassword', (group) => {
   })
 
   test('with nothing linked, asking for it records nothing', async ({ assert }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const user = await UserFactory.create()
     const { token } = await issueResetToken(user)
 
@@ -208,6 +213,7 @@ test.group('ResetPassword', (group) => {
   })
 
   test('a link already used disconnects nothing', async ({ assert, db }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const user = await UserFactory.create()
     await user.related('identities').create({ provider: 'google', providerUserId: marker('Id') })
     const { token } = await issueResetToken(user)
@@ -227,6 +233,7 @@ test.group('ResetPassword', (group) => {
 
 test.group('ResetPassword, two at once', () => {
   test('one link changes the password once', async ({ assert, cleanup }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const user = await UserFactory.create()
     cleanup(() => user.delete())
     const { token } = await issueResetToken(user)

@@ -22,6 +22,8 @@ Clique em **Desvincular Google** e digite a sua senha. A conta deixa de abrir a 
 
 ## Se você suspeita que outra pessoa entrou
 
+Avisamos por e-mail sempre que uma conta é vinculada ou desvinculada. Se não foi você, aja.
+
 Só uma senha nova não remove as contas vinculadas, e quem vinculou a dele continuaria entrando. Para retomar a sua conta:
 
 1. Na tela de entrada, use **Esqueceu sua senha?** e abra o link do seu e-mail.

@@ -1,3 +1,4 @@
+import emitter from '@adonisjs/core/services/emitter'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
 
@@ -25,6 +26,7 @@ test.group('LinkIdentity', (group) => {
     db,
     assert,
   }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const user = await UserFactory.create()
     await link(user, 'first')()
     await link(user, 'first')()
@@ -44,6 +46,7 @@ test.group('LinkIdentity, two at once', () => {
     assert,
     cleanup,
   }) => {
+    using events = emitter.fake(['user:access_changed'])
     const user = await UserFactory.create()
     cleanup(() => user.delete())
     const id = marker('one')
@@ -59,9 +62,11 @@ test.group('LinkIdentity, two at once', () => {
     )
     await db.assertHas('user_identities', { user_id: user.id }, 1)
     assert.lengthOf(await user.audits().where('event', AUDIT_EVENTS.IDENTITY_LINKED), 1)
+    events.assertEmittedCount('user:access_changed', 1)
   })
 
   test('one identity claimed by two accounts goes to one of them', async ({ assert, cleanup }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const users = await UserFactory.createMany(2)
     cleanup(async () => {
       for (const user of users) await user.delete()

@@ -4,9 +4,14 @@ import { controlPlanes, defineConfig, stores, transports } from '@adonis-agora/d
 import { moduleDirs } from '#core/utils/module_dirs'
 import env from '#start/env'
 
-// The runs behind the reset and invite mails, with who they went to and the
+// The runs behind the mails about an account, with who they went to and the
 // invitation's note: kept only long enough to read a failure.
-const MAIL_WORKFLOWS = ['auth.send-password-reset', 'auth.send-identity-link', 'users.send-welcome']
+const MAIL_WORKFLOWS = [
+  'auth.send-password-reset',
+  'auth.send-identity-link',
+  'auth.send-security-notice',
+  'users.send-welcome',
+]
 
 // Scheduled runs whose failures (a database outage, say) are only worth a day.
 const SCHEDULED_WORKFLOWS = ['notifications.prune-inbox']

@@ -1,3 +1,4 @@
+import emitter from '@adonisjs/core/services/emitter'
 import hash from '@adonisjs/core/services/hash'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
@@ -26,6 +27,7 @@ test.group('Delegated user management', (group) => {
     client,
     assert,
   }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const { delegated, admin, regular } = await people([CAPABILITIES_USERS.usersUpdate])
     const edit = (target: User, role: string) =>
       client

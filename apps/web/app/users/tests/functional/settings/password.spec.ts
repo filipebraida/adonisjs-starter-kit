@@ -1,3 +1,4 @@
+import emitter from '@adonisjs/core/services/emitter'
 import hash from '@adonisjs/core/services/hash'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { test } from '@japa/runner'
@@ -35,6 +36,7 @@ test.group('Endpoint PUT /settings/password', (group) => {
   })
 
   test('authenticated user changes their own password', async ({ client, assert }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const user = await UserFactory.merge({ password: 'antiga-1234' }).create()
 
     const response = await client
@@ -149,6 +151,7 @@ test.group('Endpoint PUT /settings/password', (group) => {
     client,
     assert,
   }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const [user, other] = await UserFactory.merge({ password: 'antiga-1234' }).createMany(2)
     const change = (who: User, currentPassword: string) =>
       client
@@ -175,6 +178,7 @@ test.group('Endpoint PUT /settings/password', (group) => {
     client,
     assert,
   }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const admin = await UserFactory.merge({ password: 'antiga-1234' }).create()
     await withRole(admin, ROLES.ADMIN)
     const regular = await UserFactory.merge({ password: 'antiga-1234' }).create()

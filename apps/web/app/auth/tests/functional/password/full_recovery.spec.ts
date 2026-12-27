@@ -1,3 +1,4 @@
+import emitter from '@adonisjs/core/services/emitter'
 import testUtils from '@adonisjs/core/services/test_utils'
 import limiter from '@adonisjs/limiter/services/main'
 import type { SessionData } from '@adonisjs/session/types'
@@ -64,6 +65,7 @@ test.group('Recovery of an account with linked identities', (group) => {
   })
 
   test('a plain recovery leaves the provider opening the account', async ({ client, assert }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const { user, id } = await socialAccount()
     const { session: before } = await withGoogle(client, user, id)
     const { token } = await issueResetToken(user)
@@ -80,6 +82,7 @@ test.group('Recovery of an account with linked identities', (group) => {
     assert,
     db,
   }) => {
+    using _events = emitter.fake(['user:access_changed'])
     const { user, id } = await socialAccount()
     await User.accessTokens.create(user)
     const { session: open } = await withGoogle(client, user, id)
