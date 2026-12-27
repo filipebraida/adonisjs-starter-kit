@@ -1,11 +1,11 @@
 import { useRef } from 'react'
 import { type FormRef } from '@adonisjs/inertia/react'
-import { Modal } from 'adonis-inertia-modal/react'
 
 import { Button } from '@workspace/ui/components/button'
 import { toast } from '#core/ui/app/toast'
 
 import { Form } from '#core/ui/components/form'
+import { PageModal } from '#core/ui/components/page_modal'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 import UserFormFields from '#users/ui/components/user_form_fields'
 import { userRoles } from '#users/ui/components/users_types'
@@ -40,52 +40,48 @@ export default function EditUserPage({
   const formRef = useRef<FormRef>(null)
 
   return (
-    <Modal maxWidth="md">
+    <PageModal
+      title={t('users.action.edit.title')}
+      description={t('users.action.edit.description')}
+    >
       {({ close }) => (
-        <div className="space-y-4">
-          <header className="text-left space-y-1">
-            <h2 className="text-lg font-semibold">{t('users.action.edit.title')}</h2>
-            <p className="text-sm text-muted-foreground">{t('users.action.edit.description')}</p>
-          </header>
+        <Form
+          ref={formRef}
+          route="users.update"
+          routeParams={{ id: user.id }}
+          options={{ preserveScroll: true }}
+          resetOnError={['password', 'passwordConfirmation', 'currentPassword']}
+          onSuccess={() => {
+            const { email } = formRef.current?.getData() ?? {}
+            close()
+            toast.success(t('users.action.toast.title'), { description: email })
+          }}
+        >
+          {({ errors, processing }) => (
+            <>
+              <UserFormFields
+                defaults={{
+                  fullName: user.fullName ?? '',
+                  email: user.email,
+                  role: currentRole,
+                }}
+                errors={errors}
+                roles={roles}
+                confirmsPassword={isSelf}
+              />
 
-          <Form
-            ref={formRef}
-            route="users.update"
-            routeParams={{ id: user.id }}
-            options={{ preserveScroll: true }}
-            resetOnError={['password', 'passwordConfirmation', 'currentPassword']}
-            onSuccess={() => {
-              const { email } = formRef.current?.getData() ?? {}
-              close()
-              toast.success(t('users.action.toast.title'), { description: email })
-            }}
-          >
-            {({ errors, processing }) => (
-              <>
-                <UserFormFields
-                  defaults={{
-                    fullName: user.fullName ?? '',
-                    email: user.email,
-                    role: currentRole,
-                  }}
-                  errors={errors}
-                  roles={roles}
-                  confirmsPassword={isSelf}
-                />
-
-                <footer className="flex justify-end gap-2 pt-4">
-                  <Button type="button" variant="outline" onClick={close}>
-                    {t('users.action.actions.cancel')}
-                  </Button>
-                  <Button type="submit" disabled={processing}>
-                    {t('users.action.actions.save')}
-                  </Button>
-                </footer>
-              </>
-            )}
-          </Form>
-        </div>
+              <footer className="flex justify-end gap-2 pt-4">
+                <Button type="button" variant="outline" onClick={close}>
+                  {t('users.action.actions.cancel')}
+                </Button>
+                <Button type="submit" disabled={processing}>
+                  {t('users.action.actions.save')}
+                </Button>
+              </footer>
+            </>
+          )}
+        </Form>
       )}
-    </Modal>
+    </PageModal>
   )
 }

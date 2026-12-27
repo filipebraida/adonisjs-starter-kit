@@ -4,6 +4,7 @@ import { expect, screen, waitFor, within } from "storybook/test";
 import CreateUserPage from "@web/app/users/ui/pages/create";
 import EditUserPage from "@web/app/users/ui/pages/edit";
 import ListUsersPage from "@web/app/users/ui/pages/index";
+import InviteUserPage from "@web/app/users/ui/pages/invite";
 
 import { helpRoutes } from "../../src/help_server";
 import { inertiaPage, inertiaRoute, SIGNED_IN } from "../../src/inertia_page";
@@ -226,6 +227,76 @@ export const CreateModal: Story = {
     await waitFor(() =>
       expect(screen.getByLabelText("Full name")).toHaveFocus(),
     );
+    const dialog = screen.getByRole("dialog", { name: "Create User" });
+    await expect(
+      within(dialog).getByRole("button", { name: "Close" }),
+    ).toBeVisible();
+  },
+};
+
+/** The same modal in Portuguese: its name and its close button too. Esc closes it. */
+export const CreateModalPortuguese: Story = {
+  ...CreateModal,
+  globals: { locale: "pt" },
+  async play({ userEvent }) {
+    const dialog = await screen.findByRole("dialog", { name: "Criar Usuário" });
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole("button", { name: "Fechar" }),
+      ).toBeVisible(),
+    );
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText("Nome completo")).toHaveFocus(),
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  },
+};
+
+/** The same modal in the dark theme: the panel follows it. */
+export const CreateModalDark: Story = {
+  ...CreateModal,
+  globals: { theme: "dark" },
+};
+
+/** Inviting by e-mail, refused: the errors sit under their fields and nothing typed is lost. */
+export const InviteModal: Story = {
+  beforeEach({ msw }) {
+    msw.use(
+      inertiaRoute(
+        "/users/invite",
+        ListUsersPage,
+        () => ({
+          ...usersPage("admin", new URLSearchParams()),
+          url: "/users",
+          errors: { email: "The Email field must be a valid email address" },
+        }),
+        "post",
+      ),
+    );
+  },
+  render: () =>
+    inertiaPage(ListUsersPage, {
+      url: "/users",
+      ...usersPage("admin", new URLSearchParams()),
+      modal: {
+        component: "users/invite",
+        Page: InviteUserPage,
+        props: {
+          institutionalRoles: ["reviewer"],
+          canManageRoles: true,
+          canGrantAdmin: true,
+        },
+      },
+    }),
+  async play({ userEvent }) {
+    const email = await screen.findByLabelText("Email");
+    await waitFor(() => expect(email).toHaveFocus());
+    await userEvent.keyboard("ana@{Enter}");
+    await expect(
+      await screen.findByText("The Email field must be a valid email address"),
+    ).toBeVisible();
+    await expect(email).toHaveValue("ana@");
   },
 };
 

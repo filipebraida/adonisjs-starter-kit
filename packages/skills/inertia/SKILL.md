@@ -19,14 +19,14 @@ Inertia is the bridge between AdonisJS routes and React pages: controllers call 
 
 - **Page location**: `app/<mod>/ui/pages/<subpath>/<page>.tsx`. Controllers reference the page by the path minus `.tsx` and everything before `<mod>/`: `inertia.render('users/index')` → `app/users/ui/pages/index.tsx`, `inertia.render('users/create')` → `app/users/ui/pages/create.tsx`. First segment = module.
 - **Shell import**: every page imports its layout shell explicitly ([[layout-shells]]). No runtime chooser.
-- **Title**: every page renders `<Head title={t('<mod>.<page>.title')} />` from `@inertiajs/react`. A modal page (its component returns `<Modal>` as the root) keeps the title of the page under it.
+- **Title**: every page renders `<Head title={t('<mod>.<page>.title')} />` from `@inertiajs/react`. A modal page (its component returns `<PageModal>` as the root) keeps the title of the page under it.
 - **Client entry** mounts the global provider tree — theme, i18n, tooltip, Tuyau, modal stack. Don't reorder without reason; theme + i18n need to be outermost so shells see them.
 - **Shared props**: added by the Inertia middleware via `ctx.inertia.always(...)`. Available on the frontend via a typed `usePageProps<{...}>()` hook. Per-request data (page-specific) goes in the controller's `inertia.render(...)` call, not in the middleware.
 - **Form**: default is the project `<Form route="route.name">` from `#core/ui/components/form`, with `<Field name>` + `<FieldError />` from the same module — the method comes from the route, errors reach each field through context, `processing` comes from the render prop. `useForm` from `@inertiajs/react` only for state that is not a flat set of named inputs (upload progress + preview, a controlled shared field component, a confirm button outside the `<form>`), and then the file opens with `// useForm and not <Form>: <reason>`.
 - **URLs**: never hardcode. `<Link route="route.name" routeParams={{ id }}>` from `@adonisjs/inertia/react` for links, `urlFor('route.name', { param: value }, { qs })` from `~/app/client` for programmatic visits and `href`s with a query string. Route names come from `.as('route.name')` in the module's `routes.ts`.
 - **Dates and numbers** go through `#core/ui/format/date` (`formatDate`, `formatDateTime`, `formatRelativeTime`) and `#core/ui/format/number` (`formatNumber`, `formatCurrency`, `formatPercent`) with the user's locale (`useTranslation().language`). No `toLocaleString` / `Intl` in a screen.
 - **Capability-gated UI**: `useCan(CAPABILITIES_<MOD>.x)` from `@adonis-agora/authz-react` for one check; `useAllows()` (`#core/ui/hooks/use_allows`) to filter a list in one render (nav items). Ask what the user can do, never which role they have — see [[authorization]].
-- **Modals**: the controller returns `inertia.modal('<mod>/<page>', props, { route: 'backdrop.route' })` (`adonis-inertia-modal`). The modal page returns `<Modal>` from `adonis-inertia-modal/react` as its root and receives a `close` render prop.
+- **Modals**: the controller returns `inertia.modal('<mod>/<page>', props, { route: 'backdrop.route' })` (`adonis-inertia-modal`). The modal page returns `<PageModal title description>` from `#core/ui/components/page_modal` as its root (the title names the dialog) and receives a `close` render prop.
 - **Navigation between pages**: `router.visit(url)`; `router.reload({ only: ['propName'], async: true })` for partial reloads; `router.get/post/put/delete(url, data, options)` for programmatic form submits.
 - **Types**: server-generated data types come from an ace codegen; the client alias makes them available across pages. Don't duplicate the type in the page — `import type` from the codegen path.
 
@@ -149,11 +149,15 @@ public async create({ bouncer, inertia }: HttpContext) {
 Modal page:
 
 ```tsx
-import { Modal } from 'adonis-inertia-modal/react'
+import { PageModal } from '#core/ui/components/page_modal'
 
 export default function CreateEntityPage() {
+  const { t } = useTranslation()
+
   return (
-    <Modal maxWidth="md">{({ close }) => <>{/* form + Save calls close() on success */}</>}</Modal>
+    <PageModal title={t('entities.create.title')} description={t('entities.create.description')}>
+      {({ close }) => <>{/* form + Save calls close() on success */}</>}
+    </PageModal>
   )
 }
 ```
