@@ -205,6 +205,7 @@ See [[routes]] for verb vs. resource, numeric matchers, nested resources.
   - **The URL is the only source of the filters.** The page reads `q` and the filters from its props, never a local copy; a change is a `router.get(urlFor('<entities>.index'), {...}, { preserveState: true, preserveScroll: true, replace: true, only: ['<entities>', 'q', '<filters>'] })`. Without the filters in `only`, a partial reload leaves the old ones.
   - **Search through `useSearchBox(q, onSearch)`** (`#core/ui/hooks/use_search_box`): 300 ms after the last key, at once when cleared, and it takes a term that changed elsewhere (back/forward). Do not write a debounce in the page.
   - **Past the last page** the query gives the last one (`list_users.ts`): deleting the only row of a page must not show an empty list.
+  - **Columns:** the first says which record it is. Add one only for what people compare down the list; the rest goes under the name or stays in the record. Amounts and counts take `meta.numeric`. On a narrow table a column hides and its datum drops under the name.
   - **Empty:** pass `empty` to the `DataTable`. Filtered: say nothing matches and offer "Clear filters" (`core.table.filters.clear`). Never had rows: offer the action that fills the list, as `outline` (the header holds the primary); to someone who may not add, say who does and offer nothing.
 - `<mod>/ui/pages/<entities>/create.tsx` + `edit.tsx` — page-modals launched by controller `create`/`edit` methods (`inertia.modal(...)`), the first field with `ref={initialFocus}`. Copy `app/users/ui/pages/create.tsx`: `<Form guard>`, `<SubmitButton>`, and a `<FormFailure>` that says what adding again would do. One short field takes no `guard` (`app/auth/ui/pages/roles/create.tsx`).
 - A full page renders `<Head title={t('...')} />`; a modal page keeps the title of the page under it.
@@ -241,4 +242,4 @@ Not done until it runs green. Run `pnpm ace codegen` (new controller, transforme
 
 ## Related skills
 
-[[module-scaffolding]] · [[routes]] · [[actions-events]] · [[queries]] · [[authorization]] · [[inertia]] · [[testing]] · [[i18n]] · [[migrations]]
+[[module-scaffolding]] · [[routes]] · [[actions-events]] · [[queries]] · [[authorization]] · [[inertia]] · [[design-board]] · [[testing]] · [[i18n]] · [[migrations]]

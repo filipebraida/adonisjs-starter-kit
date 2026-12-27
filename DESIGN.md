@@ -1,6 +1,6 @@
 # Design
 
-What this product is for, who uses it and how it should behave. The kit ships it neutral: a derived project rewrites the first three sections for its own product and keeps the rest unless it decides otherwise. How things look and how each piece is used live on the board (`pnpm storybook`), not here.
+What this product is for, who uses it and how it should behave. The kit ships one: a derived project rewrites Purpose and Identity for its own product and keeps the rest unless it decides otherwise. How things look and how each piece is used live on the board (`pnpm storybook`), not here.
 
 ## Purpose and audience
 
@@ -10,11 +10,22 @@ _In a derived project: name the product, the roles, how often each one comes, an
 
 ## Identity
 
-Neutral on purpose, so that another identity replaces it instead of fighting it.
+Institutional and contemporary: clear, steady, made to be used every day. Finished but not decorated; serious, never bureaucratic. One identity, which a derived project replaces with its own; it never carries two.
+
+- **Colour has a job.** Petrol is what acts or is chosen: the primary button, the current item, the focus. State colours tell a state. The rest is close to neutral, so a screen where nothing asks for attention has almost no colour.
+- **Hierarchy is size, weight and space**, before colour and lines: one title, one thing to do, the rest quieter. When two things compete, one of them is wrong.
+- **Ground separates before a line does.** The strongest edge belongs to a field, because it says where to type; a card has a hairline.
+- **Dense enough to compare, open enough to read.** Rows are compact and share one line; numbers align to be compared; related figures sit in one strip. A card is for something with an intent of its own, not for every number.
+
+## Making it another product
 
 - **Free to change:** colours, fonts, radius, density, logo, card or no card, the shell and its navigation, how much moves.
-- **Where:** `packages/ui/src/styles/globals.css` (tokens), variants in `packages/ui`, `AppLogo`, `app/core/ui/app/navigation.ts`. A new identity should not need a change under `ui/pages`.
-- **Fixed whatever the identity:** colour carries state and never stands alone (a word or an icon goes with it); destructive never reads as the primary, even when the brand is red.
+- **How:** rewrite the two sections above, then the tokens and the brand's own files. No page changes. The [visual guide](packages/skills/design-board/references/visual.md) has the order and the files.
+- **Never lost, whatever the identity:**
+  - Colour never stands alone: a word, an icon or a weight says the same. That includes the current page.
+  - Destructive never reads as the primary, even when the brand is red.
+  - One primary action per area, and a field that looks like a field.
+  - The contrast, the focus and the touch size of Accessibility and Mobile below, in both themes.
 
 ## Journeys
 
@@ -28,7 +39,8 @@ A screen is one step of someone's task. Before drawing it, know the step before 
 
 ## Interaction
 
-- One primary action per area. In a queue, each row is an area.
+- One primary action per area, the only filled button there. In a queue, each row is an area.
+- A secondary action is quieter: an outline beside the primary, no outline where several repeat, a link when it leads somewhere.
 - The surface follows the intent (a link to share, a glance, a short task), never the number of fields. See the [decision guide](packages/skills/design-board/references/screens.md).
 - **Esc closes the nearest context**, one at a time: the menu, then the dialog, then the edit.
 - Solid destructive only on the button that finally does it; what opens the confirmation is quieter.
@@ -39,7 +51,7 @@ A screen is one step of someone's task. Before drawing it, know the step before 
 - Every screen works on a phone. The behaviour adapts, the page is not squeezed: menus become a tab bar, columns regroup under the name of the row.
 - Layout follows the width of the container; only the shell follows the screen.
 - Every action exists on touch: nothing only on hover, nothing only by gesture.
-- Controls grow for touch and stay compact for a mouse.
+- What touch reaches is 44px; what the eye sees may be smaller. For a mouse, controls stay compact.
 
 ## Motion
 
@@ -48,9 +60,13 @@ A screen is one step of someone's task. Before drawing it, know the step before 
 - Content already on screen stays while the new one loads.
 - `prefers-reduced-motion` removes movement, not information.
 
+## Theme
+
+The system's, light when it says nothing, and the person's explicit choice above both. Dark is designed, not inverted: surfaces get lighter as they come forward.
+
 ## Accessibility
 
-WCAG 2.2 AA is the floor, in both themes.
+WCAG 2.2 AA is the floor, in both themes: 4.5:1 for text, 3:1 for the edge of a field, the focus and what a chart draws, also under the pointer.
 
 - Everything works by keyboard. A dialog starts on its first field (a confirmation, on Cancel) and gives the focus back to what opened it.
 - Every control has a name; an error is tied to its field.
@@ -60,7 +76,6 @@ WCAG 2.2 AA is the floor, in both themes.
 
 Follow these in new designs; do not claim the kit already does them.
 
-- **Theme:** the system's, light when it says nothing, and the person's explicit choice above both. Today the default is dark.
 - **Short tasks on touch** open as a bottom sheet. Today they are centred modals.
 
 ## Board
@@ -70,6 +85,7 @@ Follow these in new designs; do not claim the kit already does them.
 - **Foundations / Overview:** colour, type, spacing, icons, writing.
 - **Forms / Rules**, then Inputs, Shapes, Field, Button, Actions.
 - **Content / List page, States, Toasts:** how a list is laid out, what each state says.
+- **Content / Purchase requests:** a whole screen composed from the pieces. Start here for a new one.
 - **Screens:** the real pages, one story per state.
 
 Working on a screen: the [`design-board`](packages/skills/design-board/SKILL.md) skill.

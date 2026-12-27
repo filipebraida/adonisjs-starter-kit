@@ -23,6 +23,8 @@ Every page imports the shell it needs; there is no runtime chooser. Variant / co
 - **Header widgets are shared** across shells that need them (`<NotificationBell />`, `<ToggleTheme />`, `<LanguageSwitcher />`, `<NavUser />`) — same visual identity, imported directly by each shell that mounts them.
 - **Nav configs live in a single file** and are exposed as functions (`getMainNav(t)`, `getAdminNav(t)`, `getNavUser(t, area)`, `getTabs(t, area)`, `getMoreGroups(t, area)`), in `#core/ui/app/navigation`. Nav items support a `can: CAPABILITIES_<MOD>.x` field for RBAC gating (filtered by `useAllows()`) — see [[authorization]]. Nav items are never hardcoded inside the shell file.
 - **A module is not a menu item.** A destination is what someone looks for with no record in hand, named by what they do there; the rest is reached from the record. The first page of an area shows the pending work when there is any.
+- **The shell owns the frame, the page its content.** Side gutter, maximum width, bars and their grounds belong to the shell and `Main`. The sidebar has a ground of its own because it parts the menu from the content; a top bar parts nothing, so it takes the ground of the page.
+- **The current item is told three ways**: `aria-current="page"`, the ground of the selection and the weight of the text. A new menu does the same.
 - **Providers stay at the root client entry**, not inside shells. Theme, i18n, Tuyau, modal stack are mounted once so every shell renders inside them.
 - **Adding a shell** is only worth it when the shape is genuinely new (installer wizard chrome, kiosk, checkout). Otherwise reuse an existing shell — the same page can render inside two different shells if two contexts need it.
 
@@ -56,6 +58,10 @@ Any additional shell (checkout, kiosk, print-friendly) is added only when its ch
 - Any other logged-in page → `AuthenticatedLayout`.
 - Public marketing page (landing, about, blog) → `MarketingLayout`, sections composed inside it.
 - Any other context (checkout, installer, kiosk) → add a new shell only if its chrome shares nothing with the existing ones.
+
+### Choose the menu of a derived project
+
+Ask how people move, not how the brand looks. Many destinations, used all day, switching among them: sidebar. Few, with the work inside each: top nav. The phone keeps the tab bar either way. Then import that shell in the pages and delete the one left without pages. Colours and density come from the tokens (`references/visual.md` of [[design-board]]), never from a shell per brand.
 
 ### Add a nav item
 

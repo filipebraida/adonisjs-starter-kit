@@ -35,13 +35,13 @@ Write down, before touching code: what the screen is for, who sees it (which cap
 
 ### 3. Read the rules, then map each part to a piece
 
-Read `stories/foundations/foundations.mdx`, `stories/forms/rules.mdx` and `stories/content/list_page.stories.tsx`. Then map each part of the screen to what exists, in this order:
+Read `stories/foundations/foundations.mdx`, `stories/forms/rules.mdx` and `stories/content/list_page.stories.tsx`, and decide the hierarchy with [references/visual.md](references/visual.md): what the eye finds first, second and last. Then map each part of the screen to what exists, in this order:
 
-1. A page of the app with the same shape (copy it: the users list, settings, roles, the help index).
+1. A page of the app with the same shape (copy it: the users list, settings, roles, the help index), or the whole screen of Content / Purchase requests.
 2. `#core/ui/*` wrappers: `Main` (`full` / `column` / `reading`), `Heading`, `SettingsSection`, `DataTable`, `Form`/`Field`, `HelpLink`.
 3. `@workspace/ui/*` primitives with their variants (`Button`, `Card`, `Empty`, `Segmented`, `Sheet`, `Dialog`, `Badge`…).
 
-What has no match is a **missing piece**: add it to `packages/ui` (or `#core/ui`) with a story under `stories/forms` or `stories/content` first, then use it. A different shape of an existing piece is a variant there, never a `className` on the page.
+What has no match may be a composition, a variant or a new piece: `references/visual.md` says which. A **missing piece** is added to `packages/ui` (or `#core/ui`) with a story under `stories/forms` or `stories/content` first, then used. A different shape of an existing piece is a variant there, never a `className` on the page.
 
 ### 4. Build the stories
 
@@ -70,6 +70,7 @@ Only after approval. The story's props are the page's contract: the controller a
 
 - Board config: `apps/storybook/.storybook/{main.ts,preview.tsx}`; tests: `apps/storybook/vitest.config.ts`.
 - Helpers: `apps/storybook/src/inertia_page.tsx` (`inertiaPage`, `inertiaRoute`, `SIGNED_IN`, `OwnProps`), `src/help_server.ts`.
+- How it should look, and giving a derived project its own look: `references/visual.md`.
 - What the product values: `DESIGN.md`. Kinds of screen, surfaces, way back: `references/screens.md`.
 - Rules: `stories/foundations/foundations.mdx`, `stories/forms/rules.mdx`, `stories/content/list_page.stories.tsx`.
 - Screens: `stories/screens/users_index.stories.tsx` (fake server + a `play`), `settings.stories.tsx` (a `post` answered), `help.stories.tsx`.
@@ -83,6 +84,8 @@ Only after approval. The story's props are the page's contract: the controller a
 - ❌ Implementing the backend before the stories are approved.
 - ❌ Only the happy-path story — every state is designed.
 - ❌ A new look through `className` on the page — it becomes a variant or a piece on the board.
+- ❌ Choosing a token by how it looks today — by its role: the values change with the brand.
+- ❌ A colour, a card or a shadow to make a plain screen "richer" — rank the content instead.
 - ❌ Answering links to other screens in a story — the board shows screens, it does not navigate between them.
 - ❌ Silently "fixing" the prototype — every departure goes in the report.
 
