@@ -26,6 +26,6 @@ export default class CurrentPasswordException extends Exception {
       Object.assign(new Exception(message, { code: 'E_VALIDATION_ERROR' }), { messages }),
       false
     )
-    ctx.response.redirect().back()
+    ctx.response.redirect().withQs().back()
   }
 }

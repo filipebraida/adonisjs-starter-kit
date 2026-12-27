@@ -101,4 +101,26 @@ test.group('ListUsers', (group) => {
     assert.lengthOf(encontrado!.roles, 1)
     assert.equal(encontrado!.roles[0].name, ROLES.ADMIN)
   })
+
+  test('past the last page gives the last one, as when its only row is deleted', async ({
+    assert,
+  }) => {
+    const tag = marker('page')
+    await UserFactory.merge([
+      { fullName: `${tag}-a` },
+      { fullName: `${tag}-b` },
+      { fullName: `${tag}-c` },
+    ]).createMany(3)
+    const filters = { q: tag, sort: 'fullName', order: 'asc' } as const
+
+    const past = await new ListUsers().handle(filters, { page: 3, perPage: 2 })
+    const noMatch = await new ListUsers().handle({ q: `${tag}-none` }, { page: 3, perPage: 2 })
+
+    assert.equal(past.currentPage, 2)
+    assert.deepEqual(
+      past.all().map((user) => user.fullName),
+      [`${tag}-c`]
+    )
+    assert.lengthOf(noMatch.all(), 0)
+  })
 })

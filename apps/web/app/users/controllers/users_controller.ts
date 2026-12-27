@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import { urlFor } from '@adonisjs/core/services/url_builder'
 
 import CreateUser from '#users/actions/create_user'
 import DeleteUser from '#users/actions/delete_user'
@@ -6,6 +7,7 @@ import UpdateUser from '#users/actions/update_user'
 import { currentImpersonation } from '#auth/enums/impersonation'
 import User from '#auth/models/user'
 import { institutionalRoles } from '#auth/queries/roles_query'
+import { backToList } from '#core/utils/back_to_list'
 import ImpersonatePolicy from '#users/policies/impersonate_policy'
 import UserPolicy from '#users/policies/user_policy'
 import ListUsers from '#users/queries/list_users'
@@ -114,7 +116,8 @@ export default class UsersController {
     )
   }
 
-  public async update({ auth, bouncer, params, request, response, session }: HttpContext) {
+  public async update(ctx: HttpContext) {
+    const { auth, bouncer, params, request, session } = ctx
     const user = await User.findOrFail(params.id)
 
     const mark = currentImpersonation(session, auth.user!.id)
@@ -135,16 +138,17 @@ export default class UsersController {
     // One's own new password ends every session of the account; this one is renewed.
     if (payload.password && updated.id === auth.user!.id) await auth.use('web').login(updated)
 
-    return response.redirect().toRoute('users.index')
+    return backToList(ctx, urlFor('users.index'))
   }
 
-  public async destroy({ bouncer, params, response }: HttpContext) {
+  public async destroy(ctx: HttpContext) {
+    const { bouncer, params } = ctx
     const user = await User.findOrFail(params.id)
 
     await bouncer.with(UserPolicy).authorize('delete', user)
 
     await new DeleteUser().handle({ target: user })
 
-    return response.redirect().toRoute('users.index')
+    return backToList(ctx, urlFor('users.index'))
   }
 }

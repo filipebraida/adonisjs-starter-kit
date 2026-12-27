@@ -14,6 +14,12 @@ export const http = defineConfig({
 
   useAsyncLocalStorage: true,
 
+  // Lists as the browser writes them (`roles[]=user`): `withQs()` has to give back
+  // the very address it read, or an open page-modal takes it for a navigation and closes.
+  qs: {
+    stringify: { arrayFormat: 'brackets', encodeValuesOnly: true },
+  },
+
   // The session cookie is configured apart, in `config/session.ts`.
   cookie: {
     domain: '',

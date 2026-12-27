@@ -18,6 +18,6 @@ export default class RoleNotFoundException extends Exception {
 
     // The key: the toast is translated when it is delivered, in that request's locale.
     ctx.toast.error('errors.E_ROLE_NOT_FOUND').values({ role: error.role })
-    ctx.response.redirect().back()
+    ctx.response.redirect().withQs().back()
   }
 }

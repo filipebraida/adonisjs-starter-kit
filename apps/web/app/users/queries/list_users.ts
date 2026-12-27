@@ -43,6 +43,9 @@ export default class ListUsers {
     }
     query.orderBy('id', 'asc')
 
-    return query.paginate(pag.page, pag.perPage)
+    const users = await query.clone().paginate(pag.page, pag.perPage)
+    // Past the end, as when the only row of the last page was just deleted: the last one there is.
+    if (users.currentPage <= users.lastPage) return users
+    return query.paginate(users.lastPage, pag.perPage)
   }
 }

@@ -18,6 +18,6 @@ export default class LastAdminException extends Exception {
 
     // The key: the toast is translated when it is delivered, in that request's locale.
     ctx.toast.error('errors.E_LAST_ADMIN')
-    ctx.response.redirect().back()
+    ctx.response.redirect().withQs().back()
   }
 }
