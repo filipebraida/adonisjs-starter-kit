@@ -24,6 +24,16 @@ The suite runs on its own database, never the dev one. `.env.test` sets `DB_DATA
 
 `db:prepare-test` refuses outside `NODE_ENV=test` or for a name not ending in `_test` (`#core/utils/test_database`): it wipes what it migrates, so a misconfigured env must never point it at dev data. Running `node ace test` directly skips the prepare step — fine while the schema hasn't changed, re-run `pnpm test:prepare` after editing a migration.
 
+### In a disposable copy of the repo
+
+pnpm checks the dependencies before it runs a script and installs when they do not match (`verifyDepsBeforeRun`). In a copy at another path they never do, so with a symlinked `node_modules` a plain `pnpm test` reinstalls through the link and points the main checkout's dependencies at the copy.
+
+- **Its own install:** leave `node_modules` out of the copy and run `git init` (lefthook needs a repository) and `pnpm install --frozen-lockfile --prefer-offline` in it. pnpm's store is already shared, so this takes seconds.
+- **Never link or mount** the `node_modules` of another checkout, and never run an install or a rebuild that writes to one.
+- **Before removing the copy**, `find <checkout> -type l -lname '*<copy name>*'` must print nothing in every other checkout: what it prints breaks with the copy. If it prints, run `pnpm install --frozen-lockfile` in that checkout first.
+
+`pnpm verify:module` links them in a copy of its own, where only `node` and the local binaries run, never pnpm. Do not copy that shape.
+
 ### Run under `timeout -k`
 
 `forceExit` is off (`adonisrc.ts`), so the process exits only once the event loop drains; a leaked handle keeps it alive, and the `SIGTERM` handler in `bin/test.ts` (`app.terminate()`) can block on that same handle. Wrap every run, as CI does:

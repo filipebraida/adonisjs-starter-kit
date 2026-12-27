@@ -108,6 +108,7 @@ Load the matching skill before working. The source is `packages/skills/`; instal
 ## Gotchas
 
 - `pnpm dev` may already be running on `:3333`, on the developer's database. For a throwaway server, use another `PORT` and your own `DB_*`.
+- A disposable copy of the repo gets its own `pnpm install --frozen-lockfile`. Never symlink `node_modules` to another checkout: pnpm installs through the link and breaks it (`testing` skill).
 - `.claude/settings.json` denies reading `.env` and asks before `git push`. A headless run (`claude -p`) cannot answer an ask, so an unattended pipeline that pushes must override that rule.
 - The starter has no deployed database: a change to an existing table edits its `create_*` migration, and only a new table gets a new file. A derived project that is deployed does the opposite (`migrations` skill).
 - `app/core/database/schema.ts` and `.adonisjs/` are generated but committed: regenerate them, never edit them by hand.
