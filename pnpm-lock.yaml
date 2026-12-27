@@ -213,11 +213,11 @@ importers:
         specifier: workspace:*
         version: link:../../packages/ui
       adonis-inertia-modal:
-        specifier: ^1.1.0
-        version: 1.1.0(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/inertia@5.0.6(62e54bd8133fe64351ff480e7851104b))(@inertiajs/react@3.12.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(axios@1.23.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^1.2.0
+        version: 1.2.0(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/inertia@5.0.6(62e54bd8133fe64351ff480e7851104b))(@inertiajs/react@3.12.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(axios@1.23.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       adonis-inertia-notifications:
-        specifier: ^0.11.0
-        version: 0.11.0(b9054cdf826ac300cb3805bdf2f685cd)
+        specifier: ^0.12.0
+        version: 0.12.0(b9054cdf826ac300cb3805bdf2f685cd)
       i18next:
         specifier: ^27.2.16
         version: 27.2.16(typescript@6.0.3)
@@ -391,11 +391,11 @@ importers:
         specifier: workspace:*
         version: link:../../packages/ui
       adonis-inertia-modal:
-        specifier: ^1.1.0
-        version: 1.1.0(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/inertia@5.0.6(62e54bd8133fe64351ff480e7851104b))(@inertiajs/react@3.12.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(axios@1.23.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^1.2.0
+        version: 1.2.0(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/inertia@5.0.6(62e54bd8133fe64351ff480e7851104b))(@inertiajs/react@3.12.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(axios@1.23.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       adonis-inertia-notifications:
-        specifier: ^0.11.0
-        version: 0.11.0(b9054cdf826ac300cb3805bdf2f685cd)
+        specifier: ^0.12.0
+        version: 0.12.0(b9054cdf826ac300cb3805bdf2f685cd)
       axios:
         specifier: ^1.23.0
         version: 1.23.0
@@ -586,8 +586,8 @@ importers:
         specifier: ^9.3.7
         version: 9.3.7(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       adonis-inertia-modal:
-        specifier: ^1.1.0
-        version: 1.1.0(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/inertia@5.0.6(62e54bd8133fe64351ff480e7851104b))(@inertiajs/react@3.12.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(axios@1.23.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^1.2.0
+        version: 1.2.0(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/inertia@5.0.6(62e54bd8133fe64351ff480e7851104b))(@inertiajs/react@3.12.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(axios@1.23.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -4661,8 +4661,8 @@ packages:
     engines: {node: '>=0.4.0'}
     hasBin: true
 
-  adonis-inertia-modal@1.1.0:
-    resolution: {integrity: sha512-E06ow8KJ4XrieZQPzIkA4TSHnCnInwIesz0AmP0RTddjWDURMLAsYGXUS6TSOoVqNvTJfcx407FJcC7xMvI3yQ==}
+  adonis-inertia-modal@1.2.0:
+    resolution: {integrity: sha512-c8claV4cfYcyZSWqT4k+PwRTAjqCsyPyC03SSfDgDvhuxZN0hV9AUCygJ0J4b6ID22Cm/Aq9eFDg8+Lv0VkyUQ==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@adonisjs/assembler': ^8.0.0
@@ -4687,8 +4687,8 @@ packages:
       vue:
         optional: true
 
-  adonis-inertia-notifications@0.11.0:
-    resolution: {integrity: sha512-ydOA2OlVJ57/l7KC+8yf2oGQnqqut7sfvL48MKRw/q8CN28BNVwalFBZCnP51kW+t8OlmgDYkSns9WBufX50YQ==}
+  adonis-inertia-notifications@0.12.0:
+    resolution: {integrity: sha512-0pSamko9bICY6cn4isItzcWL6kYmCgHKTFmBz7umu3OOKxYMh6VkzhO1zGq1RKE2mrSpGuWwGllkSWuaRajzzw==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@adonisjs/assembler': ^8.0.0
@@ -12846,7 +12846,7 @@ snapshots:
 
   acorn@8.19.2: {}
 
-  adonis-inertia-modal@1.1.0(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/inertia@5.0.6(62e54bd8133fe64351ff480e7851104b))(@inertiajs/react@3.12.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(axios@1.23.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  adonis-inertia-modal@1.2.0(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(youch@4.1.1))(@adonisjs/inertia@5.0.6(62e54bd8133fe64351ff480e7851104b))(@inertiajs/react@3.12.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(axios@1.23.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       '@adonisjs/core': 7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(youch@4.1.1)
       '@adonisjs/inertia': 5.0.6(62e54bd8133fe64351ff480e7851104b)
@@ -12856,7 +12856,7 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  adonis-inertia-notifications@0.11.0(b9054cdf826ac300cb3805bdf2f685cd):
+  adonis-inertia-notifications@0.12.0(b9054cdf826ac300cb3805bdf2f685cd):
     dependencies:
       '@adonisjs/core': 7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(youch@4.1.1)
       '@adonisjs/inertia': 5.0.6(62e54bd8133fe64351ff480e7851104b)
