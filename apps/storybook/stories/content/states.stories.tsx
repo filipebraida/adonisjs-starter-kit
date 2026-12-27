@@ -16,7 +16,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "Color means state. A notice is an `Alert` and a label is a `Badge`, each with the variant of its state: `success` (done), `info` (neutral news), `warning` (needs attention), `destructive` (an error). Never a color through `className`.",
+          "Color means state. A notice is an `Alert` and a label is a `Badge`, each with the variant of its state: `success` (done), `info` (neutral news), `warning` (needs attention), `destructive` (an error). The color of a notice stays in its icon and title, so give it both. Never a color through `className`.",
       },
     },
   },

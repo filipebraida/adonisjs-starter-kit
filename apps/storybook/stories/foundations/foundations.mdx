@@ -21,9 +21,10 @@ first, then use it.
   irreversible actions, `warning` for something that needs attention (the
   impersonation banner), `success` for something done or rising, `info` for
   neutral news; neutrals for the rest. Each state has a solid color, a
-  `-foreground` for text on its fill, a `-subtle` fill and a `-border`, so a
-  notice is `bg-success-subtle border-success-border text-success-foreground`
-  through a variant, never by hand.
+  `-foreground` for text, a `-subtle` fill and a `-border`, used through a
+  variant, never by hand.
+- **The brand colour acts or is chosen**: the primary button, the current item,
+  the focus. Never a background, a border or a decoration.
 - **Shapes come from variants.** A component never gets a size, radius or color
   through `className`; a missing shape becomes a variant in `packages/ui`
   (`Button shape="pill"`, `Badge size="count"`).
@@ -38,13 +39,37 @@ Defined in `packages/ui/src/styles/globals.css`; switch the theme in the toolbar
 
 <Swatches />
 
+## Edges
+
+An outline is the loudest way to separate things: use the quietest that works.
+
+- **Surfaces** separate by ground first: `card` is lighter than `background`, with
+  the hairline of `shadow-card`. No border on top of it.
+- **A field** has the only strong edge (`input`, 3:1): it is what tells a field is there.
+- **A secondary button** has a light one, because its text already tells it is a button.
+  Where several sit together (a pagination), they are `ghost`.
+- **A divider** is `border`: decoration, it may be faint.
+- **Focus** is `ring`, on the edge and around it. **Disabled** loses the edge and turns
+  `muted`, and its text stays readable.
+
+## Making it another product
+
+Change the values in `globals.css`; no component or page changes.
+
+- **Palette**: the colours of `:root` and `.dark`. Tint the neutrals with the brand's hue.
+- **Type**: `--font-sans`, `--font-heading`, `--text-xs` to `--text-base`, and `--text-title` with its weight and spacing.
+- **Density**: `--control-height` for the controls, `--spacing` for everything.
+- **Geometry**: `--radius`. **Surfaces**: `--shadow-card`, a line or a shadow.
+
+A control on touch is 44px whatever these say: `h-control`, or `touch-target` around a small one.
+
 ## Type
 
 Each size has one role. Use the role, not a size picked by eye.
 
 <TypeScale />
 
-Bigger sizes (`text-3xl` and up) belong to the marketing pages only. No arbitrary
+`text-2xl` is the number of a `Metric`. Bigger sizes (`text-3xl` and up) belong to the marketing pages only. No arbitrary
 `text-[13px]`.
 
 ## Spacing

@@ -1,8 +1,8 @@
 const ROLES = [
   {
-    sample: <h2 className="text-2xl font-bold tracking-tight">Users</h2>,
-    role: "Page title: the Heading component",
-    classes: "text-2xl font-bold tracking-tight",
+    sample: <h2 className="text-title">Users</h2>,
+    role: "Page title: the Heading component, the sign-in pages",
+    classes: "text-title",
   },
   {
     sample: <h2 className="text-lg font-semibold">Add a user</h2>,
