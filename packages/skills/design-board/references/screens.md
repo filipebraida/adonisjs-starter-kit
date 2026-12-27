@@ -65,7 +65,7 @@ Stop at the first yes. The number of fields is not a criterion: what counts is h
 5. Is it a short task with one end? **Page-modal** (`inertia.modal`): it has a URL, and the list stays behind.
 6. Is it a small choice tied to a button? **Popover or menu.**
 
-- **Irreversible:** `ConfirmDialog`, saying what is lost. Never a popover.
+- **Irreversible:** `ConfirmDialog` with `destructive`, saying what is lost, sent by `useConfirmedRequest`. Never a popover.
 - **Tabs** are parts of the same record; steps in order are not tabs.
 - **Accordion** hides what most people never open, never a required field.
 - **On touch**, a short task comes from the bottom of the screen; a panel becomes a page.

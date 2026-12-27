@@ -12,9 +12,9 @@ Inertia forms in this kit use the project wrapper `Form` from `#core/ui/componen
 import { usePage } from '@inertiajs/react'
 
 import { Field, FieldError, Form } from '#core/ui/components/form'
+import { SubmitButton } from '#core/ui/components/submit_button'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 
-import { Button } from '@workspace/ui/components/button'
 import { FieldLabel } from '@workspace/ui/components/field'
 import { Input } from '@workspace/ui/components/input'
 
@@ -24,22 +24,16 @@ export function ExampleForm() {
 
   return (
     <Form route="<mod>.<action>">
-      {({ processing }) => (
-        <>
-          <Field name="email">
-            <FieldLabel htmlFor="email">{t('<mod>.form.email.label')}</FieldLabel>
-            <Input id="email" name="email" type="email" required />
-            <FieldError />
-          </Field>
+      <Field name="email">
+        <FieldLabel htmlFor="email">{t('<mod>.form.email.label')}</FieldLabel>
+        <Input id="email" name="email" type="email" required />
+        <FieldError />
+      </Field>
 
-          <Button type="submit" disabled={processing}>
-            {t('<mod>.form.submit')}
-          </Button>
+      <SubmitButton>{t('<mod>.form.submit')}</SubmitButton>
 
-          {/* Root error (flash, not field-level) */}
-          <FieldError errors={errorMessage ? [{ message: errorMessage }] : []} />
-        </>
-      )}
+      {/* Root error (flash, not field-level) */}
+      <FieldError errors={errorMessage ? [{ message: errorMessage }] : []} />
     </Form>
   )
 }
@@ -53,7 +47,44 @@ Key points:
 - **CSRF is automatic** (`enableXsrfCookie` in `config/shield.ts`).
 - **Validation runs in the controller**, after the policy (`request.validateUsing(validator)`); 422 errors arrive in the `errors` shared prop.
 
-Real forms: `app/auth/ui/components/{login_form,forgot_password_form,reset_password_form,registration_form}.tsx`.
+Real forms: `app/users/ui/pages/create.tsx` (a page-modal, the whole composition), `app/users/ui/components/profile_form.tsx` (in place, with a file).
+
+## Which protection
+
+`<Form>` alone already refuses a second submit while it sends. The rest is chosen per form, by what is lost when it goes wrong:
+
+| Piece            | Use it when                                                            | Leave it out when                                                            |
+| ---------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `<SubmitButton>` | Always, for the submit of a `<Form>`                                   | A search, a filter, a control that applies at once: there is no submit       |
+| `<FormFailure>`  | The person stays on the form and has to decide whether to send again   | Nothing was typed or kept: the general toast is enough                       |
+| `<Form guard>`   | Redoing it costs: several fields, long text, choices that took thought | One short field, a password typed to confirm: a question there is only noise |
+
+- **`FormFailure`'s text is yours, and it is a fact about the action**: read what a second run does before writing it. Refused by a unique field (`users.action.create.no_answer`), harmless (`users.profile.no_answer`), a second record (`users.tokens.dialogs.add.no_answer`), or a change that ends the session and refuses the old password (`users.password.no_answer`). It goes under the actions, with `className="mt-4"` where the container has no gap; above the footer in a `Dialog`, whose footer is the bottom edge.
+- **`guard` covers** the page-modal's exits, other pages, Back and a reload. A form closed in place asks through `leave`, from the render prop: `onClick={() => leave(onClose)}` (`EditCapabilities` in `app/auth/ui/pages/roles/index.tsx`). It does not cover a `Dialog` of `@workspace/ui`: do not write listeners in the page for it.
+- **Credentials** are cleared by a refusal (`resetOnError`, `password_form.tsx`) and by closing the form. A try the server did not judge (no answer, or a status with no page: 403, 419, 5xx) keeps them in their fields, masked, and nowhere else: the new password may already be the one that works, and an expired page only needs sending again.
+- **Errors are of the last try the server judged**: `<Form>` clears the fields' own when the next one is not judged. A form before sign-in, whose root error is a flash, spreads `untilJudged` (`useFormFlash`, `#auth/ui/hooks/use_form_flash`).
+- **Never `disabled` while it sends**, on the button or the fields: it drops the keyboard's focus and what is being typed.
+
+## A confirmation
+
+A `ConfirmDialog` is not a `<Form>`: `useConfirmedRequest` (`#core/ui/hooks/use_confirmed_request`) sends what it confirms, once. The dialog can be closed meanwhile, because no request has a timeout: that does not cancel it, and the result comes in a toast. Copy `app/users/ui/components/users_delete_dialog.tsx`:
+
+```tsx
+const { send, processing, noAnswer } = useConfirmedRequest(
+  'delete',
+  urlFor('users.destroy', { id }),
+  { onClose, onSuccess: () => toast.success(t('users.delete.toast.title')) }
+)
+
+<ConfirmDialog
+  destructive
+  isLoading={processing}
+  noAnswer={noAnswer && t('users.delete.no_answer')}
+  handleConfirm={send}
+/>
+```
+
+`noAnswer` follows the rule of `FormFailure`'s text: a fact about the action, and what to check first. Render the dialog only while it is open, so what was typed to confirm, and what the last try told, do not come back with it. Closing goes in `onClose`, not in `onSuccess`: by then the open dialog may be another record's.
 
 ## When `useForm` instead of `<Form>`
 
@@ -65,11 +96,12 @@ Only when the state is not a flat set of named inputs, and then the file opens w
 
 Reasons that hold in this kit:
 
-- Upload progress bound to UI state, or a preview of the picked file (`app/users/ui/components/profile_form.tsx`).
-- A controlled field component shared by create and edit (`app/users/ui/pages/create.tsx`, `edit.tsx`).
-- A Radix `Select` driven by form state (`app/users/ui/pages/invite.tsx`).
-- A confirm button that sits outside the `<form>` (`app/users/ui/components/users_delete_dialog.tsx`).
-- Wizard steps, chained submissions, transforming data inside a hook.
+- Nothing is typed: a button on its own (`PasswordSection` in `app/users/ui/components/account_sections.tsx`).
+- Wizard steps, chained submissions.
+
+These do **not** need it, `<Form>` and a `useState` do: upload progress (`progress` in the render prop) and a preview (`profile_form.tsx`), a field unlocked by another and fields shared by two screens (`user_form_fields.tsx`), a Radix `Select` (`name` and `defaultValue`: `invite.tsx`).
+
+It has a cost: `SubmitButton`, `FormFailure` and `guard` work only inside the project `<Form>`. A second submit then cancels the first, which may already be saving, and sends another: only `disabled={form.processing}` stops it, and that drops the keyboard's focus.
 
 ```tsx
 // useForm and not <Form>: <reason>
@@ -115,7 +147,7 @@ Useful `form` properties/methods:
 
 ## File uploads
 
-With `<Form>`: add `<input type="file" name="...">` — multipart is enabled automatically.
+With `<Form>`: add `<input type="file" name="...">` — multipart is enabled automatically, and the render prop has `progress` (`profile_form.tsx`).
 
 With `useForm`: put a `File` in the data; `forceFormData: true` when nothing else forces multipart. Progress:
 
@@ -160,6 +192,8 @@ Modifies the data before sending:
 </Form>
 ```
 
+A list of checkboxes needs it: with none ticked the browser sends no key, which is not an empty list. `transform={(data) => ({ capabilities: data.capabilities ?? [] })}`, with `name="capabilities[]"` on each (`EditCapabilities`). A stored value the app no longer offers still gets its own box, ticked and set apart, or saving would drop it with nobody told.
+
 Or with `useForm`: `form.transform((data) => ({ ...data, slug: slugify(data.title) }))`.
 
 ## Gotchas
@@ -167,7 +201,8 @@ Or with `useForm`: `form.transform((data) => ({ ...data, slug: slugify(data.titl
 - **`route=`** is type-safe (Tuyau) — if TS complains, the route probably lacks `.as('name')` or the registry is stale (`pnpm ace codegen`).
 - `<FieldError />` with no ancestor `<Field name>` and no `errors` prop renders nothing, silently.
 - `useForm` **does not** feed the wrapper's error context: use `form.errors.field` directly, not `<FieldError />`.
-- Double submit: `disabled={processing}` on the button is enough.
+- `SubmitButton` and `FormFailure` throw outside the project `<Form>`, by name: change the form around them, do not work around the error.
+- An empty file input sends no key at all: validate it with `.nullable().optional()` (`updateProfileValidator`).
 
 ## Official docs
 

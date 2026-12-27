@@ -12,9 +12,10 @@ every state: **Inputs** (each control), **Shapes** (how a whole form is laid out
 
 - **`<Form>` from `#core/ui/components/form` by default.** It binds each
   `<Field name>` to its server error, so `<FieldError />` needs no props.
-- **`useForm` only when the screen reads values as they change** (a confirmation that
-  unlocks once a password is typed, an upload with progress). The file then starts with
-  a comment saying why, as `password_form.tsx` does.
+- **`useForm` only when what is sent is not a set of named inputs** (wizard steps) or
+  there is no form (a button on its own). The file then starts with a comment saying why. A
+  list that may be sent empty is `<Form>` with `transform`, as in the roles page. A preview, an upload's progress or a field unlocked by another is
+  `<Form>` with a local state, as in `profile_form.tsx`.
 - **One column, label above the control.** A form is as wide as its container allows,
   up to the container's limit: `max-w-md` in a modal, 560px in a settings section.
 - **Group related fields** with `FieldSet` + `FieldLegend` only when a form has more than
@@ -57,11 +58,20 @@ every state: **Inputs** (each control), **Shapes** (how a whole form is laid out
 
 ## Submitting
 
-- **The submit button is disabled while the request is in flight** (`processing`), so a
-  double click sends nothing twice.
+- **The submit is a `SubmitButton`**: it stays enabled and focused, shows a spinner once
+  the wait is noticeable, and the form sends once however often it is pressed. Fields and
+  Cancel stay enabled too.
+- **No answer** (`FormFailure`, under the actions, or above the footer of a `Dialog`):
+  what was typed stays, and the text says what sending again would do. Never that
+  nothing was saved.
+- **Leaving with changes asks** (`guard`) only where redoing the form costs. One short
+  field, a password typed to confirm, a search or a filter close at once.
 - **Errors for a field** go under that field. **An error for the whole form** (wrong
   password at sign-in, too many attempts) goes under the actions.
-- **Passwords are cleared** after the request, success or error (`resetOnError`).
+- **Passwords are cleared** when the server refuses them (`resetOnError`) and when the
+  form closes. A try it did not judge keeps them, masked: they may be what works now.
+- **An error shown is of the last try the server judged**: the next one, without an
+  answer or with a status and no page, takes it away.
 - **After success**: a form in a modal closes it; a form on a page stays. Either way a
   toast names what changed.
 
@@ -74,9 +84,13 @@ every state: **Inputs** (each control), **Shapes** (how a whole form is laid out
   applies at once (the theme, a token list) has no read mode.
 - **Auth page** (sign in, sign up): the primary, full width, under the fields. Alternatives
   (Google) are `outline`, under a separator.
-- **Destructive confirmation**: `outline` Cancel, then `destructive`, in the dialog footer,
-  right-aligned.
-- **Irreversible actions** go through `ConfirmDialog` with `destructive`. When the loss is
+- **Destructive confirmation**: `outline` Cancel, which starts with the keyboard, then the solid
+  `destructive-solid`, in the dialog footer, right-aligned. What opens it is quieter: `destructive`,
+  a menu item or an icon.
+- **Irreversible actions** go through `ConfirmDialog` with `destructive`, and are sent by
+  `useConfirmedRequest`: once, and `noAnswer` says what to check when the server does not
+  answer. While it runs, the confirm button is held and Cancel becomes Close: closing does not
+  cancel it, and the result comes in a toast. When the loss is
   large (an account and everything it owns), the person types the identifier to unlock
   the button, as the user deletion does.
 

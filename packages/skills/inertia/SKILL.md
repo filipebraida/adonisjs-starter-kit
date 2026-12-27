@@ -22,7 +22,7 @@ Inertia is the bridge between AdonisJS routes and React pages: controllers call 
 - **Title**: every page renders `<Head title={t('<mod>.<page>.title')} />` from `@inertiajs/react`. A modal page (its component returns `<PageModal>` as the root) keeps the title of the page under it.
 - **Client entry** mounts the global provider tree — theme, i18n, tooltip, Tuyau, modal stack. Don't reorder without reason; theme + i18n need to be outermost so shells see them.
 - **Shared props**: added by the Inertia middleware via `ctx.inertia.always(...)`. Available on the frontend via a typed `usePageProps<{...}>()` hook. Per-request data (page-specific) goes in the controller's `inertia.render(...)` call, not in the middleware.
-- **Form**: default is the project `<Form route="route.name">` from `#core/ui/components/form`, with `<Field name>` + `<FieldError />` from the same module — the method comes from the route, errors reach each field through context, `processing` comes from the render prop. `useForm` from `@inertiajs/react` only for state that is not a flat set of named inputs (upload progress + preview, a controlled shared field component, a confirm button outside the `<form>`), and then the file opens with `// useForm and not <Form>: <reason>`.
+- **Form**: default is the project `<Form route="route.name">` from `#core/ui/components/form`, with `<Field name>` + `<FieldError />` from the same module — the method comes from the route, errors reach each field through context, and the submit is a `<SubmitButton>`, never `disabled={processing}`. `FormFailure` and `guard` are chosen per form: "Which protection" in [references/forms.md](references/forms.md). `useForm` from `@inertiajs/react` only when what is sent is not a set of named inputs (a confirm button with no form, wizard steps), and then the file opens with `// useForm and not <Form>: <reason>`.
 - **URLs**: never hardcode. `<Link route="route.name" routeParams={{ id }}>` from `@adonisjs/inertia/react` for links, `urlFor('route.name', { param: value }, { qs })` from `~/app/client` for programmatic visits and `href`s with a query string. Route names come from `.as('route.name')` in the module's `routes.ts`.
 - **Dates and numbers** go through `#core/ui/format/date` (`formatDate`, `formatDateTime`, `formatRelativeTime`) and `#core/ui/format/number` (`formatNumber`, `formatCurrency`, `formatPercent`) with the user's locale (`useTranslation().language`). No `toLocaleString` / `Intl` in a screen.
 - **Capability-gated UI**: `useCan(CAPABILITIES_<MOD>.x)` from `@adonis-agora/authz-react` for one check; `useAllows()` (`#core/ui/hooks/use_allows`) to filter a list in one render (nav items). Ask what the user can do, never which role they have — see [[authorization]].
@@ -33,7 +33,7 @@ Inertia is the bridge between AdonisJS routes and React pages: controllers call 
 ## Repo refs
 
 - Page resolver: `app/core/ui/app/app.tsx`. Shared props (`share()`): `app/core/middleware/inertia_middleware.ts`. `InertiaProps<T>`: `app/core/ui/app/types.ts`. Tuyau client (`urlFor`): `app/core/ui/app/client.ts`.
-- `<Form>` wrapper: `app/core/ui/components/form.tsx`; in use: `app/auth/ui/components/forgot_password_form.tsx`. `useForm` with its reason: `app/users/ui/components/profile_form.tsx`.
+- `<Form>` wrapper: `app/core/ui/components/form.tsx`; in use: `app/users/ui/pages/create.tsx`, `app/users/ui/components/profile_form.tsx`. a list of checkboxes, closed in place: `app/auth/ui/pages/roles/index.tsx`. A confirmation: `app/users/ui/components/users_delete_dialog.tsx`. `useForm` with its reason: `app/users/ui/components/account_sections.tsx`.
 - Page + `<Head>` + typed props: `app/users/ui/pages/index.tsx`. Modal page + `inertia.modal` controller: `app/users/ui/pages/create.tsx`, `app/users/controllers/users_controller.ts`.
 - Formatters: `app/core/ui/format/{date,number}.ts` (used in `app/analytics/ui/pages/dashboard.tsx`). `useCan`: `app/users/ui/pages/settings.tsx`.
 
@@ -41,7 +41,7 @@ Inertia is the bridge between AdonisJS routes and React pages: controllers call 
 
 Generic Inertia v3 knowledge, adapted to this kit — load the one you need:
 
-- [references/forms.md](references/forms.md) — `<Form>` wrapper, when `useForm`, uploads, field vs root errors, `transform`.
+- [references/forms.md](references/forms.md) — `<Form>` wrapper, which protection a form needs, a confirmation, when `useForm`, uploads, field vs root errors, `transform`.
 - [references/router.md](references/router.md) — `<Link>`, `router.*`, visit options, filters that update the URL.
 - [references/partial-reloads.md](references/partial-reloads.md) — `optional`, `defer`, `merge`, `always`.
 - [references/pagination.md](references/pagination.md) — `Transformer.paginate(...)` shape and page navigation.
@@ -104,36 +104,27 @@ Prefer typed access via `usePageProps<T>()`. For anonymous access to the raw pag
 
 ```tsx
 import { Field, FieldError, Form } from '#core/ui/components/form'
+import { SubmitButton } from '#core/ui/components/submit_button'
 
 ;<Form route="auth.forgot_password.handle" resetOnSuccess onSuccess={() => toast(t('...'))}>
-  {({ processing }) => (
-    <>
-      <Field name="email">
-        <FieldLabel htmlFor="email">{t('auth.forgot_password.form.email.label')}</FieldLabel>
-        <Input id="email" name="email" type="email" required />
-        <FieldError />
-      </Field>
-      <Button type="submit" disabled={processing}>
-        {t('auth.forgot_password.actions.submit')}
-      </Button>
-    </>
-  )}
+  <Field name="email">
+    <FieldLabel htmlFor="email">{t('auth.forgot_password.form.email.label')}</FieldLabel>
+    <Input id="email" name="email" type="email" required />
+    <FieldError />
+  </Field>
+  <SubmitButton>{t('auth.forgot_password.actions.submit')}</SubmitButton>
 </Form>
 ```
 
 When `<Form>` cannot express it, `useForm` — and say why on the file's first line:
 
 ```tsx
-// useForm and not <Form>: the avatar upload reports its progress and previews the picked
-// file before the submit.
-const { data, setData, errors, put, progress } = useForm({
-  fullName: user.fullName ?? '',
-  avatar: null as File | null,
-})
-// put(urlFor('profile.update'), { preserveScroll: true, onSuccess: ... })
+// useForm and not <Form>: <reason>
+const { data, setData, put, processing, errors } = useForm({ step: 1 })
+// put(urlFor('<mod>.<action>'), { preserveScroll: true, onSuccess: ... })
 ```
 
-With `useForm`, errors live in `errors.<field>`; the context-bound `<FieldError />` does not see them. Details in [references/forms.md](references/forms.md).
+With `useForm`, errors live in `errors.<field>`; the context-bound `<FieldError />`, `SubmitButton` and `FormFailure` do not work. Details in [references/forms.md](references/forms.md).
 
 ### Modals
 
@@ -178,6 +169,8 @@ Good for badges and counters that mutate independently of the current page.
 
 - ❌ Hardcoding URLs (`/users/${id}`) — use `<Link route="users.edit" routeParams={{ id }}>` or `urlFor('users.edit', { id })`.
 - ❌ `useForm` without the `// useForm and not <Form>: <reason>` line, or raw `<Form>` from `@inertiajs/react` / `@adonisjs/inertia/react` in a screen — use `#core/ui/components/form`.
+- ❌ `<Button type="submit" disabled={processing}>` in a `<Form>` — `<SubmitButton>`; the form already refuses the second submit.
+- ❌ `guard` on every form — a question about one word teaches people to answer without reading.
 - ❌ A page without `<Head title>`.
 - ❌ `new Date(x).toLocaleDateString()` / `Intl.NumberFormat` in a screen — use `#core/ui/format/*`.
 - ❌ `user.roles.includes('admin')` in the UI — `useCan(...)` / `useAllows()`.

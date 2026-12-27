@@ -206,10 +206,10 @@ See [[routes]] for verb vs. resource, numeric matchers, nested resources.
   - **Search through `useSearchBox(q, onSearch)`** (`#core/ui/hooks/use_search_box`): 300 ms after the last key, at once when cleared, and it takes a term that changed elsewhere (back/forward). Do not write a debounce in the page.
   - **Past the last page** the query gives the last one (`list_users.ts`): deleting the only row of a page must not show an empty list.
   - **Empty:** pass `empty` to the `DataTable`. Filtered: say nothing matches and offer "Clear filters" (`core.table.filters.clear`). Never had rows: offer the action that fills the list, as `outline` (the header holds the primary); to someone who may not add, say who does and offer nothing.
-- `<mod>/ui/pages/<entities>/create.tsx` + `edit.tsx` — page-modals launched by controller `create`/`edit` methods (`inertia.modal(...)`), the first field with `ref={initialFocus}`.
+- `<mod>/ui/pages/<entities>/create.tsx` + `edit.tsx` — page-modals launched by controller `create`/`edit` methods (`inertia.modal(...)`), the first field with `ref={initialFocus}`. Copy `app/users/ui/pages/create.tsx`: `<Form guard>`, `<SubmitButton>`, and a `<FormFailure>` that says what adding again would do. One short field takes no `guard` (`app/auth/ui/pages/roles/create.tsx`).
 - A full page renders `<Head title={t('...')} />`; a modal page keeps the title of the page under it.
 
-See [[inertia]] for `<Form>`, `useForm`, `usePageProps`, `urlFor`, and modal wiring.
+See [[inertia]] for `<Form>`, which protection a form needs, `useForm`, `usePageProps`, `urlFor`, and modal wiring.
 
 ### 10. i18n
 

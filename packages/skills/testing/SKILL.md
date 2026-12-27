@@ -12,7 +12,7 @@ allowed-tools: Read, Edit, Write, Bash, Grep, Glob
 - Missing middleware, wrong validation field or an authorization redirect: exercise HTTP. Verify persisted state too; a redirect can indicate either success or denial.
 - Wrong capability: give the actor just one capability at a time. Admin and ordinary user alone cannot distinguish `users.invite` from `users.view_list`. See `capabilitiesOpening` in `tests/helpers/rbac.ts` for the isolated policy test. Use real grants to verify wiring.
 - Wrong recipient or missing mail: run the workflow on the test engine and inspect the fake mailer. If the claim is only that an unknown address schedules nothing, a dispatch stub suffices.
-- Broken screen interaction: exercise the relevant state in a Storybook `play`. HTTP assertions alone cannot show what the browser renders.
+- Broken screen interaction: exercise the relevant state in a Storybook `play` (a form held at the server, then accepted, refused or unanswered: `apps/storybook/src/form_server.ts`). HTTP assertions alone cannot show what the browser renders.
 
 For coupled writes, force a failure after an earlier write and reload the affected records. Check assignments, audit rows and emitted events, not just the exception. See `app/users/tests/unit/actions/update_user.spec.ts` and [transactions and effects](../actions-events/references/transactions-and-effects.md).
 
