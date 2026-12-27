@@ -12,7 +12,8 @@ import {
   sent,
   toasted,
 } from "../../src/form_server";
-import { inertiaPage } from "../../src/inertia_page";
+import { inertiaPage, inertiaRoute } from "../../src/inertia_page";
+import { pressEscape } from "../../src/press_escape";
 import { deletes } from "../../src/confirmation";
 
 const VOCABULARY = [
@@ -94,6 +95,8 @@ const REFUSED = "The name field format is invalid";
 /** "New role" over the page, its form answered by the story, when it says so. */
 const createdByHand = {
   beforeEach({ msw }: Pick<Parameters<NonNullable<Story["play"]>>[0], "msw">) {
+    // The page-modal closes when the page under it arrives.
+    msw.use(inertiaRoute("/roles", RolesPage, () => page));
     return answeredByHand(msw, "post", "/roles", RolesPage, () => page, {
       name: REFUSED,
     });
@@ -147,7 +150,7 @@ export const CreatingARoleWithoutAnAnswer: Story = {
     await expect(sent).toHaveBeenCalledOnce();
     await expect(name).toHaveValue("ethics");
 
-    await userEvent.keyboard("{Escape}");
+    await pressEscape();
     await expect(screen.queryByRole("alertdialog")).toBeNull();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   },

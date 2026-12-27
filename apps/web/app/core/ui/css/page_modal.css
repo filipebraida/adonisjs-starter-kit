@@ -1,31 +1,18 @@
-/*
- * The page-modals of adonis-inertia-modal come with their own white panel. They
- * take the look of `Dialog` here, and the theme with it.
- */
+/* The page-modals of adonis-inertia-modal with the look of `Dialog`, and the theme with it. */
 .im-dialog {
-  height: 100dvh;
-  max-height: 100dvh;
+  --im-panel-background: var(--popover);
+  --im-panel-color: var(--popover-foreground);
+  --im-panel-radius: var(--radius-xl);
+  --im-panel-padding: 1.25rem;
+  --im-panel-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
   padding: 1rem;
 }
-.im-dialog .im-panel {
-  /* Taller than the screen, it scrolls from its top: a centred flex item would be cut there. */
-  margin: auto;
-  min-width: 0;
-  padding: 1.25rem;
-  border-radius: var(--radius-xl);
-  background: var(--popover);
-  color: var(--popover-foreground);
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent);
-}
-.im-dialog .im-close-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.im-close-button {
   width: 2rem;
   height: 2rem;
   border-radius: var(--radius-md);
   color: var(--muted-foreground);
 }
-.im-dialog .im-close-button:hover {
+.im-close-button:hover {
   color: var(--popover-foreground);
 }

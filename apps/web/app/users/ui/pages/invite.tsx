@@ -18,7 +18,6 @@ import { toast } from '#core/ui/app/toast'
 
 import { Field, FieldError, Form } from '#core/ui/components/form'
 import { FormFailure } from '#core/ui/components/form_failure'
-import { initialFocus } from '#core/ui/components/initial_focus'
 import { PageModal } from '#core/ui/components/page_modal'
 import { SubmitButton } from '#core/ui/components/submit_button'
 import { useTranslation } from '#core/ui/hooks/use_translation'
@@ -69,7 +68,6 @@ export default function InviteUserPage({
               <Field name="email">
                 <FieldLabel htmlFor="email">{t('users.invite.form.email.label')}</FieldLabel>
                 <Input
-                  ref={initialFocus}
                   id="email"
                   name="email"
                   placeholder={t('users.invite.form.email.placeholder')}

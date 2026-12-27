@@ -46,7 +46,7 @@ export function LeaveGuard({ ownVisitRef, releasedRef, askRef }: LeaveGuardProps
   const { t } = useTranslation()
   const { defaults, getFormData, isDirty, processing } = useFormContext()!
   const outcomeUnknown = use(FormFailureContext)?.outcomeUnknown ?? false
-  const guardModal = use(ModalGuardContext)
+  const modalGuardRef = use(ModalGuardContext)
 
   const openedWithRef = useRef(new FormData())
   const returnFocusRef = useRef<HTMLElement | null>(null)
@@ -86,23 +86,33 @@ export function LeaveGuard({ ownVisitRef, releasedRef, askRef }: LeaveGuardProps
     if (!hasChanges()) return go()
     // Asked again over the question (Android's back gesture): it closes the question.
     if (leave) return setLeave(null)
-    returnFocusRef.current = document.activeElement as HTMLElement | null
+    // After a few Esc in a row the browser closes a `<dialog>` without a chance to
+    // refuse, and it opens again with the focus already out: the last place holds.
+    const focused = document.activeElement as HTMLElement | null
+    if (focused?.closest('dialog') || !returnFocusRef.current?.closest('dialog')) {
+      returnFocusRef.current = focused
+    }
     setLeave(() => go)
   })
 
   const askToClose = useEffectEvent<AskToLeave>((close) =>
     ask(() => {
+      const released = releasedRef.current
       releasedRef.current = true
       close()
+      // A page-modal opened by its own link closes with a visit, which starts at
+      // once and may fail: what was typed is still there, and still guarded.
+      releasedRef.current = released
     })
   )
 
   useEffect(() => {
-    askRef.current = (close) => askToClose(close)
+    const refs = [askRef, modalGuardRef]
+    for (const ref of refs) if (ref) ref.current = (close) => askToClose(close)
     return () => {
-      askRef.current = null
+      for (const ref of refs) if (ref) ref.current = null
     }
-  }, [askRef])
+  }, [askRef, modalGuardRef])
 
   useEffect(() => {
     if (!isDirty) return setStart()
@@ -153,17 +163,14 @@ export function LeaveGuard({ ownVisitRef, releasedRef, askRef }: LeaveGuardProps
     }
     navigation?.addEventListener('navigate', onNavigate)
 
-    const releaseModal = guardModal?.((close) => askToClose(close))
-
     return () => {
       stopVisits()
       window.removeEventListener('beforeunload', onBeforeUnload)
       navigation?.removeEventListener('navigate', onNavigate)
-      releaseModal?.()
       // Saved while the question was open: there is nothing left to ask.
       setLeave(null)
     }
-  }, [isDirty, guardModal, ownVisitRef, releasedRef])
+  }, [isDirty, ownVisitRef, releasedRef])
 
   return (
     <ConfirmDialog
