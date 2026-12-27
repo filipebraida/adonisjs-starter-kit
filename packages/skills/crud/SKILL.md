@@ -7,6 +7,8 @@ allowed-tools: Read, Edit, Write, Bash, Grep, Glob
 
 # CRUD
 
+For a simple catalogue: records someone finds, creates, corrects and removes. If they wait for a decision, go through states or are read more than edited, choose the screen first ([[design-board]], `references/screens.md`).
+
 Keep each write's orchestration in its action. Before sharing code across create and update, ask what would disappear if one route were removed. Follow the [decision guide](../actions-events/references/architecture-decisions.md) for entity invariants and shared operations.
 
 A CRUD feature is a stack, not a single file. The route declares one `router.resource(...)` scoped by auth middleware; the controller has 5–7 tiny methods that only orchestrate; each mutation has a VineJS validator; a `BasePolicy` gates every method; each write goes through a single-purpose action class; a transformer produces per-page shape variants; the read side lives in `queries/`; the UI is Inertia pages under `<mod>/ui/pages/`. The point is that no single layer holds more than its own responsibility, and adding the next resource is copy-shape, not think-shape.
@@ -30,12 +32,12 @@ Authentication is the middleware's job — controllers never call `authenticate(
 - **Action** — one class per write in `<mod>/actions/<verb_entity>.ts`. `Input` is a plain interface; the class has one `async handle(input)` method. Never takes `HttpContext`. Side effects go through domain events — see [[actions-events]].
 - **Transformer** — `BaseTransformer<Model>` with `toObject()` as the base + variants (`forList`, `forEdit`, `forSharedProps`, `forProfile`). Call `Transformer.transform(model).useVariant('forEdit')` or `Transformer.paginate(rows, meta).useVariant('forList')`. Never send raw Lucid instances to Inertia — the shape leaks and the response type drifts.
 - **Query** — read-only, `<mod>/queries/list_<entities>.ts`. Full patterns (list queries + read models for aggregate screens) live in [[queries]].
-- **Inertia pages** — under `<mod>/ui/pages/<entity>/`. Index is a full page; create/edit are modals mounted over the index. See [[inertia]].
+- **Inertia pages** — under `<mod>/ui/pages/<entity>/`. Index is a full page. Create/edit are page-modals over it when they are a short task, as in `users`; with long writing, attachments or something to compare, they are pages. See [[inertia]].
 
 ### Conventions every layer relies on
 
 - **Two controller shapes, no third.** A resource controller holds only the RESTful methods (`index`, `create`, `store`, `show`, `edit`, `update`, `destroy`). Anything else (a state transition, an export, a JSON lookup) is its own controller named `<verb>_<object>_controller.ts` with `handle()` as its only public method: `app/users/controllers/impersonate_user_controller.ts`, `app/users/controllers/stop_impersonation_controller.ts`. The lint rejects any other method name and a `handle()` next to another public method.
-- **Inertia mutations redirect; JSON is for async reads.** `store` / `update` / `destroy` and transitions return `response.redirect()` (by route name: `.toRoute('users.index')` or `.back()`), which is what refreshes props, flashes and inline validation. `response.json(...)` only for endpoints the page calls with `fetch` (the notification bell). A future public API gets its own routes and controllers, never `if (request.accepts(['html']))` in an Inertia controller.
+- **Inertia mutations redirect; JSON is for async reads.** `store` / `update` / `destroy` and transitions return `response.redirect()` (`.toRoute('users.index')` after a creation, so the new row shows; `backToList(ctx, urlFor('users.index'))` after a change to one row, so the list keeps its search, filters, sort and page; `.withQs().back()` in an exception: a bare `.back()` drops the query), which is what refreshes props, flashes and inline validation. `response.json(...)` only for endpoints the page calls with `fetch` (the notification bell). A future public API gets its own routes and controllers, never `if (request.accepts(['html']))` in an Inertia controller.
 - **Transformers never query.** They shape what the controller or query already loaded (`await user.load('roles')`, `User.preComputeUrls(rows)` before the transformer); a missing relation is preloaded upstream.
 - **Enums** are `as const` objects with `SCREAMING_SNAKE_CASE` keys, a derived type and a `_KEYS` tuple for `vine.enum(...)` — see `app/auth/enums/audit_event.ts` (`AUDIT_EVENTS`, `AuditEvent`, `AUDIT_EVENT_KEYS`). Code compares against the constant (`ROLES.ADMIN`), never the raw string, and never redeclares the union inline. No TypeScript `enum`. Labels are not in the enum: they are i18n keys `<mod>.<enum>.<value>`, see [[i18n]].
 
@@ -202,8 +204,9 @@ See [[routes]] for verb vs. resource, numeric matchers, nested resources.
 - `<mod>/ui/pages/<entities>/index.tsx` — list page: `Heading` with the primary action, then the `DataTable` with `remoteTableOptions` from `useDataTable`, a `toolbar` (`TableToolbar` with the `SearchInput` and a `FiltersButton`), the `FilterPanel` in its `panel` slot while open, and an `empty` state.
   - **The URL is the only source of the filters.** The page reads `q` and the filters from its props, never a local copy; a change is a `router.get(urlFor('<entities>.index'), {...}, { preserveState: true, preserveScroll: true, replace: true, only: ['<entities>', 'q', '<filters>'] })`. Without the filters in `only`, a partial reload leaves the old ones.
   - **Search through `useSearchBox(q, onSearch)`** (`#core/ui/hooks/use_search_box`): 300 ms after the last key, at once when cleared, and it takes a term that changed elsewhere (back/forward). Do not write a debounce in the page.
-  - **Empty:** pass `empty` to the `DataTable`. Filtered: say nothing matches and offer "Clear filters" (`core.table.filters.clear`). Never had rows: offer the action that fills the list, as `outline` (the header holds the primary).
-- `<mod>/ui/pages/<entities>/create.tsx` + `edit.tsx` — modals launched by controller `create`/`edit` methods (`inertia.modal(...)`).
+  - **Past the last page** the query gives the last one (`list_users.ts`): deleting the only row of a page must not show an empty list.
+  - **Empty:** pass `empty` to the `DataTable`. Filtered: say nothing matches and offer "Clear filters" (`core.table.filters.clear`). Never had rows: offer the action that fills the list, as `outline` (the header holds the primary); to someone who may not add, say who does and offer nothing.
+- `<mod>/ui/pages/<entities>/create.tsx` + `edit.tsx` — page-modals launched by controller `create`/`edit` methods (`inertia.modal(...)`), the first field with `ref={initialFocus}`.
 - A full page renders `<Head title={t('...')} />`; a modal page keeps the title of the page under it.
 
 See [[inertia]] for `<Form>`, `useForm`, `usePageProps`, `urlFor`, and modal wiring.
