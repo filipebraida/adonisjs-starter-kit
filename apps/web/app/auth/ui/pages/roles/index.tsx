@@ -46,7 +46,7 @@ export default function RolesPage({ roles, vocabulary, canManage }: PageProps) {
       <Main>
         <Heading title={t('auth.roles.title')} description={t('auth.roles.description')}>
           {canManage && (
-            <ModalLink href={urlFor('roles.create')} className={buttonVariants({ size: 'sm' })}>
+            <ModalLink href={urlFor('roles.create')} className={buttonVariants()}>
               <span>{t('auth.roles.create.submit')}</span>
               <ShieldPlus size={18} />
             </ModalLink>

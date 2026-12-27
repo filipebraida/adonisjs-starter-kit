@@ -63,7 +63,7 @@ export default function ListUsersPage({
           <UsersPrimaryButtons can={can} />
         </Heading>
 
-        <div className="flex-1 overflow-auto px-1 py-1 lg:flex-row lg:space-x-12 lg:space-y-0">
+        <div className="-mx-1 flex-1 overflow-auto px-1 py-1 lg:flex-row lg:space-x-12 lg:space-y-0">
           <UsersTable
             users={users}
             roles={roles}

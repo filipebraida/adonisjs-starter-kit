@@ -1,4 +1,5 @@
 import { Link } from '@adonisjs/inertia/react'
+import { CircleCheck } from 'lucide-react'
 
 import { Field, FieldError, Form } from '#core/ui/components/form'
 import { FormFailure } from '#core/ui/components/form_failure'
@@ -32,7 +33,7 @@ export function LinkIdentityForm({ provider, email, ask }: Props) {
     >
       <>
         <div className="flex flex-col items-center gap-2 text-center">
-          <h1 className="text-2xl font-bold">{t('auth.link_identity.title')}</h1>
+          <h1 className="text-title">{t('auth.link_identity.title')}</h1>
           <p className="text-balance text-sm text-muted-foreground">
             {t(`auth.link_identity.description.${ask}`, { email, provider })}
           </p>
@@ -40,6 +41,7 @@ export function LinkIdentityForm({ provider, email, ask }: Props) {
 
         {sentMessage && (
           <Alert variant="success" role="status">
+            <CircleCheck aria-hidden />
             <AlertDescription>{sentMessage}</AlertDescription>
           </Alert>
         )}

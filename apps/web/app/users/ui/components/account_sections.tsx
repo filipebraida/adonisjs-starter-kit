@@ -95,7 +95,9 @@ export function PasswordSection({
   if (!user.hasPassword) {
     return (
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="text-sm text-muted-foreground">{t('users.password.not_set')}</p>
+        <p className="min-w-56 flex-1 text-sm text-muted-foreground">
+          {t('users.password.not_set')}
+        </p>
         <Button
           variant="outline"
           size="sm"
@@ -123,7 +125,7 @@ export function PasswordSection({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-4">
-      <p className="text-sm text-muted-foreground">{t('users.password.hint')}</p>
+      <p className="min-w-56 flex-1 text-sm text-muted-foreground">{t('users.password.hint')}</p>
       <Button variant="outline" size="sm" onClick={() => setChanging(true)}>
         <KeyRound data-icon="inline-start" />
         {t('users.password.change')}

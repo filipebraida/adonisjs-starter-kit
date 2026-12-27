@@ -196,7 +196,7 @@ export default function UsersTable({
     {
       id: 'actions',
       enableSorting: false,
-      meta: { columnClasses: 'w-[52px]' },
+      meta: { columnClasses: 'w-17' },
       cell: DataTableRowActions,
     },
   ]

@@ -19,8 +19,8 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
           <div className="w-full max-w-xs">{children}</div>
         </div>
       </div>
-      <div className="relative hidden bg-muted lg:block">
-        <div className="absolute inset-0 flex items-center justify-center bg-background/40 p-8">
+      <div className="relative hidden bg-sidebar lg:block">
+        <div className="absolute inset-0 flex items-center justify-center p-8">
           <img src={illustration} alt="" className="max-h-full max-w-full" />
         </div>
       </div>

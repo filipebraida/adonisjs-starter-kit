@@ -176,7 +176,7 @@ export default function ActivityTable({ audits, events, q, actor, event }: Activ
     },
     {
       id: 'details',
-      meta: { columnClasses: 'w-[52px]' },
+      meta: { columnClasses: 'w-17' },
       cell: ({ row }) => (
         <ActivityDetails audit={row.original} actorName={actorName(row.original)} />
       ),

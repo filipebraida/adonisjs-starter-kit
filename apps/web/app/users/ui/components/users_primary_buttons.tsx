@@ -15,14 +15,14 @@ export function UsersPrimaryButtons({ can }: Pick<UsersPagePermissions, 'can'>) 
       {can.invite && (
         <ModalLink
           href={urlFor('users.invite.show')}
-          className={buttonVariants({ variant: 'outline', size: 'sm' })}
+          className={buttonVariants({ variant: 'outline' })}
         >
           <span>{t('users.index.toolbar.invite')}</span>
           <MailPlus size={18} />
         </ModalLink>
       )}
       {can.create && (
-        <ModalLink href={urlFor('users.create')} className={buttonVariants({ size: 'sm' })}>
+        <ModalLink href={urlFor('users.create')} className={buttonVariants()}>
           <span>{t('users.index.toolbar.add')}</span>
           <UserPlus size={18} />
         </ModalLink>

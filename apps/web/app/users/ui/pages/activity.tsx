@@ -50,7 +50,7 @@ export default function ActivityPage({ audits, events, q, actor, event }: PagePr
           help={<HelpLink anchor="users.activity" />}
         />
 
-        <div className="flex-1 overflow-auto px-1 py-1">
+        <div className="-mx-1 flex-1 overflow-auto px-1 py-1">
           <ActivityTable audits={audits} events={events} q={q} actor={actor} event={event} />
         </div>
       </Main>
