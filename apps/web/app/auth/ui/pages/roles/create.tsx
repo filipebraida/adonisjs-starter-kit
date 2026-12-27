@@ -5,6 +5,7 @@ import { FieldDescription, FieldLabel } from '@workspace/ui/components/field'
 import { Input } from '@workspace/ui/components/input'
 
 import { Field, FieldError, Form } from '#core/ui/components/form'
+import { initialFocus } from '#core/ui/components/initial_focus'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 
 export default function CreateRolePage() {
@@ -25,6 +26,7 @@ export default function CreateRolePage() {
                 <Field name="name">
                   <FieldLabel htmlFor="name">{t('auth.roles.create.label')}</FieldLabel>
                   <Input
+                    ref={initialFocus}
                     id="name"
                     name="name"
                     placeholder={t('auth.roles.create.placeholder')}

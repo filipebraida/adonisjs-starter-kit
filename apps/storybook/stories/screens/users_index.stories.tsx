@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, waitFor } from "storybook/test";
+import { expect, screen, waitFor, within } from "storybook/test";
 
 import CreateUserPage from "@web/app/users/ui/pages/create";
 import EditUserPage from "@web/app/users/ui/pages/edit";
@@ -222,6 +222,30 @@ export const CreateModal: Story = {
       ).toBeVisible(),
     );
     await expect(canvas.getByRole("heading", { name: "Users" })).toBeVisible();
+    // The keyboard starts on the first field, not on the close button.
+    await waitFor(() =>
+      expect(screen.getByLabelText("Full name")).toHaveFocus(),
+    );
+  },
+};
+
+/** Deleting asks for the e-mail; giving up with the keyboard returns to the row it started from. */
+export const DeleteFromTheRow: Story = {
+  ...story("admin", "q=grace"),
+  async play({ canvas, userEvent }) {
+    const menu = canvas.getByRole("button", { name: "Open menu" });
+    menu.focus();
+    await userEvent.keyboard("{Enter}");
+    (await screen.findByRole("menuitem", { name: "Delete" })).focus();
+    await userEvent.keyboard("{Enter}");
+    const dialog = await screen.findByRole("alertdialog");
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole("button", { name: "Cancel" }),
+      ).toHaveFocus(),
+    );
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(menu).toHaveFocus());
   },
 };
 

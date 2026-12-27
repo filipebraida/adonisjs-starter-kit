@@ -22,6 +22,8 @@ interface ConfirmDialogProps {
   destructive?: boolean
   handleConfirm: () => void
   isLoading?: boolean
+  /** What gets the keyboard back on close, when what opened the dialog is gone by then (a menu item). */
+  returnFocus?: React.RefObject<HTMLElement | null>
   children?: React.ReactNode
 }
 
@@ -37,11 +39,18 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
     isLoading,
     disabled = false,
     handleConfirm,
+    returnFocus,
     ...actions
   } = props
   return (
     <AlertDialog {...actions}>
-      <AlertDialogContent>
+      <AlertDialogContent
+        onCloseAutoFocus={(event) => {
+          if (!returnFocus?.current) return
+          event.preventDefault()
+          returnFocus.current.focus()
+        }}
+      >
         <AlertDialogHeader className="text-left">
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription asChild>

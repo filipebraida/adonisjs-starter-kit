@@ -22,9 +22,10 @@ interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
   currentRow: Data.Users.User.Variants['forList']
+  returnFocus: React.RefObject<HTMLElement | null>
 }
 
-export function UsersDeleteDialog({ open, onOpenChange, currentRow }: Props) {
+export function UsersDeleteDialog({ open, onOpenChange, currentRow, returnFocus }: Props) {
   const [value, setValue] = useState('')
   const { delete: destroy, processing } = useForm()
   const { t } = useTranslation()
@@ -86,6 +87,7 @@ export function UsersDeleteDialog({ open, onOpenChange, currentRow }: Props) {
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
+      returnFocus={returnFocus}
       handleConfirm={handleDelete}
       disabled={value.trim() !== currentRow.email || processing}
       isLoading={processing}

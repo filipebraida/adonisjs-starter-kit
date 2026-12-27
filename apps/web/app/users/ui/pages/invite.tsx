@@ -18,6 +18,7 @@ import { Textarea } from '@workspace/ui/components/textarea'
 import { toast } from '#core/ui/app/toast'
 
 import { Field, FieldError, Form } from '#core/ui/components/form'
+import { initialFocus } from '#core/ui/components/initial_focus'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 import { userRoles } from '#users/ui/components/users_types'
 import { ROLES } from '#auth/enums/role'
@@ -66,6 +67,7 @@ export default function InviteUserPage({
                 <Field name="email">
                   <FieldLabel htmlFor="email">{t('users.invite.form.email.label')}</FieldLabel>
                   <Input
+                    ref={initialFocus}
                     id="email"
                     name="email"
                     placeholder={t('users.invite.form.email.placeholder')}

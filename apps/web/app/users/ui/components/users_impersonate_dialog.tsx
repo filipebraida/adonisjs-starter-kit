@@ -21,9 +21,10 @@ interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
   currentRow: Data.Users.User.Variants['forList']
+  returnFocus: React.RefObject<HTMLElement | null>
 }
 
-export function UsersImpersonateDialog({ open, onOpenChange, currentRow }: Props) {
+export function UsersImpersonateDialog({ open, onOpenChange, currentRow, returnFocus }: Props) {
   const { post, processing } = useForm()
   const { t } = useTranslation()
 
@@ -76,6 +77,7 @@ export function UsersImpersonateDialog({ open, onOpenChange, currentRow }: Props
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
+      returnFocus={returnFocus}
       handleConfirm={handleImpersonate}
       isLoading={processing}
       title={title}

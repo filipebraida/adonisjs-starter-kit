@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { EditIcon, EllipsisIcon, History, TrashIcon, UserRoundSearch } from 'lucide-react'
 import { Link } from '@inertiajs/react'
 import { ModalLink } from 'adonis-inertia-modal/react'
@@ -35,6 +35,9 @@ export function DataTableRowActions({
   const [openDelete, setOpenDelete] = useState(false)
   const [openImpersonate, setOpenImpersonate] = useState(false)
 
+  // The menu is gone when a dialog opened from it closes: the keyboard goes back to its button.
+  const menuButtonRef = useRef<HTMLButtonElement>(null)
+
   const hasActions =
     can.viewActivity || rowAbilities?.impersonate || rowAbilities?.update || rowAbilities?.delete
   if (!hasActions) return null
@@ -43,7 +46,7 @@ export function DataTableRowActions({
     <>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon">
+          <Button ref={menuButtonRef} variant="ghost" size="icon">
             <EllipsisIcon className="h-4 w-4" />
             <span className="sr-only">{t('users.index.table.row_actions.open_menu')}</span>
           </Button>
@@ -74,6 +77,7 @@ export function DataTableRowActions({
             <DropdownMenuItem asChild>
               <ModalLink
                 href={urlFor('users.edit', { id: row.original.id })}
+                onAfterLeave={() => menuButtonRef.current?.focus()}
                 className="flex w-full items-center justify-between"
               >
                 {t('users.index.table.row_actions.edit')}
@@ -97,11 +101,17 @@ export function DataTableRowActions({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <UsersDeleteDialog open={openDelete} onOpenChange={setOpenDelete} currentRow={row.original} />
+      <UsersDeleteDialog
+        open={openDelete}
+        onOpenChange={setOpenDelete}
+        currentRow={row.original}
+        returnFocus={menuButtonRef}
+      />
       <UsersImpersonateDialog
         open={openImpersonate}
         onOpenChange={setOpenImpersonate}
         currentRow={row.original}
+        returnFocus={menuButtonRef}
       />
     </>
   )
