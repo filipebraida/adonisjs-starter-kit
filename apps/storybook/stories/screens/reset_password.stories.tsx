@@ -3,6 +3,12 @@ import { expect, fn, waitFor } from "storybook/test";
 
 import ResetPasswordPage from "@web/app/auth/ui/pages/reset_password";
 
+import {
+  answer,
+  answeredByHand,
+  aWhile,
+  sent as sentByHand,
+} from "../../src/form_server";
 import { inertiaPage, inertiaRoute } from "../../src/inertia_page";
 
 const URL = "/reset-password/example";
@@ -86,5 +92,43 @@ export const WithLinkedAccounts: Story = {
       "on",
     );
     await expect(choice).toBeChecked();
+  },
+};
+
+/** No answer: the link works once, so the way to know is to sign in. The passwords stay in their fields, the choice too. */
+export const WithoutAnAnswer: Story = {
+  beforeEach: ({ msw }) =>
+    answeredByHand(
+      msw,
+      "post",
+      URL,
+      ResetPasswordPage,
+      () => options(true),
+      {},
+    ),
+  render: () => inertiaPage(ResetPasswordPage, options(true)),
+  async play({ canvas, userEvent }) {
+    const password = await canvas.findByLabelText("New password");
+    await userEvent.type(password, "a-password");
+    await userEvent.type(
+      canvas.getByLabelText("Confirm password"),
+      "a-password",
+    );
+    await userEvent.click(canvas.getByRole("checkbox"));
+    await userEvent.dblClick(
+      canvas.getByRole("button", { name: "Reset password" }),
+    );
+    await waitFor(() => expect(sentByHand).toHaveBeenCalledOnce());
+    answer("no answer");
+    const alert = await canvas.findByRole("alert");
+    await expect(alert).toHaveTextContent("this link works only once");
+    await expect(canvas.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/login",
+    );
+    await aWhile();
+    await expect(sentByHand).toHaveBeenCalledOnce();
+    await expect(password).toHaveValue("a-password");
+    await expect(canvas.getByRole("checkbox")).toBeChecked();
   },
 };

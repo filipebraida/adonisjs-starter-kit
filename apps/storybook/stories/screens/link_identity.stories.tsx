@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import LinkIdentityPage from "@web/app/auth/ui/pages/link_identity";
 
+import { answer, answeredByHand, aWhile, sent } from "../../src/form_server";
 import { inertiaPage, inertiaRoute } from "../../src/inertia_page";
 
 const EMAIL = "grace.hopper@example.com";
@@ -99,9 +100,7 @@ export const WithoutAPassword: Story = {
     await userEvent.click(
       canvas.getByRole("button", { name: "Send me the link" }),
     );
-    await expect(await canvas.findByRole("status")).toHaveTextContent(
-      "We sent the link.",
-    );
+    await expect(await canvas.findByText(/We sent the link\./)).toBeVisible();
   },
 };
 
@@ -113,3 +112,48 @@ export const MailConfirmed: Story = {
       options({ proof: "mail", mailConfirmed: true }),
     ),
 };
+
+/** The page asking for `proof`, sent and left without an answer. */
+function withoutAnAnswer(
+  proof: "password" | "mail",
+  action: string,
+  told: string,
+): Story {
+  const page = options({ proof });
+  return {
+    beforeEach: ({ msw }) =>
+      answeredByHand(
+        msw,
+        "post",
+        proof === "mail" ? "/link-account/mail" : "/link-account",
+        LinkIdentityPage,
+        () => page,
+        {},
+      ),
+    render: () => inertiaPage(LinkIdentityPage, page),
+    async play({ canvas, userEvent }) {
+      if (proof === "password")
+        await userEvent.type(canvas.getByLabelText("Password"), "a-guess");
+      await userEvent.dblClick(canvas.getByRole("button", { name: action }));
+      await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+      answer("no answer");
+      await expect(await canvas.findByRole("alert")).toHaveTextContent(told);
+      await aWhile();
+      await expect(sent).toHaveBeenCalledOnce();
+    },
+  };
+}
+
+/** It may be linked, and the person already in: asking the provider again tells. */
+export const LinkingWithoutAnAnswer: Story = withoutAnAnswer(
+  "password",
+  "Link and sign in",
+  "Sign in with Google again to find out",
+);
+
+/** The mail may be on its way: another one is not needed to go on. */
+export const SendingTheLinkWithoutAnAnswer: Story = withoutAnAnswer(
+  "mail",
+  "Send me the link",
+  "Check your inbox before asking again",
+);

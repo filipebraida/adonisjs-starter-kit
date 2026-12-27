@@ -1,9 +1,12 @@
+import { Link } from '@adonisjs/inertia/react'
+
 import { Field, FieldError, Form } from '#core/ui/components/form'
+import { FormFailure } from '#core/ui/components/form_failure'
+import { SubmitButton } from '#core/ui/components/submit_button'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 import { PasswordInput } from '#core/ui/components/password_input'
 
 import { cn } from '@workspace/ui/lib/utils'
-import { Button } from '@workspace/ui/components/button'
 import { Checkbox } from '@workspace/ui/components/checkbox'
 import {
   FieldContent,
@@ -32,65 +35,68 @@ export function ResetPasswordForm({
       resetOnError={['password', 'passwordConfirmation']}
       className={cn('flex flex-col gap-6', className)}
     >
-      {({ processing }) => (
-        <>
-          <div className="flex flex-col items-center gap-2 text-center">
-            <h1 className="text-2xl font-bold">{t('auth.reset_password.title')}</h1>
-            <p className="text-balance text-sm text-muted-foreground">
-              {t('auth.reset_password.description')}
-            </p>
-          </div>
+      <>
+        <div className="flex flex-col items-center gap-2 text-center">
+          <h1 className="text-2xl font-bold">{t('auth.reset_password.title')}</h1>
+          <p className="text-balance text-sm text-muted-foreground">
+            {t('auth.reset_password.description')}
+          </p>
+        </div>
 
-          <FieldSet>
-            <FieldGroup>
-              <Field name="password">
-                <FieldLabel htmlFor="password">
-                  {t('auth.reset_password.form.password.label')}
-                </FieldLabel>
-                <PasswordInput id="password" name="password" autoComplete="new-password" required />
-                <FieldError />
-              </Field>
+        <FieldSet>
+          <FieldGroup>
+            <Field name="password">
+              <FieldLabel htmlFor="password">
+                {t('auth.reset_password.form.password.label')}
+              </FieldLabel>
+              <PasswordInput id="password" name="password" autoComplete="new-password" required />
+              <FieldError />
+            </Field>
 
-              <Field name="passwordConfirmation">
-                <FieldLabel htmlFor="passwordConfirmation">
-                  {t('auth.reset_password.form.password_confirmation.label')}
-                </FieldLabel>
-                <PasswordInput
-                  id="passwordConfirmation"
-                  name="passwordConfirmation"
-                  autoComplete="new-password"
-                  required
+            <Field name="passwordConfirmation">
+              <FieldLabel htmlFor="passwordConfirmation">
+                {t('auth.reset_password.form.password_confirmation.label')}
+              </FieldLabel>
+              <PasswordInput
+                id="passwordConfirmation"
+                name="passwordConfirmation"
+                autoComplete="new-password"
+                required
+              />
+              <FieldError />
+            </Field>
+
+            {hasLinkedAccounts && (
+              <Field name="unlinkIdentities" orientation="horizontal">
+                <Checkbox
+                  id="unlinkIdentities"
+                  name="unlinkIdentities"
+                  aria-describedby="unlinkIdentities-description"
                 />
-                <FieldError />
+                <FieldContent>
+                  <FieldLabel htmlFor="unlinkIdentities">
+                    {t('auth.reset_password.form.unlink_identities.label')}
+                  </FieldLabel>
+                  <FieldDescription id="unlinkIdentities-description">
+                    {t('auth.reset_password.form.unlink_identities.description')}
+                  </FieldDescription>
+                </FieldContent>
               </Field>
+            )}
 
-              {hasLinkedAccounts && (
-                <Field name="unlinkIdentities" orientation="horizontal">
-                  <Checkbox
-                    id="unlinkIdentities"
-                    name="unlinkIdentities"
-                    aria-describedby="unlinkIdentities-description"
-                  />
-                  <FieldContent>
-                    <FieldLabel htmlFor="unlinkIdentities">
-                      {t('auth.reset_password.form.unlink_identities.label')}
-                    </FieldLabel>
-                    <FieldDescription id="unlinkIdentities-description">
-                      {t('auth.reset_password.form.unlink_identities.description')}
-                    </FieldDescription>
-                  </FieldContent>
-                </Field>
-              )}
+            <Field orientation="responsive">
+              <SubmitButton className="w-full">
+                {t('auth.reset_password.actions.submit')}
+              </SubmitButton>
+            </Field>
 
-              <Field orientation="responsive">
-                <Button type="submit" className="w-full" disabled={processing}>
-                  {t('auth.reset_password.actions.submit')}
-                </Button>
-              </Field>
-            </FieldGroup>
-          </FieldSet>
-        </>
-      )}
+            <FormFailure>
+              {t('auth.reset_password.no_answer')}{' '}
+              <Link route="auth.sign_in.show">{t('auth.reset_password.actions.sign_in')}</Link>
+            </FormFailure>
+          </FieldGroup>
+        </FieldSet>
+      </>
     </Form>
   )
 }
