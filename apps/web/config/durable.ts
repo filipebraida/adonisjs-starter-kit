@@ -1,5 +1,5 @@
-import app from '@adonisjs/core/services/app'
 import { controlPlanes, defineConfig, stores, transports } from '@adonis-agora/durable'
+import app from '@adonisjs/core/services/app'
 
 import { moduleDirs } from '#core/utils/module_dirs'
 import env from '#start/env'
@@ -35,6 +35,9 @@ export default defineConfig({
   },
 
   controlPlane: controlPlanes.redis({ connection: 'main', prefix }),
+
+  // Encrypts what crosses Redis with a key derived from APP_KEY.
+  messages: { seal: true },
 
   store: 'lucid',
   stores: {
