@@ -12,8 +12,10 @@ import { Main } from '#core/ui/components/main'
 import { HelpLink } from '#help/ui/components/help/help_link'
 import { AppearanceForm } from '#users/ui/components/appearance_form'
 import { PasswordSection, ProfileSection } from '#users/ui/components/account_sections'
+import { IdentitiesSection } from '#users/ui/components/identities_section'
 import { SettingsSection } from '#users/ui/components/settings_section'
 import { TokensSection } from '#users/ui/components/tokens_section'
+import type { UserIdentityRow } from '#users/queries/list_user_identities'
 
 import { useCan } from '@adonis-agora/authz-react'
 
@@ -21,8 +23,9 @@ import { CAPABILITIES_USERS } from '#users/enums/capability'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 
 type PageProps = InertiaProps<{
-  can: { changePassword: boolean; createToken: boolean }
+  can: { changePassword: boolean; manageIdentities: boolean; createToken: boolean }
   profile: Data.Users.User.Variants['forProfile']
+  identities: UserIdentityRow[]
   tokens: Data.Users.Token[]
   newToken: { name: string; value: string } | null
   notificationPreferences: PreferencesResponse | null
@@ -31,6 +34,7 @@ type PageProps = InertiaProps<{
 export default function SettingsPage({
   can,
   profile,
+  identities,
   tokens,
   newToken,
   notificationPreferences,
@@ -59,6 +63,18 @@ export default function SettingsPage({
           description={t('users.password.description')}
         >
           <PasswordSection user={profile} canChange={can.changePassword} />
+        </SettingsSection>
+
+        <SettingsSection
+          title={t('users.identities.title')}
+          help={<HelpLink anchor="users.settings_identities" />}
+          description={t('users.identities.description')}
+        >
+          <IdentitiesSection
+            identities={identities}
+            hasPassword={profile.hasPassword}
+            canChange={can.manageIdentities}
+          />
         </SettingsSection>
 
         <SettingsSection

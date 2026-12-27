@@ -15,5 +15,10 @@
     "required": "Enter your current password.",
     "incorrect": "This is not your current password.",
     "throttled": "Too many attempts. Wait a minute and try again."
+  },
+  "E_IDENTITY_LINK": {
+    "expired": "This request is no longer valid. Start again.",
+    "taken": "This account already opens someone else's here.",
+    "replaced": "Another account of this provider is already linked. Unlink it first."
   }
 }

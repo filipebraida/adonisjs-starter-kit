@@ -1,5 +1,5 @@
 import { App, router } from "@inertiajs/react";
-import { http, HttpResponse } from "msw";
+import { http, HttpResponse, passthrough } from "msw";
 import { useEffect, type ComponentProps, type ComponentType } from "react";
 
 import type { Data } from "@generated/data";
@@ -34,6 +34,7 @@ export const SIGNED_IN: Record<
     helpArticles: [
       "account/profile",
       "account/password",
+      "account/linked-accounts",
       "account/appearance",
       "account/notifications",
       "account/api-tokens",
@@ -60,6 +61,7 @@ export const SIGNED_IN: Record<
     helpArticles: [
       "account/profile",
       "account/password",
+      "account/linked-accounts",
       "account/appearance",
       "account/notifications",
       "administration/users",
@@ -76,6 +78,7 @@ export const SIGNED_IN: Record<
     helpArticles: [
       "account/profile",
       "account/password",
+      "account/linked-accounts",
       "account/appearance",
       "account/notifications",
     ],
@@ -234,9 +237,11 @@ export function inertiaRoute<P>(
     query: URLSearchParams,
     url: URL,
   ) => Omit<PageOptions<P>, "url"> & { url?: string },
-  method: "get" | "post" | "put" = "get",
+  method: "get" | "post" | "put" | "delete" = "get",
 ) {
   return http[method](path, ({ request }) => {
+    // The board's own document may have the same address as a reload.
+    if (!request.headers.has("X-Inertia")) return passthrough();
     const url = new URL(request.url);
     const page = pageObject({
       url: url.pathname + url.search,

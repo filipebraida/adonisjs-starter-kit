@@ -54,6 +54,10 @@ export type ScannedRoutes = {
     'auth.reset_password.handle': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'social.create': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'social.callback': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
+    'social.link.show': { paramsTuple?: []; params?: {} }
+    'social.link.handle': { paramsTuple?: []; params?: {} }
+    'social.link.mail.handle': { paramsTuple?: []; params?: {} }
+    'social.link.mail.show': { paramsTuple: [ParamValue]; params: {'nonce': ParamValue} }
     'locale.switch': { paramsTuple: [ParamValue]; params: {'locale': ParamValue} }
     'roles.index': { paramsTuple?: []; params?: {} }
     'roles.create': { paramsTuple?: []; params?: {} }
@@ -74,6 +78,8 @@ export type ScannedRoutes = {
     'settings.index': { paramsTuple?: []; params?: {} }
     'profile.update': { paramsTuple?: []; params?: {} }
     'password.update': { paramsTuple?: []; params?: {} }
+    'identities.store': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
+    'identities.destroy': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'tokens.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'tokens.store': { paramsTuple?: []; params?: {} }
     'dashboard.show': { paramsTuple?: []; params?: {} }
@@ -150,6 +156,8 @@ export type ScannedRoutes = {
     'auth.reset_password.show': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'social.create': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'social.callback': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
+    'social.link.show': { paramsTuple?: []; params?: {} }
+    'social.link.mail.show': { paramsTuple: [ParamValue]; params: {'nonce': ParamValue} }
     'roles.index': { paramsTuple?: []; params?: {} }
     'roles.create': { paramsTuple?: []; params?: {} }
     'users.invite.show': { paramsTuple?: []; params?: {} }
@@ -207,6 +215,8 @@ export type ScannedRoutes = {
     'auth.reset_password.show': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'social.create': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'social.callback': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
+    'social.link.show': { paramsTuple?: []; params?: {} }
+    'social.link.mail.show': { paramsTuple: [ParamValue]; params: {'nonce': ParamValue} }
     'roles.index': { paramsTuple?: []; params?: {} }
     'roles.create': { paramsTuple?: []; params?: {} }
     'users.invite.show': { paramsTuple?: []; params?: {} }
@@ -252,11 +262,14 @@ export type ScannedRoutes = {
     'auth.sign_up.handle': { paramsTuple?: []; params?: {} }
     'auth.forgot_password.handle': { paramsTuple?: []; params?: {} }
     'auth.reset_password.handle': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'social.link.handle': { paramsTuple?: []; params?: {} }
+    'social.link.mail.handle': { paramsTuple?: []; params?: {} }
     'locale.switch': { paramsTuple: [ParamValue]; params: {'locale': ParamValue} }
     'roles.store': { paramsTuple?: []; params?: {} }
     'users.invite.handle': { paramsTuple?: []; params?: {} }
     'users.impersonate.handle': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.store': { paramsTuple?: []; params?: {} }
+    'identities.store': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'tokens.store': { paramsTuple?: []; params?: {} }
     'inbox.read_all': { paramsTuple?: []; params?: {} }
     'inbox.seen_all': { paramsTuple?: []; params?: {} }
@@ -296,6 +309,7 @@ export type ScannedRoutes = {
     'roles.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'users.impersonate.stop': { paramsTuple?: []; params?: {} }
     'users.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'identities.destroy': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'tokens.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'inbox.unmute_group': { paramsTuple?: []; params?: {} }
     'inbox.push.remove_device': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

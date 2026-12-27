@@ -5,6 +5,7 @@ import User from '#auth/models/user'
 import { currentImpersonation } from '#auth/enums/impersonation'
 import UserPolicy from '#users/policies/user_policy'
 import TokenPolicy from '#users/policies/token_policy'
+import ListUserIdentities from '#users/queries/list_user_identities'
 import ListUserTokens from '#users/queries/list_user_tokens'
 import TokenTransformer from '#users/transformers/token_transformer'
 import UserTransformer from '#users/transformers/user_transformer'
@@ -15,8 +16,8 @@ interface NewToken {
 }
 
 /**
- * The signed-in user's settings page: profile, password, notification
- * preferences and, with the capability, API tokens. A token just created is
+ * The signed-in user's settings page: profile, password,
+ * linked providers, notification preferences and, with the capability, API tokens. A token just created is
  * shown once, from the flash.
  */
 export default class SettingsController {
@@ -49,9 +50,11 @@ export default class SettingsController {
     return inertia.render('users/settings', {
       can: {
         changePassword: await bouncer.with(UserPolicy).allows('changePassword', mark),
+        manageIdentities: await bouncer.with(UserPolicy).allows('manageIdentities', mark),
         createToken: await bouncer.with(TokenPolicy).allows('create', mark),
       },
       profile: UserTransformer.transform(auth.user!).useVariant('forProfile'),
+      identities: await new ListUserIdentities().handle({ owner: auth.user! }),
       tokens,
       newToken,
       notificationPreferences,

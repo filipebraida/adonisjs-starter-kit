@@ -288,14 +288,22 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
     await withRole(target, ROLES.ADMIN)
 
     const own = await client.get('/settings').loginAs(target).withInertia()
-    assert.deepEqual(own.inertiaProps.can, { changePassword: true, createToken: true })
+    assert.deepEqual(own.inertiaProps.can, {
+      changePassword: true,
+      manageIdentities: true,
+      createToken: true,
+    })
 
     const impersonated = await client
       .get('/settings')
       .loginAs(target)
       .withSession(impersonating(admin, target))
       .withInertia()
-    assert.deepEqual(impersonated.inertiaProps.can, { changePassword: false, createToken: false })
+    assert.deepEqual(impersonated.inertiaProps.can, {
+      changePassword: false,
+      manageIdentities: false,
+      createToken: false,
+    })
   })
 
   test('a role taken away stops the next request of an open session', async ({ client }) => {

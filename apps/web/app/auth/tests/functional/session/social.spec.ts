@@ -1,30 +1,12 @@
 import testUtils from '@adonisjs/core/services/test_utils'
-import { AllyManager } from '@adonisjs/ally'
-import type { AllyUserContract, Oauth2AccessToken } from '@adonisjs/ally/types'
 import { test } from '@japa/runner'
 import sinon from 'sinon'
 
 import User from '#auth/models/user'
 import { UserFactory } from '#auth/database/factories/user'
 import { marker, taggedEmail } from '#tests/helpers/marker'
+import { providerAnswers } from '#tests/helpers/social'
 import { sessionIdentity } from '#auth/services/session_user_provider'
-
-function makeDriver(overrides: {
-  accessDenied?: boolean
-  stateMisMatch?: boolean
-  hasError?: boolean
-  user?: Pick<AllyUserContract<Oauth2AccessToken>, 'email' | 'name' | 'avatarUrl'> &
-    Partial<Pick<AllyUserContract<Oauth2AccessToken>, 'emailVerificationState'>>
-  redirect?: sinon.SinonSpy
-}) {
-  return {
-    accessDenied: () => overrides.accessDenied ?? false,
-    stateMisMatch: () => overrides.stateMisMatch ?? false,
-    hasError: () => overrides.hasError ?? false,
-    redirect: overrides.redirect ?? sinon.spy(),
-    user: async () => ({ emailVerificationState: 'verified', ...overrides.user }),
-  } as unknown as ReturnType<AllyManager<any>['use']>
-}
 
 test.group('Endpoint /:provider (social)', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
@@ -32,7 +14,7 @@ test.group('Endpoint /:provider (social)', (group) => {
 
   test('GET /google/redirect delegates to ally.use(google).redirect()', async ({ client }) => {
     const redirect = sinon.spy()
-    sinon.stub(AllyManager.prototype, 'use').returns(makeDriver({ redirect }))
+    providerAnswers({ redirect })
 
     await client.get('/google/redirect').redirects(0)
 
@@ -43,7 +25,7 @@ test.group('Endpoint /:provider (social)', (group) => {
     client,
     assert,
   }) => {
-    sinon.stub(AllyManager.prototype, 'use').returns(makeDriver({ accessDenied: true }))
+    providerAnswers({ accessDenied: true })
 
     const response = await client.get('/google/callback').redirects(0)
 
@@ -56,7 +38,7 @@ test.group('Endpoint /:provider (social)', (group) => {
     client,
     assert,
   }) => {
-    sinon.stub(AllyManager.prototype, 'use').returns(makeDriver({ stateMisMatch: true }))
+    providerAnswers({ stateMisMatch: true })
 
     const response = await client.get('/google/callback').redirects(0)
 
@@ -66,7 +48,7 @@ test.group('Endpoint /:provider (social)', (group) => {
   })
 
   test('callback with hasError redirects to /sign-up with flash', async ({ client, assert }) => {
-    sinon.stub(AllyManager.prototype, 'use').returns(makeDriver({ hasError: true }))
+    providerAnswers({ hasError: true })
 
     const response = await client.get('/google/callback').redirects(0)
 
@@ -81,15 +63,13 @@ test.group('Endpoint /:provider (social)', (group) => {
     assert,
   }) => {
     const email = taggedEmail(marker('social-novo'))
-    sinon.stub(AllyManager.prototype, 'use').returns(
-      makeDriver({
-        user: {
-          email,
-          name: 'Social Novo',
-          avatarUrl: 'https://cdn/x.png',
-        },
-      })
-    )
+    providerAnswers({
+      user: {
+        email,
+        name: 'Social Novo',
+        avatarUrl: 'https://cdn/x.png',
+      },
+    })
 
     const response = await client.get('/google/callback').redirects(0)
 
@@ -102,27 +82,46 @@ test.group('Endpoint /:provider (social)', (group) => {
       avatar_url: 'https://cdn/x.png',
     })
     const user = await User.findByOrFail('email', email)
+    assert.isNull(user.password)
+    await db.assertHas('user_identities', { user_id: user.id, provider: 'google' }, 1)
     assert.equal(response.session().auth_web, sessionIdentity(user))
   })
 
-  test('successful callback reuses the existing user by email', async ({ client, db, assert }) => {
-    const existente = await UserFactory.create()
-    sinon.stub(AllyManager.prototype, 'use').returns(
-      makeDriver({
-        user: {
-          email: existente.email,
-          name: 'Ignorado',
-          avatarUrl: 'https://cdn/y.png',
-        },
-      })
-    )
+  test('a linked identity opens its account, whatever the provider says of its e-mail', async ({
+    db,
+    client,
+    assert,
+  }) => {
+    const user = await UserFactory.create()
+    const namesake = await UserFactory.create()
+    await user.related('identities').create({ provider: 'google', providerUserId: '0042' })
 
-    const response = await client.get('/google/callback').redirects(0)
+    for (const said of [
+      { email: user.email },
+      { email: 'moved@example.test' },
+      { email: 'moved@example.test', emailVerificationState: 'unverified' as const },
+      { email: null },
+      // Now the address of someone else's account here.
+      { email: namesake.email },
+    ]) {
+      providerAnswers({ user: { id: '0042', ...said } })
+      const response = await client.get('/google/callback').redirects(0)
 
-    response.assertStatus(302)
-    assert.equal(response.header('location'), '/dashboard')
-    await db.assertHas('users', { email: existente.email }, 1)
-    assert.equal(response.session().auth_web, sessionIdentity(existente))
+      assert.equal(response.header('location'), '/dashboard')
+      assert.equal(response.session().auth_web, sessionIdentity(user))
+    }
+    const persisted = await User.findOrFail(user.id)
+    assert.equal(persisted.email, user.email)
+    await db.assertHas('user_identities', { user_id: user.id }, 1)
+  })
+
+  test('the id is kept as the provider wrote it', async ({ client, db }) => {
+    const email = taggedEmail(marker('leading-zero'))
+    providerAnswers({ user: { id: '00118218391837482910934', email } })
+
+    await client.get('/google/callback').redirects(0)
+
+    await db.assertHas('user_identities', { provider_user_id: '00118218391837482910934' }, 1)
   })
 
   test('an e-mail the provider did not verify opens and creates no account', async ({
@@ -131,7 +130,6 @@ test.group('Endpoint /:provider (social)', (group) => {
   }) => {
     const existing = await UserFactory.create()
     const unknown = taggedEmail(marker('social-unverified'))
-    const use = sinon.stub(AllyManager.prototype, 'use')
 
     for (const user of [
       { email: existing.email, emailVerificationState: 'unverified' as const },
@@ -139,7 +137,7 @@ test.group('Endpoint /:provider (social)', (group) => {
       { email: unknown, emailVerificationState: 'unsupported' as const },
       { email: null, emailVerificationState: 'verified' as const },
     ]) {
-      use.returns(makeDriver({ user: { name: 'Someone', avatarUrl: null, ...user } }))
+      providerAnswers({ user })
       const response = await client.get('/google/callback').redirects(0)
 
       assert.equal(response.header('location'), '/sign-up')

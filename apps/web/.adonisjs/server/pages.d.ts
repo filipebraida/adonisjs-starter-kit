@@ -14,6 +14,7 @@ declare module '@adonisjs/inertia/types' {
   export interface InertiaPages {
     'analytics/dashboard': ExtractProps<(typeof import('../../app/analytics/ui/pages/dashboard.tsx'))['default']>
     'auth/forgot_password': ExtractProps<(typeof import('../../app/auth/ui/pages/forgot_password.tsx'))['default']>
+    'auth/link_identity': ExtractProps<(typeof import('../../app/auth/ui/pages/link_identity.tsx'))['default']>
     'auth/reset_password': ExtractProps<(typeof import('../../app/auth/ui/pages/reset_password.tsx'))['default']>
     'auth/roles/create': ExtractProps<(typeof import('../../app/auth/ui/pages/roles/create.tsx'))['default']>
     'auth/roles/index': ExtractProps<(typeof import('../../app/auth/ui/pages/roles/index.tsx'))['default']>

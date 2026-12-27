@@ -42,6 +42,14 @@ export default class UserPolicy extends BasePolicy {
     return mark === null
   }
 
+  /** What signs in to one's own account: like the password, not for an admin behind an impersonation. */
+  async manageIdentities(
+    _currentUser: User,
+    mark: ImpersonationMark | null
+  ): Promise<AuthorizerResponse> {
+    return mark === null
+  }
+
   /** The account form, which holds e-mail, role and password: closed to an impersonated session. */
   async update(
     currentUser: User,

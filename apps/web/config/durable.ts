@@ -6,7 +6,7 @@ import env from '#start/env'
 
 // The runs behind the reset and invite mails, with who they went to and the
 // invitation's note: kept only long enough to read a failure.
-const MAIL_WORKFLOWS = ['auth.send-password-reset', 'users.send-welcome']
+const MAIL_WORKFLOWS = ['auth.send-password-reset', 'auth.send-identity-link', 'users.send-welcome']
 
 // Scheduled runs whose failures (a database outage, say) are only worth a day.
 const SCHEDULED_WORKFLOWS = ['notifications.prune-inbox']

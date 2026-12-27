@@ -1,7 +1,10 @@
 {
   "space": {
     "slug": "account",
-    "title": { "pt": "Sua conta", "en": "Your account" },
+    "title": {
+      "pt": "Sua conta",
+      "en": "Your account"
+    },
     "summary": {
       "pt": "Perfil, senha, aparência, notificações e tokens de API.",
       "en": "Profile, password, appearance, notifications and API tokens."
@@ -9,13 +12,30 @@
     "order": 1
   },
   "categories": [
-    { "slug": "profile", "title": { "pt": "Perfil", "en": "Profile" }, "order": 1 },
-    { "slug": "security", "title": { "pt": "Segurança", "en": "Security" }, "order": 2 }
+    {
+      "slug": "profile",
+      "title": {
+        "pt": "Perfil",
+        "en": "Profile"
+      },
+      "order": 1
+    },
+    {
+      "slug": "security",
+      "title": {
+        "pt": "Segurança",
+        "en": "Security"
+      },
+      "order": 2
+    }
   ],
   "articles": [
     {
       "slug": "profile",
-      "title": { "pt": "Seu perfil", "en": "Your profile" },
+      "title": {
+        "pt": "Seu perfil",
+        "en": "Your profile"
+      },
       "summary": {
         "pt": "A foto e o nome que os outros veem.",
         "en": "The picture and the name others see."
@@ -27,7 +47,10 @@
     },
     {
       "slug": "appearance",
-      "title": { "pt": "Aparência e idioma", "en": "Appearance and language" },
+      "title": {
+        "pt": "Aparência e idioma",
+        "en": "Appearance and language"
+      },
       "summary": {
         "pt": "O tema claro ou escuro, e o idioma da interface.",
         "en": "The light or dark theme, and the interface language."
@@ -39,7 +62,10 @@
     },
     {
       "slug": "notifications",
-      "title": { "pt": "Notificações", "en": "Notifications" },
+      "title": {
+        "pt": "Notificações",
+        "en": "Notifications"
+      },
       "summary": {
         "pt": "O que chega no app e por e-mail, e como pausar os avisos.",
         "en": "What reaches you in the app and by email, and how to pause notices."
@@ -51,7 +77,10 @@
     },
     {
       "slug": "password",
-      "title": { "pt": "Trocar a senha", "en": "Changing your password" },
+      "title": {
+        "pt": "Trocar a senha",
+        "en": "Changing your password"
+      },
       "summary": {
         "pt": "Como trocar a senha e o que vale como uma boa senha.",
         "en": "How to change your password, and what makes a good one."
@@ -59,17 +88,35 @@
       "category": "security",
       "order": 1,
       "file": "password.md",
-      "updatedAt": "2026-12-26"
+      "updatedAt": "2026-12-27"
+    },
+    {
+      "slug": "linked-accounts",
+      "title": {
+        "pt": "Contas vinculadas",
+        "en": "Linked accounts"
+      },
+      "summary": {
+        "pt": "Entrar pelo Google e desfazer o vínculo.",
+        "en": "Signing in with Google, and undoing the link."
+      },
+      "category": "security",
+      "order": 2,
+      "file": "linked-accounts.md",
+      "updatedAt": "2026-12-27"
     },
     {
       "slug": "api-tokens",
-      "title": { "pt": "Tokens de API", "en": "API tokens" },
+      "title": {
+        "pt": "Tokens de API",
+        "en": "API tokens"
+      },
       "summary": {
         "pt": "Criar, guardar e revogar um token para acessar a API.",
         "en": "Creating, keeping and revoking a token to reach the API."
       },
       "category": "security",
-      "order": 2,
+      "order": 3,
       "file": "api-tokens.md",
       "capability": "tokens.view_list",
       "updatedAt": "2026-12-26"

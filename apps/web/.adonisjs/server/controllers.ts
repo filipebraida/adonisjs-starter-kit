@@ -10,6 +10,8 @@ export const controllers = {
   auth: {
     AuthenticateWithSocial: () => import('#app/auth/controllers/authenticate_with_social_controller'),
     ForgotPassword: () => import('#app/auth/controllers/forgot_password_controller'),
+    IdentityLinkMail: () => import('#app/auth/controllers/identity_link_mail_controller'),
+    LinkIdentity: () => import('#app/auth/controllers/link_identity_controller'),
     RedirectToProvider: () => import('#app/auth/controllers/redirect_to_provider_controller'),
     ResetPassword: () => import('#app/auth/controllers/reset_password_controller'),
     Roles: () => import('#app/auth/controllers/roles_controller'),
@@ -36,6 +38,7 @@ export const controllers = {
   },
   users: {
     Activity: () => import('#app/users/controllers/activity_controller'),
+    Identities: () => import('#app/users/controllers/identities_controller'),
     ImpersonateUser: () => import('#app/users/controllers/impersonate_user_controller'),
     Invite: () => import('#app/users/controllers/invite_controller'),
     Settings: () => import('#app/users/controllers/settings_controller'),

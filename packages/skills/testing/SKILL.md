@@ -88,6 +88,7 @@ using fake = emitter.fake(['user:registered']) // ✅
 - **Each test reads on its own.** Set up the scenario inline: a factory when its defaults are representative, the domain action when the state needs an invariant only the action guarantees. No test-only builders like `createDefaultInvoice()`: they hide the data that matters and drift from the real shape.
 - **CSRF**: POST/PUT/DELETE must include `.withCsrfToken()` — shield middleware is enforced.
 - **Auth**: use `.loginAs(user)` on the request builder — sets the session cookie for that user's guard. The session follows the account's `authVersion`, so sign in with a user reloaded after a password change. For revocation, open each browser with its own `POST /login` and send its `response.session()` back with `.withSession(...)` (`auth/tests/functional/session/revocation.spec.ts`). Impersonated: `.loginAs(target).withSession(impersonating(admin, target))` (`tests/helpers/session.ts`).
+- **Social sign in**: `providerAnswers({ user: { id, email } })` (`tests/helpers/social.ts`) is what the next callback gets; no test reaches a provider. Restore with `sinon.restore()`.
 - **JSON vs HTML**: chain `.accept('json')` when asserting a JSON response body, `.withInertia()` for Inertia flows so the exception handler treats the request as UI.
 - **DB assertions**: `db.assertHas('table', { column: value })`, `db.assertMissing('table', { ... })` — plugin from `@adonisjs/lucid/plugins/db`.
 

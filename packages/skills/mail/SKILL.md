@@ -114,7 +114,7 @@ Edit the shared MJML layout component. Every email updates. Ask whether a change
 
 ### Signed / time-limited URLs
 
-A link that carries a secret token (reset, invitation) is a plain `urlFor(...)`: the token's expiry in the database is the limit. Use `signedUrlFor('route.name', params, { expiresIn, prefixUrl, purpose })` only when the route checks it with `request.hasValidSignature(purpose)`; a signature nobody checks is a second, decorative limit.
+A link that carries a secret token (reset, invitation) is a plain `urlFor(...)`: the token's expiry in the database is the limit. Use `signedUrlFor('route.name', params, { expiresIn, prefixUrl, purpose })` only when the route checks it with `request.hasValidSignature(purpose)`; a signature nobody checks is a second, decorative limit. That is the way when no row holds the secret: `LinkIdentityNotification` signs a nonce that means nothing outside the session that asked, and the run keeps the nonce, never the signed URL.
 
 ### Testing
 

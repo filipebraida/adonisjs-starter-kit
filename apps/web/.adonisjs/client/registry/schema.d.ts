@@ -658,6 +658,58 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#app/auth/controllers/authenticate_with_social_controller').default['handle']>>>
     }
   }
+  'social.link.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/link-account'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#app/auth/controllers/link_identity_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#app/auth/controllers/link_identity_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#app/auth/controllers/link_identity_controller').default['show']>>>
+    }
+  }
+  'social.link.handle': {
+    methods: ["POST"]
+    pattern: '/link-account'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#auth/validators/auth').linkIdentityValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#auth/validators/auth').linkIdentityValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#app/auth/controllers/link_identity_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#app/auth/controllers/link_identity_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#app/auth/controllers/link_identity_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'social.link.mail.handle': {
+    methods: ["POST"]
+    pattern: '/link-account/mail'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#app/auth/controllers/identity_link_mail_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#app/auth/controllers/identity_link_mail_controller').default['store']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#app/auth/controllers/identity_link_mail_controller').default['store']>>>
+    }
+  }
+  'social.link.mail.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/link-account/mail/:nonce'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { nonce: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#app/auth/controllers/identity_link_mail_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#app/auth/controllers/identity_link_mail_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#app/auth/controllers/identity_link_mail_controller').default['show']>>>
+    }
+  }
   'locale.switch': {
     methods: ["POST"]
     pattern: '/switch/:locale'
@@ -916,6 +968,32 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#app/users/controllers/update_password_controller').default['handle']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#app/users/controllers/update_password_controller').default['handle']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#app/users/controllers/update_password_controller').default['handle']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'identities.store': {
+    methods: ["POST"]
+    pattern: '/settings/identities/:provider'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#users/validators/users').identityValidator)>>
+      paramsTuple: [ParamValue]
+      params: { provider: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#users/validators/users').identityValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#app/users/controllers/identities_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#app/users/controllers/identities_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#app/users/controllers/identities_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'identities.destroy': {
+    methods: ["DELETE"]
+    pattern: '/settings/identities/:provider'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#users/validators/users').identityValidator)>>
+      paramsTuple: [ParamValue]
+      params: { provider: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#users/validators/users').identityValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#app/users/controllers/identities_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#app/users/controllers/identities_controller').default['destroy']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#app/users/controllers/identities_controller').default['destroy']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'tokens.destroy': {

@@ -51,6 +51,18 @@ router
   .as('password.update')
 
 router
+  .post('/settings/identities/:provider', [controllers.users.Identities, 'store'])
+  .where('provider', /google/)
+  .middleware(middleware.auth())
+  .as('identities.store')
+
+router
+  .delete('/settings/identities/:provider', [controllers.users.Identities, 'destroy'])
+  .where('provider', /google/)
+  .middleware(middleware.auth())
+  .as('identities.destroy')
+
+router
   .delete('/settings/tokens/:id', [controllers.users.Tokens, 'destroy'])
   .where('id', router.matchers.number())
   .middleware(middleware.auth())

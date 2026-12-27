@@ -14,6 +14,7 @@ export type HelpAnchor = { space: string; article: string; section?: HelpSection
 export const HELP_ANCHORS = {
   'users.settings_profile': { space: 'account', article: 'profile' },
   'users.settings_password': { space: 'account', article: 'password' },
+  'users.settings_identities': { space: 'account', article: 'linked-accounts' },
   'users.settings_appearance': { space: 'account', article: 'appearance' },
   'users.settings_notifications': { space: 'account', article: 'notifications' },
   'users.settings_tokens': { space: 'account', article: 'api-tokens' },

@@ -80,6 +80,17 @@
     "not_set": "You sign in with a provider, so this account has no password. To set one, open the link we send to your e-mail.",
     "send_link": "Send me the link"
   },
+  "identities": {
+    "title": "Linked accounts",
+    "description": "Other accounts that sign you in here.",
+    "linked_since": "Linked on {date}",
+    "not_linked": "Not linked",
+    "link": "Link {provider}",
+    "unlink": "Unlink {provider}",
+    "unlinked": "Account unlinked. Your other sessions were closed.",
+    "needs_password": "Set a password first, in the section above: without one, you could lose the way in.",
+    "impersonating": "You are acting as this user: only they change what signs them in."
+  },
   "profile": {
     "breadcrumbs": {
       "settings": "Settings"
@@ -288,6 +299,8 @@
       "token_created": "created an access token",
       "token_revoked": "revoked an access token",
       "user_invited": "invited",
+      "identity_linked": "linked a sign-in account",
+      "identity_unlinked": "unlinked a sign-in account",
       "role_created": "created a role",
       "role_capabilities_changed": "changed a role's capabilities",
       "role_deleted": "deleted a role",

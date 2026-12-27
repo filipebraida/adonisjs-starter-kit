@@ -83,3 +83,8 @@ export const updatePasswordValidator = vine.create({
     .maxLength(255)
     .confirmed({ confirmationField: 'passwordConfirmation' }),
 })
+
+/** Linking or unlinking a provider: the password may be missing, and the confirmation says so. */
+export const identityValidator = vine.create({
+  currentPassword: vine.string().maxLength(255).optional(),
+})

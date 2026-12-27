@@ -15,5 +15,10 @@
     "required": "Digite a sua senha atual.",
     "incorrect": "Esta não é a sua senha atual.",
     "throttled": "Muitas tentativas. Espere um minuto e tente de novo."
+  },
+  "E_IDENTITY_LINK": {
+    "expired": "Este pedido não vale mais. Comece de novo.",
+    "taken": "Esta conta já abre a de outra pessoa aqui.",
+    "replaced": "Outra conta deste provedor já está vinculada. Desvincule-a primeiro."
   }
 }

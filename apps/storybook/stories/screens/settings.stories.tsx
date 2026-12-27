@@ -175,8 +175,9 @@ const options = (
   component: "users/settings",
   as,
   props: {
-    can: { changePassword: true, createToken: true },
+    can: { changePassword: true, manageIdentities: true, createToken: true },
     profile: { ...SIGNED_IN[as].user, hasPassword: true },
+    identities: [{ provider: "google" as const, linkedAt: null }],
     tokens: [],
     newToken: null,
     notificationPreferences: null,
@@ -226,6 +227,60 @@ export const SwitchingTheLanguage: Story = {
   },
 };
 
+const LINKED = [
+  { provider: "google" as const, linkedAt: "2026-12-01T09:00:00.000Z" },
+];
+
+/** Unlinking asks for the password in place; a refusal stays under the field. */
+export const UnlinkingAnAccount: Story = {
+  beforeEach({ msw }) {
+    msw.use(
+      inertiaRoute(
+        "/settings/identities/google",
+        SettingsPage,
+        () => ({
+          ...options("user", { identities: LINKED }),
+          url: "/settings",
+          errors: { currentPassword: "This is not your current password." },
+        }),
+        "delete",
+      ),
+    );
+  },
+  render: () => page("user", { identities: LINKED }),
+  async play({ canvas, userEvent }) {
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Unlink Google" }),
+    );
+    await userEvent.type(canvas.getByLabelText("Current password"), "a-guess");
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Unlink Google" }),
+    );
+    await expect(
+      await canvas.findByText("This is not your current password."),
+    ).toBeVisible();
+
+    await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
+    await expect(canvas.queryByLabelText("Current password")).toBeNull();
+    await expect(canvas.getByText("Linked on Dec 1, 2026")).toBeVisible();
+  },
+};
+
+/** The provider is the only way in: it is shown, with nothing to click. */
+export const OnlyAProvider: Story = {
+  render: () =>
+    page("user", {
+      identities: LINKED,
+      profile: { ...SIGNED_IN.user.user, hasPassword: false },
+    }),
+  async play({ canvas }) {
+    await expect(
+      canvas.queryByRole("button", { name: "Unlink Google" }),
+    ).toBeNull();
+    await expect(canvas.getByText(/Set a password first/)).toBeVisible();
+  },
+};
+
 export const RegularUser: Story = { render: () => page("user", {}) };
 
 /** Acting as someone: their password and new tokens are theirs alone, and the page says so. */
@@ -235,7 +290,11 @@ export const WhileImpersonating: Story = {
       "admin",
       {
         tokens: TOKENS,
-        can: { changePassword: false, createToken: false },
+        can: {
+          changePassword: false,
+          manageIdentities: false,
+          createToken: false,
+        },
       },
       { impersonation: { returnTo: "Grace Hopper" } },
     ),

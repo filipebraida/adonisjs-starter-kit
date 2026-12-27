@@ -26,6 +26,7 @@ import { AUDIT_EVENTS } from '#auth/enums/audit_event'
 import { ROLES } from '#auth/enums/role'
 import AuthzRole from '#auth/models/authz_role'
 import ResetPasswordToken from '#auth/models/reset_password_token'
+import UserIdentity from '#auth/models/user_identity'
 
 const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
   uids: ['email'],
@@ -80,6 +81,10 @@ export default class User extends compose(
 
   @hasMany(() => ResetPasswordToken)
   declare resetPasswordTokens: HasMany<typeof ResetPasswordToken>
+
+  /** The provider accounts that open this one. */
+  @hasMany(() => UserIdentity)
+  declare identities: HasMany<typeof UserIdentity>
 
   @beforeSave()
   static async normalizeEmail(user: User) {

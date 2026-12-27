@@ -80,6 +80,17 @@
     "not_set": "Você entra por um provedor, então esta conta não tem senha. Para criar uma, abra o link que enviamos ao seu e-mail.",
     "send_link": "Enviar o link"
   },
+  "identities": {
+    "title": "Contas vinculadas",
+    "description": "Outras contas pelas quais você entra aqui.",
+    "linked_since": "Vinculada em {date}",
+    "not_linked": "Não vinculada",
+    "link": "Vincular {provider}",
+    "unlink": "Desvincular {provider}",
+    "unlinked": "Conta desvinculada. As suas outras sessões foram encerradas.",
+    "needs_password": "Crie uma senha antes, na seção acima: sem ela, você poderia ficar sem como entrar.",
+    "impersonating": "Você está agindo como este usuário: só ele muda por onde entra."
+  },
   "profile": {
     "breadcrumbs": {
       "settings": "Configurações"
@@ -288,6 +299,8 @@
       "token_created": "criou um token de acesso",
       "token_revoked": "revogou um token de acesso",
       "user_invited": "convidou",
+      "identity_linked": "vinculou uma conta de acesso",
+      "identity_unlinked": "desvinculou uma conta de acesso",
       "role_created": "criou um papel",
       "role_capabilities_changed": "alterou as capacidades de um papel",
       "role_deleted": "excluiu um papel",

@@ -308,6 +308,30 @@ const routes = {
     tokens: [[1,"provider"],[0,"callback"]],
     types: placeholder as Registry['social.callback']['types'],
   },
+  'social.link.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/link-account',
+    tokens: [[0,"link-account"]],
+    types: placeholder as Registry['social.link.show']['types'],
+  },
+  'social.link.handle': {
+    methods: ["POST"],
+    pattern: '/link-account',
+    tokens: [[0,"link-account"]],
+    types: placeholder as Registry['social.link.handle']['types'],
+  },
+  'social.link.mail.handle': {
+    methods: ["POST"],
+    pattern: '/link-account/mail',
+    tokens: [[0,"link-account"],[0,"mail"]],
+    types: placeholder as Registry['social.link.mail.handle']['types'],
+  },
+  'social.link.mail.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/link-account/mail/:nonce',
+    tokens: [[0,"link-account"],[0,"mail"],[1,"nonce"]],
+    types: placeholder as Registry['social.link.mail.show']['types'],
+  },
   'locale.switch': {
     methods: ["POST"],
     pattern: '/switch/:locale',
@@ -427,6 +451,18 @@ const routes = {
     pattern: '/settings/password',
     tokens: [[0,"settings"],[0,"password"]],
     types: placeholder as Registry['password.update']['types'],
+  },
+  'identities.store': {
+    methods: ["POST"],
+    pattern: '/settings/identities/:provider',
+    tokens: [[0,"settings"],[0,"identities"],[1,"provider"]],
+    types: placeholder as Registry['identities.store']['types'],
+  },
+  'identities.destroy': {
+    methods: ["DELETE"],
+    pattern: '/settings/identities/:provider',
+    tokens: [[0,"settings"],[0,"identities"],[1,"provider"]],
+    types: placeholder as Registry['identities.destroy']['types'],
   },
   'tokens.destroy': {
     methods: ["DELETE"],

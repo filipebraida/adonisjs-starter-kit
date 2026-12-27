@@ -85,6 +85,14 @@ export interface ApiDefinition {
   social: {
     create: typeof routes['social.create']
     callback: typeof routes['social.callback']
+    link: {
+      show: typeof routes['social.link.show']
+      handle: typeof routes['social.link.handle']
+      mail: {
+        handle: typeof routes['social.link.mail.handle']
+        show: typeof routes['social.link.mail.show']
+      }
+    }
   }
   locale: {
     switch: typeof routes['locale.switch']
@@ -121,6 +129,10 @@ export interface ApiDefinition {
   }
   password: {
     update: typeof routes['password.update']
+  }
+  identities: {
+    store: typeof routes['identities.store']
+    destroy: typeof routes['identities.destroy']
   }
   tokens: {
     destroy: typeof routes['tokens.destroy']

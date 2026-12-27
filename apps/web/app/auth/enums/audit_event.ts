@@ -13,6 +13,8 @@ export const AUDIT_EVENTS = {
   IMPERSONATION_STOPPED: 'impersonation_stopped',
   TOKEN_CREATED: 'token_created',
   TOKEN_REVOKED: 'token_revoked',
+  IDENTITY_LINKED: 'identity_linked',
+  IDENTITY_UNLINKED: 'identity_unlinked',
   USER_INVITED: 'user_invited',
   ROLE_CREATED: 'role_created',
   ROLE_CAPABILITIES_CHANGED: 'role_capabilities_changed',

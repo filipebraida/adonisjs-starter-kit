@@ -31,3 +31,11 @@ export const forgotPasswordValidator = vine.create({
 export const resetPasswordValidator = vine.create({
   password: vine.string().minLength(8).confirmed({ confirmationField: 'passwordConfirmation' }),
 })
+
+/**
+ * The confirmation of a provider's identity. The password may be missing: an
+ * account without one confirms by mail, and the action tells which it needs.
+ */
+export const linkIdentityValidator = vine.create({
+  currentPassword: vine.string().maxLength(255).optional(),
+})
