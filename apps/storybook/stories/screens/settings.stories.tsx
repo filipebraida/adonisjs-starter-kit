@@ -638,9 +638,10 @@ export const CreatingAToken: Story = {
     await expect(sent).toHaveBeenCalledOnce();
     await expect(name).toHaveFocus();
     answer("refused");
-    await expect(
-      await screen.findByText("The name field is invalid"),
-    ).toBeVisible();
+    // The dialog may still be fading in.
+    await waitFor(() =>
+      expect(screen.getByText("The name field is invalid")).toBeVisible(),
+    );
     await expect(name).toHaveValue("CI");
 
     await userEvent.keyboard("{Enter}");
@@ -915,7 +916,7 @@ export const ClosingWhileATokenIsDeleted: Story = {
     await expect(dialog.queryByText("Sending…")).toBeNull();
     answer("accepted");
     await aWhile();
-    await expect(dialog.getByRole("textbox")).toBeVisible();
+    await waitFor(() => expect(dialog.getByRole("textbox")).toBeVisible());
   },
 };
 

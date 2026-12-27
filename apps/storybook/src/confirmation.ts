@@ -32,9 +32,10 @@ export async function deletes(userEvent: User, action: string, typed?: string) {
   await expect(dialog.getByRole("button", { name: "Close" })).toBeEnabled();
 
   answer("no answer");
-  await expect(
-    await dialog.findByText("The server did not answer"),
-  ).toBeVisible();
+  // The dialog may still be fading in.
+  await waitFor(() =>
+    expect(dialog.getByText("The server did not answer")).toBeVisible(),
+  );
   await aWhile();
   await expect(toasted).not.toHaveBeenCalled();
   await expect(sent).toHaveBeenCalledOnce();

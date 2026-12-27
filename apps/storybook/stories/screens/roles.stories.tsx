@@ -122,7 +122,8 @@ export const CreatingARole: Story = {
     await expect(await screen.findByText("Sending…")).toBeInTheDocument();
     await expect(sent).toHaveBeenCalledOnce();
     answer("refused");
-    await expect(await screen.findByText(REFUSED)).toBeVisible();
+    // The modal may still be fading in.
+    await waitFor(() => expect(screen.getByText(REFUSED)).toBeVisible());
     await expect(name).toHaveValue("Ethics!");
     await expect(name).toHaveFocus();
 
