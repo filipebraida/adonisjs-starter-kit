@@ -16,6 +16,7 @@
   },
   "open": "Help for this screen",
   "openPage": "Open the page",
+  "loading": "Loading the article…",
   "loadFailed": "The article could not be loaded.",
   "close": "Close",
   "errors": {

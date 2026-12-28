@@ -16,6 +16,7 @@
   },
   "open": "Ajuda desta tela",
   "openPage": "Abrir a página",
+  "loading": "Carregando o artigo…",
   "loadFailed": "Não foi possível carregar o artigo.",
   "close": "Fechar",
   "errors": {

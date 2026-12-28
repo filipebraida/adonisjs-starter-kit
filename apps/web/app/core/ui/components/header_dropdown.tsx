@@ -62,7 +62,10 @@ export default function HeaderDropdown({
       >
         {trigger}
         <ChevronDown
-          className={cn('ml-1 h-3 w-3 transition duration-200', isOpen && 'rotate-180')}
+          className={cn(
+            'ml-1 h-3 w-3 transition-transform duration-(--motion-enter) ease-(--motion-ease) motion-reduce:transition-none',
+            isOpen && 'rotate-180'
+          )}
           aria-hidden="true"
         />
       </button>
@@ -72,7 +75,7 @@ export default function HeaderDropdown({
           className={cn(
             'absolute left-0 top-full z-50 mt-2 rounded-md border bg-popover text-popover-foreground shadow-md outline-none',
             width,
-            'animate-in fade-in-80 zoom-in-95'
+            'animate-enter fade-in-80 zoom-in-95'
           )}
         >
           {content}

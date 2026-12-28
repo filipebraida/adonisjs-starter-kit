@@ -63,6 +63,10 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
   --font-sans: "Geist Variable", sans-serif;
+  /* The `enter` and `exit` of tw-animate-css, at the pace of the --motion-* below. */
+  --animate-enter: enter var(--motion-enter) var(--motion-ease);
+  --animate-enter-panel: enter var(--motion-panel) var(--motion-ease);
+  --animate-leave: exit var(--motion-leave) var(--motion-ease);
 }
 
 /*
@@ -121,6 +125,11 @@
   --chart-5: oklch(0.55 0.16 15);
   --radius: 0.5rem;
   --control-height: 2.25rem;
+  /* The pace: what opens, what opens across the screen, and what leaves. */
+  --motion-enter: 150ms;
+  --motion-panel: 250ms;
+  --motion-leave: 100ms;
+  --motion-ease: cubic-bezier(0.23, 1, 0.32, 1);
   --sidebar: oklch(0.97 0.003 215);
   --sidebar-foreground: oklch(0.31 0.025 222);
   --sidebar-primary: oklch(0.44 0.08 215);
@@ -186,6 +195,25 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+/*
+ * For who asks for less motion a layer only fades. The animation keeps its name
+ * and its time, and so does its end, which Radix waits for to unmount: taken
+ * away while a layer leaves, that layer would stay over the page for good. Out
+ * of any @layer, this wins over the utilities.
+ */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    --tw-enter-translate-x: 0;
+    --tw-enter-translate-y: 0;
+    --tw-enter-scale: 1;
+    --tw-enter-rotate: 0deg;
+    --tw-exit-translate-x: 0;
+    --tw-exit-translate-y: 0;
+    --tw-exit-scale: 1;
+    --tw-exit-rotate: 0deg;
   }
 }
 

@@ -5,9 +5,11 @@ import { expect, fn, screen, waitFor } from "storybook/test";
 
 import {
   AlertDialog,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogTitle,
+  AlertDialogTrigger,
 } from "@workspace/ui/components/alert-dialog";
 import { Button } from "@workspace/ui/components/button";
 import {
@@ -33,6 +35,7 @@ import { SubmitButton } from "@web/app/core/ui/components/submit_button";
 import { clickAt, holdExit } from "../../src/closing";
 import { answer, answeredByHand, sent } from "../../src/form_server";
 import { inertiaPage } from "../../src/inertia_page";
+import { reduceMotion } from "../../src/reduced_motion";
 
 const confirmed = fn();
 const pageClicked = fn();
@@ -299,6 +302,66 @@ export const OpenedAgainAfterItsConfirmation: Story = {
     await waitFor(() =>
       expect(request).toContainElement(document.activeElement as HTMLElement),
     );
+  },
+};
+
+/** Turned on or off while a layer leaves, the setting does not keep it over the page. */
+export const AskingForLessMotionWhileClosing: Story = {
+  render: () => (
+    <Behind>
+      <div className="flex gap-3">
+        <Search />
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button>Approve</Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogTitle>Approve this request?</AlertDialogTitle>
+            <AlertDialogDescription>
+              The supplier is told at once.
+            </AlertDialogDescription>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+          </AlertDialogContent>
+        </AlertDialog>
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button>Details</Button>
+          </SheetTrigger>
+          <SheetContent>
+            <SheetTitle>Details</SheetTitle>
+            <SheetDescription>Read beside the page.</SheetDescription>
+          </SheetContent>
+        </Sheet>
+      </div>
+    </Behind>
+  ),
+  async play({ canvas, userEvent }) {
+    for (const name of ["Search", "Approve", "Details"]) {
+      for (const from of ["normal", "reduced"]) {
+        const opener = canvas.getByRole("button", { name });
+        let restore = from === "reduced" ? reduceMotion() : () => {};
+        await userEvent.click(opener);
+        await waitFor(() =>
+          expect(
+            document.querySelector('[data-state="open"][role]'),
+          ).toBeTruthy(),
+        );
+        const exit = holdExit();
+        await userEvent.keyboard("{Escape}");
+        await exit.held();
+        restore();
+        restore = from === "normal" ? reduceMotion() : () => {};
+        // It only fades, and still ends by itself.
+        const [leaving] = exit.layer.getAnimations();
+        await expect(leaving).toBeDefined();
+        leaving.play();
+        await waitFor(() => expect(exit.layer).not.toBeInTheDocument());
+        await waitFor(() => expect(opener).toHaveFocus());
+        restore();
+      }
+    }
+    await userEvent.click(canvas.getByRole("button", { name: "The page" }));
+    await expect(pageClicked).toHaveBeenCalledOnce();
   },
 };
 

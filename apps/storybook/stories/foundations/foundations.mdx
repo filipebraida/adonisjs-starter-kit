@@ -59,6 +59,7 @@ Change the values in `globals.css`; no component or page changes.
 - **Palette**: the colours of `:root` and `.dark`. Tint the neutrals with the brand's hue.
 - **Type**: `--font-sans`, `--font-heading`, `--text-xs` to `--text-base`, and `--text-title` with its weight and spacing.
 - **Density**: `--control-height` for the controls, `--spacing` for everything.
+- **Pace**: `--motion-enter`, `--motion-panel`, `--motion-leave` and `--motion-ease`.
 - **Geometry**: `--radius`. **Surfaces**: `--shadow-card`, a line or a shadow.
 
 A control on touch is 44px whatever these say: `h-control`, or `touch-target` around a small one.
@@ -96,6 +97,16 @@ Each size has one role. Use the role, not a size picked by eye.
     Decorative, muted
   </span>
 </div>
+
+## Motion
+
+It says where something came from. Nobody waits for it. See **Foundations / Motion**.
+
+- A piece brings its own motion: a screen never picks a duration or a curve.
+- What opens takes `--motion-enter`, across the screen `--motion-panel`; what leaves takes `--motion-leave`, shorter.
+- Rows, filters, counts, tabs and pages change at once.
+- For who asks for less motion, a layer only fades. Never take its animation away: Radix waits for its end to
+  unmount, and the layer would stay over the page.
 
 ## Writing
 

@@ -108,6 +108,10 @@ export function HelpPanel({
           {shown?.failed && <p className="text-muted-foreground text-sm">{t('help.loadFailed')}</p>}
           {!shown && (
             <div className="flex flex-col gap-3">
+              {/* The bars stop pulsing for who asks for less motion: then the words are seen too. */}
+              <p className="text-muted-foreground text-sm not-motion-reduce:sr-only">
+                {t('help.loading')}
+              </p>
               <Skeleton className="h-4 w-3/4" />
               <Skeleton className="h-4 w-full" />
               <Skeleton className="h-4 w-5/6" />
