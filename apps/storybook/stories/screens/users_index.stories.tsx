@@ -32,6 +32,7 @@ import { deletes } from "../../src/confirmation";
 import { helpRoutes } from "../../src/help_server";
 import { inertiaPage, inertiaRoute, SIGNED_IN } from "../../src/inertia_page";
 import { pressEscape } from "../../src/press_escape";
+import { reduceMotion } from "../../src/reduced_motion";
 
 type Row = {
   id: number;
@@ -2125,5 +2126,49 @@ export const LeavingSendsNothing: Story = {
     }
     await aWhile();
     await expect(sent).not.toHaveBeenCalled();
+  },
+};
+
+const seconds = (value: string) =>
+  parseFloat(value) / (value.endsWith("ms") ? 1000 : 1);
+
+/** It opens and leaves at the pace of the other layers, its shade with it. With less motion it is gone at once. */
+export const PaceOfAModal: Story = {
+  ...openedFromTheList("create"),
+  async play({ userEvent }) {
+    const root = getComputedStyle(document.documentElement);
+    const enter = seconds(root.getPropertyValue("--motion-enter"));
+    const leave = seconds(root.getPropertyValue("--motion-leave"));
+    const pace = (dialog: Element) =>
+      [
+        getComputedStyle(dialog.querySelector(".im-panel")!),
+        getComputedStyle(dialog, "::backdrop"),
+      ].map((style) => seconds(style.transitionDuration.split(",")[0]));
+    /** What `read` finds in the very task that closes it. */
+    const closing = async <T,>(read: (dialog: HTMLDialogElement) => T) => {
+      const dialog = screen.getByRole<HTMLDialogElement>("dialog");
+      const found = new Promise<T>((resolve) => {
+        new MutationObserver((_, observer) => {
+          observer.disconnect();
+          resolve(read(dialog));
+        }).observe(dialog, { attributeFilter: ["data-leaving"] });
+      });
+      await pressEscape();
+      return found;
+    };
+
+    await openNewUser(userEvent);
+    await expect(pace(screen.getByRole("dialog"))).toEqual([enter, enter]);
+    await expect(await closing(pace)).toEqual([leave, leave]);
+    await modalClosed();
+
+    const restore = reduceMotion();
+    try {
+      await openNewUser(userEvent);
+      await expect(await closing((dialog) => dialog.open)).toBe(false);
+      await modalClosed();
+    } finally {
+      restore();
+    }
   },
 };

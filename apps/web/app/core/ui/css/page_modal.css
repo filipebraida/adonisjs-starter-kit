@@ -16,3 +16,14 @@
 .im-close-button:hover {
   color: var(--popover-foreground);
 }
+
+/* The pace of `Dialog`. The library waits for the panel to leave, so the backdrop takes as long. */
+.im-panel,
+.im-dialog::backdrop {
+  transition-duration: var(--motion-enter);
+  transition-timing-function: var(--motion-ease);
+}
+.im-dialog[data-leaving] .im-panel,
+.im-dialog[data-leaving]::backdrop {
+  transition-duration: var(--motion-leave);
+}
