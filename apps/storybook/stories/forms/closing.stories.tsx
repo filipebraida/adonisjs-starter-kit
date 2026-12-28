@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { createRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
 import {
@@ -198,7 +199,110 @@ export const OpenedAgainWhileClosing: Story = {
   },
 };
 
-/** The sheet outlives its overlay: a click on it does not reach the page behind. */
+/**
+ * The keyboard is out of it in the very task that closes it. `inert` alone takes
+ * it out only at the next frame, and an Enter pressed before that still sends.
+ */
+export const KeyboardOutBeforeTheNextFrame: Story = {
+  render: () => <Search />,
+  async play({ canvas, userEvent }) {
+    const opener = canvas.getByRole("button", { name: "Search" });
+    await userEvent.click(opener);
+    const text = await screen.findByRole("textbox");
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() => expect(text).toHaveFocus());
+
+    // Read with nothing awaited: a frame in between would hide it.
+    flushSync(() => setOpen(false));
+    const closed = {
+      state: dialog.dataset.state,
+      focusInside: dialog.contains(document.activeElement),
+    };
+    await expect(closed).toEqual({ state: "closed", focusInside: false });
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await waitFor(() => expect(opener).toHaveFocus());
+  },
+};
+
+function OwnDialog() {
+  return (
+    <div inert>
+      <dialog
+        ref={(dialog) => {
+          dialog?.showModal();
+        }}
+      >
+        <input aria-label="Reason" autoFocus />
+      </dialog>
+    </div>
+  );
+}
+
+/** Only the box that closes loses the keyboard: a dialog of the browser is in use even under something inert. */
+export const TypingInAnotherDialogWhileClosing: Story = {
+  render: function Render() {
+    const [open, set] = useState(true);
+    const [asked, setAsked] = useState(false);
+    setOpen = set;
+    return (
+      <>
+        <Sheet open={open} onOpenChange={set} modal={false}>
+          <SheetContent onInteractOutside={(event) => event.preventDefault()}>
+            <SheetTitle>Details</SheetTitle>
+            <SheetDescription>Leaves the page in use.</SheetDescription>
+            <Button onClick={() => setAsked(true)}>Ask</Button>
+          </SheetContent>
+        </Sheet>
+        {asked && <OwnDialog />}
+      </>
+    );
+  },
+  async play({ userEvent }) {
+    await userEvent.click(await screen.findByRole("button", { name: "Ask" }));
+    const reason = await waitFor(() => {
+      const found = document.querySelector("dialog input");
+      expect(found).toHaveFocus();
+      return found;
+    });
+    flushSync(() => setOpen(false));
+    await expect(document.activeElement).toBe(reason);
+  },
+};
+
+/** Closed along with the question inside it and opened again, the keyboard goes back to the dialog itself. */
+export const OpenedAgainAfterItsConfirmation: Story = {
+  render: function Render() {
+    const [open, set] = useState(true);
+    setOpen = set;
+    return (
+      <Dialog open={open} onOpenChange={set}>
+        <DialogContent>
+          <DialogTitle>Request</DialogTitle>
+          <DialogDescription>Asks before it approves.</DialogDescription>
+          <Approval />
+        </DialogContent>
+      </Dialog>
+    );
+  },
+  async play({ userEvent }) {
+    const request = await screen.findByRole("dialog");
+    await userEvent.click(screen.getByRole("button", { name: "Approve" }));
+    const question = await screen.findByRole("alertdialog");
+    const exit = holdExit(request);
+    setOpen(false);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Approve request" }),
+    );
+    await exit.held();
+    await waitFor(() => expect(question).not.toBeInTheDocument());
+    setOpen(true);
+    await waitFor(() =>
+      expect(request).toContainElement(document.activeElement as HTMLElement),
+    );
+  },
+};
+
+/** A click on a sheet that is leaving does not reach the page behind. */
 export const ClickingASheetThatIsLeaving: Story = {
   render: () => (
     <Behind>
@@ -308,11 +412,13 @@ export const UsingWhatIsOverASheetThatIsLeaving: Story = {
   },
 };
 
-/** What the owner gives the box stays: its own element, and `inert` while it is open. */
+const ownBox = createRef<HTMLDivElement>();
+
+/** What the owner gives the box stays: its own element, its ref, and `inert` while it is open. */
 export const ABoxOfItsOwn: Story = {
   render: () => (
     <AlertDialog defaultOpen>
-      <AlertDialogContent asChild inert>
+      <AlertDialogContent asChild inert ref={ownBox}>
         <form aria-label="Own form">
           <AlertDialogTitle>Own form</AlertDialogTitle>
           <AlertDialogDescription>Is the box itself.</AlertDialogDescription>
@@ -329,6 +435,7 @@ export const ABoxOfItsOwn: Story = {
       return found!;
     });
     await expect(box.tagName).toBe("FORM");
+    await expect(ownBox.current).toBe(box);
     await expect(box).toHaveAttribute("inert");
   },
 };

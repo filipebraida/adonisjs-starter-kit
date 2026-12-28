@@ -17,8 +17,19 @@ function LayerSurface({
 }) {
   const Comp = asChild ? Slot.Root : "div";
   const closing = props["data-state"] === "closed";
+  const surfaceRef = React.useRef<HTMLElement>(null);
   const lastFocusedRef = React.useRef<HTMLElement | null>(null);
 
+  // `inert` takes the focus out only at the next frame: until then an Enter would still send a form already accepted.
+  React.useLayoutEffect(() => {
+    const focused = document.activeElement;
+    if (
+      closing &&
+      focused instanceof HTMLElement &&
+      surfaceRef.current?.contains(focused)
+    )
+      focused.blur();
+  }, [closing]);
   // Opened again before it was gone, Radix does not run its opening focus, and
   // `inert` had already taken the focus out.
   React.useEffect(() => {
@@ -29,17 +40,21 @@ function LayerSurface({
 
   return (
     <>
-      {/* A click goes through what is inert, and a sheet outlives its overlay: this keeps it from
+      {/* A click goes through what is inert, and there may be no overlay (`modal={false}`): this keeps it from
           what is behind. It comes before the box, so a layer opened over it stays on top. */}
       {closing && <div className="pointer-events-auto fixed inset-0 z-50" />}
-      <Comp
-        {...props}
-        inert={closing || inert}
-        onFocus={(event) => {
-          lastFocusedRef.current = event.target;
-          onFocus?.(event);
-        }}
-      />
+      <Slot.Root ref={surfaceRef}>
+        <Comp
+          {...props}
+          inert={closing || inert}
+          onFocus={(event) => {
+            // React also reports the focus of a layer opened from inside this one.
+            if (event.currentTarget.contains(event.target))
+              lastFocusedRef.current = event.target;
+            onFocus?.(event);
+          }}
+        />
+      </Slot.Root>
     </>
   );
 }
