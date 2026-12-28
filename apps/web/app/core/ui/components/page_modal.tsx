@@ -37,7 +37,7 @@ export function PageModal({ title, description, children }: PageModalProps) {
         <ModalGuardContext value={guardRef}>
           <div className="space-y-4">
             <header className="space-y-1 text-left">
-              <h2 id={`${id}-title`} className="flex items-center gap-2 text-lg font-semibold">
+              <h2 id={`${id}-title`} className="flex items-center gap-2 pr-8 text-lg font-semibold">
                 {title}
               </h2>
               <p id={`${id}-description`} className="text-sm text-muted-foreground">

@@ -16,6 +16,14 @@
 .im-close-button:hover {
   color: var(--popover-foreground);
 }
+/* A finger's 44px around it. `touch-target` would take it out of its corner. */
+@media (pointer: coarse) {
+  .im-close-button::after {
+    content: '';
+    position: absolute;
+    inset: -0.375rem;
+  }
+}
 
 /* The pace of `Dialog`. The library waits for the panel to leave, so the backdrop takes as long. */
 .im-panel,

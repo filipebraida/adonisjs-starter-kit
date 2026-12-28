@@ -27,12 +27,12 @@ import {
   sent,
   toasted,
 } from "../../src/form_server";
-import { actOnExit } from "../../src/closing";
+import { actOnExit, clickAt } from "../../src/closing";
 import { deletes } from "../../src/confirmation";
 import { helpRoutes } from "../../src/help_server";
 import { inertiaPage, inertiaRoute, SIGNED_IN } from "../../src/inertia_page";
 import { pressEscape } from "../../src/press_escape";
-import { reduceMotion } from "../../src/reduced_motion";
+import { applyMedia, reduceMotion } from "../../src/reduced_motion";
 
 type Row = {
   id: number;
@@ -2126,6 +2126,64 @@ export const LeavingSendsNothing: Story = {
     }
     await aWhile();
     await expect(sent).not.toHaveBeenCalled();
+  },
+};
+
+/** Its close button is small for the eye and takes a finger's 44px, clear of the title; a mouse gets what it sees. */
+export const ClosingAModalByTouch: Story = {
+  ...openedFromTheList("invite"),
+  async play({ userEvent }) {
+    const open = async () => {
+      await userEvent.click(
+        await screen.findByRole("link", { name: "Invite" }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      // At rest: the panel grows as it opens.
+      await waitFor(() =>
+        expect(dialog.getAnimations({ subtree: true })).toEqual([]),
+      );
+      return within(dialog).getByRole("button", { name: "Close" });
+    };
+    /** The corners of a square of `size` around the button, half a pixel in. */
+    const corners = (close: Element, size: number) => {
+      const { left, top, width, height } = close.getBoundingClientRect();
+      const reach = size / 2 - 0.5;
+      return [-reach, reach].flatMap((x) =>
+        [-reach, reach].map(
+          (y) => new DOMRect(left + width / 2 + x, top + height / 2 + y),
+        ),
+      );
+    };
+    const takes = (close: Element, size: number) =>
+      corners(close, size).map(
+        ({ x, y }) => document.elementFromPoint(x, y) === close,
+      );
+
+    let close = await open();
+    await expect(close.getBoundingClientRect().width).toBe(32);
+    await expect(takes(close, 34)).not.toContain(true);
+
+    const restore = applyMedia("(pointer: coarse)");
+    try {
+      await expect(close.getBoundingClientRect().width).toBe(32);
+      await expect(takes(close, 44)).toEqual([true, true, true, true]);
+      await expect(takes(close, 48)).not.toContain(true);
+      const title = document.createRange();
+      title.selectNodeContents(
+        screen.getByRole("heading", { name: "Invite User" }),
+      );
+      await expect(title.getBoundingClientRect().right).toBeLessThan(
+        corners(close, 44)[0].x,
+      );
+
+      for (const corner of [0, 1, 2, 3]) {
+        if (corner > 0) close = await open();
+        await clickAt(userEvent, corners(close, 44)[corner]);
+        await modalClosed();
+      }
+    } finally {
+      restore();
+    }
   },
 };
 
