@@ -84,7 +84,7 @@ Only `core` has `utils/` (the one utils of the app), `authz/` and `hooks/`.
 
 Load the matching skill before working. The source is `packages/skills/`; install or refresh with `npx skills add ./packages/skills --agent <agent>`. If a local install disagrees with the source, follow the source.
 
-Some packages ship a skill of the version installed, at `apps/web/node_modules/<package>/skills/`. Agents do not discover it by themselves: after the kit's skill, read the package's before using an option of `adonis-inertia-modal`, `adonis-inertia-notifications`, `@adonis-agora/durable`, `@adonis-agora/authz` or `@jrmc/adonis-attachment`. The kit's skill wins where they differ. Leave their skills unapproved in `pnpm approve`: it links them into `.claude/skills/`, which may itself be a link to `packages/skills/`.
+Some packages ship a skill of the version installed, at `apps/web/node_modules/<package>/skills/`. Agents do not discover it by themselves: after the kit's skill, read the package's before using an option of `adonis-inertia-modal`, `adonis-inertia-notifications`, `@adonis-agora/durable`, `@adonis-agora/authz`, `@jrmc/adonis-attachment` or `@filipebraida/adonis-auditing`. An ESLint error of an `adonis/` rule is explained in `apps/web/node_modules/@filipebraida/eslint-config-adonis/docs/rules/`. The kit's skill wins where they differ. Leave their skills unapproved in `pnpm approve`: it links them into `.claude/skills/`, which may itself be a link to `packages/skills/`.
 
 | Task                                                          | Skill                |
 | ------------------------------------------------------------- | -------------------- |

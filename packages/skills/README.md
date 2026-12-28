@@ -97,4 +97,4 @@ npx skills add ./packages/skills --agent claude-code
 2. Write `SKILL.md` with YAML frontmatter (`name`, `description`, optionally `allowed-tools`).
 3. Keep the SKILL.md as the entry-point index. Put deeper material under `references/` and link to it from the SKILL.
 4. Add the skill to the list at the top of this README.
-5. Do not repeat the API of a package that ships its own skill (`apps/web/node_modules/<package>/skills/`): give its path, and write only what this kit decided.
+5. Do not repeat the API of a package that ships its own skill (`apps/web/node_modules/<package>/skills/`): give its path, and write only what this kit decided: what to choose, where it lives here, the security policy, the canonical example. A sentence that looks like the package's stays when it is a decision of the kit.
