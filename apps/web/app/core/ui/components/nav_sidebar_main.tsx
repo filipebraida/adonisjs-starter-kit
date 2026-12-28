@@ -32,7 +32,9 @@ export function NavSidebarMain({ items }: NavSidebarMainProps) {
 
           return (
             <SidebarGroup key={item.title}>
-              <SidebarGroupLabel>{item.title}</SidebarGroupLabel>
+              <SidebarGroupLabel>
+                <span className="truncate">{item.title}</span>
+              </SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
                   {visibleItems.map((subItem) => {
