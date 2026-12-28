@@ -97,7 +97,7 @@
     "@tuyau/core": "^1.3.1",
     "@vinejs/vine": "^4.4.0",
     "@workspace/ui": "workspace:*",
-    "adonis-inertia-modal": "^1.2.1",
+    "adonis-inertia-modal": "^1.2.2",
     "adonis-inertia-notifications": "^0.12.0",
     "axios": "^1.23.0",
     "bullmq": "^6.9.0",
