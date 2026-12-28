@@ -29,7 +29,6 @@ interface Props {
 
 export function TokensSection({ tokens, newToken, canCreate }: Props) {
   const { t, language } = useTranslation()
-  const [addOpen, setAddOpen] = useState(false)
   const [toDelete, setToDelete] = useState<Data.Users.Token | null>(null)
   const [revealed, setRevealed] = useState<NewToken | null>(newToken)
   const [lastNewToken, setLastNewToken] = useState(newToken)
@@ -82,10 +81,12 @@ export function TokensSection({ tokens, newToken, canCreate }: Props) {
           {t('users.tokens.active_count', { count: tokens.length })}
         </span>
         {canCreate && (
-          <Button size="sm" onClick={() => setAddOpen(true)}>
-            <Plus size={15} />
-            {t('users.tokens.create_button')}
-          </Button>
+          <TokensActionDialog>
+            <Button size="sm">
+              <Plus size={15} />
+              {t('users.tokens.create_button')}
+            </Button>
+          </TokensActionDialog>
         )}
       </div>
 
@@ -130,7 +131,6 @@ export function TokensSection({ tokens, newToken, canCreate }: Props) {
         </ul>
       )}
 
-      <TokensActionDialog open={addOpen} onOpenChange={setAddOpen} />
       {toDelete && (
         <TokensDeleteDialog
           open

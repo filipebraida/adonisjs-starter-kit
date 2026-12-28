@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, screen, waitFor } from "storybook/test";
 
 import HelpIndexPage from "@web/app/help/ui/pages/help/index";
 import HelpShowPage from "@web/app/help/ui/pages/help/show";
@@ -71,6 +72,22 @@ export const IndexEmpty: Story = {
 
 /** The invitation diagram, an alert and a picture. */
 export const ArticleWithDiagram = article("admin", "administration", "users");
+
+/** Shown large and closed, a picture gives the keyboard back to itself. */
+export const ClosingAPicture: Story = {
+  ...ArticleWithDiagram,
+  async play({ canvas, userEvent }) {
+    const [picture] = await canvas.findAllByRole("button", {
+      name: "Open the picture",
+    });
+    picture.focus();
+    await userEvent.keyboard("{Enter}");
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    await waitFor(() => expect(picture).toHaveFocus());
+  },
+};
 
 /** A plain user reads only their account's articles; API tokens are not among them. */
 export const ArticleAsUser = article("user", "account", "password");

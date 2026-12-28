@@ -1,5 +1,4 @@
 import { CircleHelp } from 'lucide-react'
-import { useState } from 'react'
 
 import { Button } from '@workspace/ui/components/button'
 
@@ -16,23 +15,20 @@ import { HelpPanel } from '#help/ui/components/help/help_panel'
 export function HelpLink({ anchor }: { anchor: HelpAnchorKey }) {
   const { t, language } = useTranslation()
   const { helpArticles } = usePageProps<{ helpArticles?: string[] }>()
-  const [open, setOpen] = useState(false)
   const target = helpTargetOf(anchor, helpArticles ?? [], helpLocaleOf(language))
   if (!target) return null
 
   return (
-    <>
+    <HelpPanel {...target}>
       <Button
         type="button"
         variant="ghost"
         size="icon-sm"
         aria-label={t('help.open')}
         title={t('help.open')}
-        onClick={() => setOpen(true)}
       >
         <CircleHelp aria-hidden />
       </Button>
-      <HelpPanel open={open} onOpenChange={setOpen} {...target} />
-    </>
+    </HelpPanel>
   )
 }

@@ -7,6 +7,7 @@ import type { Data } from "@generated/data";
 
 import SettingsPage from "@web/app/users/ui/pages/settings";
 
+import { withoutAnimations } from "../../src/closing";
 import {
   answer,
   answeredByHand,
@@ -648,6 +649,48 @@ export const CreatingAToken: Story = {
     await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
     answer("accepted");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  },
+};
+
+/** Every way out gives the keyboard back to the button that opened it, for the token and for the help. */
+export const ClosingWithTheKeyboard: Story = {
+  beforeEach({ msw }) {
+    msw.use(...helpRoutes(SIGNED_IN.admin.helpArticles));
+  },
+  render: () => page("admin", { tokens: TOKENS }),
+  async play({ canvas, userEvent }) {
+    const closes = async (opener: HTMLElement, ways: string[]) => {
+      for (const way of ways) {
+        opener.focus();
+        await userEvent.keyboard("{Enter}");
+        const dialog = await screen.findByRole("dialog");
+        await waitFor(() =>
+          expect(dialog).toContainElement(
+            document.activeElement as HTMLElement,
+          ),
+        );
+        if (way !== "Escape")
+          within(dialog).getByRole("button", { name: way }).focus();
+        await userEvent.keyboard(way === "Escape" ? "{Escape}" : "{Enter}");
+        await waitFor(() => expect(dialog).not.toBeInTheDocument());
+        await waitFor(() => expect(opener).toHaveFocus());
+      }
+    };
+    const token = canvas.getByRole("button", { name: "Create token" });
+    const help = canvas.getAllByRole("button", {
+      name: "Help for this screen",
+    })[0];
+    await closes(token, ["Escape", "Cancel", "Close"]);
+    await closes(help, ["Escape", "Close"]);
+  },
+};
+
+/** The same when nothing is animated: gone at once, there is no exit to wait for. */
+export const ClosingWithTheKeyboardAndNoAnimation: Story = {
+  ...ClosingWithTheKeyboard,
+  beforeEach({ msw }) {
+    msw.use(...helpRoutes(SIGNED_IN.admin.helpArticles));
+    return withoutAnimations();
   },
 };
 

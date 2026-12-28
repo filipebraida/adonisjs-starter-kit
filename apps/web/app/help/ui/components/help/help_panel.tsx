@@ -9,6 +9,7 @@ import {
   SheetFooter,
   SheetHeader,
   SheetTitle,
+  SheetTrigger,
 } from '@workspace/ui/components/sheet'
 import { Skeleton } from '@workspace/ui/components/skeleton'
 
@@ -43,22 +44,21 @@ type Loaded = { key: string; read?: HelpArticleRead; failed?: boolean }
 
 /**
  * A help article in a drawer, already at the section asked for, without leaving the screen;
- * its footer opens the article's page.
+ * its footer opens the article's page. Its child is the button that opens it.
  */
 export function HelpPanel({
-  open,
-  onOpenChange,
+  children,
   space,
   article,
   section,
 }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  children: React.ReactNode
   space: string
   article: string
   section: string | null
 }) {
   const { t, language } = useTranslation()
+  const [open, setOpen] = useState(false)
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
   const imageUrl = useHelpImageUrl(space)
@@ -89,7 +89,8 @@ export function HelpPanel({
   const page = urlFor('help.show', { space, article })
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>{children}</SheetTrigger>
       <SheetContent size="wide" closeLabel={t('help.close')}>
         <SheetHeader>
           {/* Clear of the close button, which sits in the header's corner. */}

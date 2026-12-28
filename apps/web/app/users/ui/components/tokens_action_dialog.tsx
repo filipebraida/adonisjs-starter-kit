@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 import { Field, FieldError, Form } from '#core/ui/components/form'
 import { FormFailure } from '#core/ui/components/form_failure'
 import { SubmitButton } from '#core/ui/components/submit_button'
@@ -12,21 +14,20 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from '@workspace/ui/components/dialog'
 import { Input } from '@workspace/ui/components/input'
 import { FieldLabel } from '@workspace/ui/components/field'
 
-interface Props {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-}
-
-export function TokensActionDialog({ open, onOpenChange }: Props) {
+/** Its child is the button that opens it, and gets the keyboard back on close. */
+export function TokensActionDialog({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation()
+  const [open, setOpen] = useState(false)
 
   // The dialog unmounts its content on close, so a reopened form starts empty.
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-md" closeLabel={t('core.dialog.close')}>
         <DialogHeader className="text-left">
           <DialogTitle>{t('users.tokens.dialogs.add.title')}</DialogTitle>
@@ -36,7 +37,7 @@ export function TokensActionDialog({ open, onOpenChange }: Props) {
           route="tokens.store"
           options={{ preserveScroll: true }}
           resetOnSuccess
-          onSuccess={() => onOpenChange(false)}
+          onSuccess={() => setOpen(false)}
           className="contents"
         >
           {({ errors }) => (
