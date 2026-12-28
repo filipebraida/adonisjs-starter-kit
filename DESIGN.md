@@ -72,12 +72,6 @@ WCAG 2.2 AA is the floor, in both themes: 4.5:1 for text, 3:1 for the edge of a 
 - Every control has a name; an error is tied to its field.
 - Long names, long e-mails and the other language are the normal case.
 
-## Decided, not built yet
-
-Follow these in new designs; do not claim the kit already does them.
-
-- **Short tasks on touch** open as a bottom sheet. Today they are centred modals.
-
 ## Board
 
 `pnpm storybook`, port 6006.
