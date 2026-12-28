@@ -66,6 +66,9 @@ export function TokensSection({ tokens, newToken, canCreate }: Props) {
             <Input value={revealed.value} readOnly className="font-mono text-xs" />
             <CopyButton
               content={revealed.value}
+              label={t('users.tokens.copy.ready')}
+              copiedLabel={t('users.tokens.copy.done')}
+              failedLabel={t('users.tokens.copy.failed')}
               onCopy={() =>
                 toast.success(t('users.action.toast.type_success'), {
                   description: t('users.tokens.copied'),

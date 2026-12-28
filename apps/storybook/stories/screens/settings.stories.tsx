@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { PreferencesResponse } from "adonis-inertia-notifications/react";
 import { http, HttpResponse } from "msw";
-import { expect, screen, waitFor, within } from "storybook/test";
+import { expect, fn, screen, waitFor, within } from "storybook/test";
 
 import type { Data } from "@generated/data";
 
@@ -216,6 +216,55 @@ export const TokenJustCreated: Story = {
       tokens: TOKENS,
       newToken: { name: "CI deploy", value: "oat_MS4xYzJmM2E0" },
     }),
+};
+
+const copied = fn();
+
+/** Its button says what it does and how it went, and can be used again. */
+export const CopyingAToken: Story = {
+  ...TokenJustCreated,
+  beforeEach() {
+    copied.mockReset();
+    const { clipboard } = navigator;
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: copied },
+    });
+    return () =>
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: clipboard,
+      });
+  },
+  async play({ canvas, userEvent }) {
+    const copy = canvas.getByRole("button", { name: "Copy token" });
+    copied.mockRejectedValueOnce(new Error("Denied"));
+    await userEvent.click(copy);
+    await waitFor(() =>
+      expect(copy).toHaveAccessibleName("Could not copy the token"),
+    );
+
+    copied.mockResolvedValueOnce(undefined);
+    await userEvent.click(copy);
+    await waitFor(() => expect(copy).toHaveAccessibleName("Token copied"));
+    await expect(copied).toHaveBeenLastCalledWith("oat_MS4xYzJmM2E0");
+  },
+};
+
+export const CopyingATokenInPortuguese: Story = {
+  render: () =>
+    page("admin", {
+      tokens: TOKENS,
+      newToken: { name: "CI deploy", value: "oat_MS4xYzJmM2E0" },
+    }),
+  async play({ canvas, userEvent }) {
+    await userEvent.click(canvas.getByRole("radio", { name: "Português" }));
+    await expect(
+      await canvas.findByRole("button", { name: "Copiar token" }),
+    ).toBeVisible();
+    await userEvent.click(canvas.getByRole("radio", { name: "English" }));
+    await canvas.findByRole("button", { name: "Copy token" });
+  },
 };
 
 /** The page is reloaded, not left: what was being typed is still there in the other language. */

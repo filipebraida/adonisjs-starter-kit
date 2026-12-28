@@ -45,6 +45,10 @@ type CopyButtonProps = Omit<HTMLMotionProps<"button">, "children" | "onCopy"> &
     onCopy?: (content: string) => void;
     isCopied?: boolean;
     onCopyChange?: (isCopied: boolean) => void;
+    /** Its accessible name, which an icon does not give: ready, just copied, and when it could not. */
+    label?: string;
+    copiedLabel?: string;
+    failedLabel?: string;
   };
 
 function CopyButton({
@@ -57,9 +61,14 @@ function CopyButton({
   onCopy,
   isCopied,
   onCopyChange,
+  label = "Copy",
+  copiedLabel = "Copied",
+  failedLabel = "Could not copy",
   ...props
 }: CopyButtonProps) {
   const [localIsCopied, setLocalIsCopied] = React.useState(isCopied ?? false);
+  const [failed, setFailed] = React.useState(false);
+  const resetRef = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   const Icon = localIsCopied ? CheckIcon : CopyIcon;
 
   React.useEffect(() => {
@@ -80,11 +89,17 @@ function CopyButton({
       if (content) {
         copyToClipboard(content)
           .then(() => {
+            setFailed(false);
             handleIsCopied(true);
-            setTimeout(() => handleIsCopied(false), delay);
+            clearTimeout(resetRef.current);
+            resetRef.current = setTimeout(() => handleIsCopied(false), delay);
             onCopy?.(content);
           })
           .catch((error) => {
+            setFailed(true);
+            handleIsCopied(false);
+            clearTimeout(resetRef.current);
+            resetRef.current = setTimeout(() => setFailed(false), delay);
             console.error("Error copying command", error);
           });
       }
@@ -96,6 +111,7 @@ function CopyButton({
   return (
     <motion.button
       data-slot="copy-button"
+      aria-label={failed ? failedLabel : localIsCopied ? copiedLabel : label}
       whileHover={{ scale: 1.05 }}
       whileTap={{ scale: 0.95 }}
       className={cn(buttonVariants({ variant, size }), className)}

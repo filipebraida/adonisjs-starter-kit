@@ -120,6 +120,11 @@
     "created_word": "Criado em {date}",
     "last_used_word": "Usado {time}",
     "copied": "Token copiado para a área de transferência",
+    "copy": {
+      "ready": "Copiar token",
+      "done": "Token copiado",
+      "failed": "Não foi possível copiar o token"
+    },
     "dialogs": {
       "add": {
         "title": "Adicionar Token",

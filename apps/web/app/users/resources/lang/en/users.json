@@ -120,6 +120,11 @@
     "created_word": "Created {date}",
     "last_used_word": "Last used {time}",
     "copied": "Token copied to clipboard",
+    "copy": {
+      "ready": "Copy token",
+      "done": "Token copied",
+      "failed": "Could not copy the token"
+    },
     "dialogs": {
       "add": {
         "title": "Add Token",
