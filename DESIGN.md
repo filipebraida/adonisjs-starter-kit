@@ -35,7 +35,7 @@ A screen is one step of someone's task. Before drawing it, know the step before 
 - **Coming back finds things as they were:** search, filters, sort, page, scroll.
 - **Nothing typed is lost** to an error, a refusal or a wrong click.
 - **Every outcome is told:** done, refused and why, still running, failed and what to do now.
-- **An empty screen says which empty it is:** nothing yet, nothing matches, or nothing this person may do about it.
+- **An empty screen says which empty it is:** nothing yet, nothing matches, nothing this person may do about it, or everything done.
 
 ## Interaction
 
@@ -85,7 +85,10 @@ Follow these in new designs; do not claim the kit already does them.
 - **Foundations / Overview:** colour, type, spacing, icons, writing.
 - **Forms / Rules**, then Inputs, Shapes, Field, Button, Actions.
 - **Content / List page, States, Toasts:** how a list is laid out, what each state says.
-- **Content / Purchase requests:** a whole screen composed from the pieces. Start here for a new one.
 - **Screens:** the real pages, one story per state.
+- **Content / Purchase requests:** finding and consulting records.
+- **Journeys / Decide purchase requests:** work that waits for someone, and a decision with its evidence.
+
+Start a new screen from the example closest to what the person comes to do: keep simple records, find or consult, settle what waits, understand one record, decide, configure, follow, or repeat an operation. The [decision guide](packages/skills/design-board/references/screens.md) names one for each, where there is one. None is the model for every screen.
 
 Working on a screen: the [`design-board`](packages/skills/design-board/SKILL.md) skill.

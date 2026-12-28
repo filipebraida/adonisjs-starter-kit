@@ -6,7 +6,7 @@ Read this before composing a screen, and before giving a derived project its own
 
 1. **Read the Identity in `DESIGN.md`**, not the one you remember: a derived project has its own. Keep its words at hand; they settle what the rules do not.
 2. **Name what the eye should find first, second and last.** First is the title or the thing waiting; second, the one primary action; last, what is there only to be consulted. If you cannot rank two things, ask which one the person came for.
-3. **Start from a composition that exists**: a page of the same kind (table in [screens.md](screens.md)), or Content / Purchase requests. Copy its order, not its subject.
+3. **Start from a composition that exists**: a page of the same kind (table in [screens.md](screens.md)). Copy its order, not its subject.
 4. **Choose by meaning.** Pick the variant or token whose role matches, even when another looks closer today: the values change with the brand, the roles do not.
 5. **Take things away.** Remove a line, a colour or a card, and look again. What nobody misses stays out.
 6. **Then the phone**, at 360px: what identifies the row, what may drop under it, what the thumb must reach. An action may move or lose its text (never its name); it may not disappear.
@@ -44,7 +44,7 @@ In this order; each step is smaller when the one before is settled.
 1. Rewrite Purpose and Identity in `DESIGN.md`. An identity nobody can put in words cannot be followed.
 2. Change the values in `packages/ui/src/styles/globals.css`, light and dark. Which one moves what: Foundations / Overview.
 3. Replace the brand's own files.
-4. Look at Foundations, Content / Purchase requests and the Screens in both themes, and measure the contrast.
+4. Look at Foundations, Content, Journeys and the Screens in both themes, and measure the contrast.
 
 | Decision             | File                                                                                                                                          | Change                                                       | Leave                                           |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------- |
