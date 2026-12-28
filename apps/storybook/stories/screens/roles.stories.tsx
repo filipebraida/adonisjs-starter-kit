@@ -13,6 +13,7 @@ import {
   toasted,
 } from "../../src/form_server";
 import { inertiaPage, inertiaRoute } from "../../src/inertia_page";
+import { actOnExit } from "../../src/closing";
 import { pressEscape } from "../../src/press_escape";
 import { deletes } from "../../src/confirmation";
 
@@ -92,6 +93,12 @@ export const Default: Story = {
 
 const REFUSED = "The name field format is invalid";
 
+const NEW_ROLE = {
+  component: "auth/roles/create",
+  Page: CreateRolePage,
+  props: {},
+};
+
 /** "New role" over the page, its form answered by the story, when it says so. */
 const createdByHand = {
   beforeEach({ msw }: Pick<Parameters<NonNullable<Story["play"]>>[0], "msw">) {
@@ -104,11 +111,7 @@ const createdByHand = {
   render: () =>
     inertiaPage(RolesPage, {
       ...page,
-      modal: {
-        component: "auth/roles/create",
-        Page: CreateRolePage,
-        props: {},
-      },
+      modal: NEW_ROLE,
     }),
 } satisfies Story;
 
@@ -154,6 +157,53 @@ export const CreatingARoleWithoutAnAnswer: Story = {
     await pressEscape();
     await expect(screen.queryByRole("alertdialog")).toBeNull();
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  },
+};
+
+/** The same modal, opened by its link: only this way it has a way out to be seen. */
+const openedByItsLink = {
+  beforeEach(context: Parameters<typeof createdByHand.beforeEach>[0]) {
+    context.msw.use(
+      inertiaRoute("/roles/create", RolesPage, () => ({
+        ...page,
+        modal: NEW_ROLE,
+      })),
+    );
+    return createdByHand.beforeEach(context);
+  },
+  render: () =>
+    inertiaPage(RolesPage, {
+      ...page,
+      pages: { [NEW_ROLE.component]: NEW_ROLE.Page },
+    }),
+} satisfies Story;
+
+/** Typed and left, with no question to ask, then accepted: acting on it while it leaves sends nothing more. */
+export const ActingOnARoleThatLeaves: Story = {
+  ...openedByItsLink,
+  async play({ userEvent }) {
+    for (const [times, leave] of [
+      () => pressEscape(),
+      async () => {
+        await userEvent.keyboard("{Enter}");
+        await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+        answer("accepted");
+      },
+    ].entries()) {
+      await userEvent.click(screen.getByRole("link", { name: "New role" }));
+      const name = await screen.findByLabelText("Role name");
+      await waitFor(() => expect(name).toHaveFocus());
+      // Out of the field and back: `userEvent` reports what was typed at the first
+      // blur, which otherwise is the library's, while React is rendering.
+      await userEvent.keyboard("ethics{Tab}{Shift>}{Tab}{/Shift}");
+      await expect(name).toHaveFocus();
+      const exit = actOnExit();
+      await leave();
+      await exit.acted();
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await aWhile();
+      await expect(sent).toHaveBeenCalledTimes(times);
+    }
   },
 };
 

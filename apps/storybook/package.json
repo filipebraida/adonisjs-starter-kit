@@ -13,7 +13,7 @@
     "@adonisjs/inertia": "^5.0.6",
     "@inertiajs/react": "^3.12.0",
     "@workspace/ui": "workspace:*",
-    "adonis-inertia-modal": "^1.2.0",
+    "adonis-inertia-modal": "^1.2.1",
     "adonis-inertia-notifications": "^0.12.0",
     "i18next": "^27.2.16",
     "i18next-icu": "^2.7.1",

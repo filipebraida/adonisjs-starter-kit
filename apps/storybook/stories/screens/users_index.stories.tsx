@@ -27,6 +27,7 @@ import {
   sent,
   toasted,
 } from "../../src/form_server";
+import { actOnExit } from "../../src/closing";
 import { deletes } from "../../src/confirmation";
 import { helpRoutes } from "../../src/help_server";
 import { inertiaPage, inertiaRoute, SIGNED_IN } from "../../src/inertia_page";
@@ -1984,5 +1985,145 @@ export const InvitingWithoutAnAnswer: Story = {
     await userEvent.click(button("Keep editing"));
     await noQuestion();
     await expect(screen.getByLabelText(/^Description/)).toHaveValue(NOTE);
+  },
+};
+
+const granting = {
+  institutionalRoles: ["reviewer"],
+  canManageRoles: true,
+  canGrantAdmin: true,
+};
+const MODALS = {
+  create: {
+    address: "/users/create",
+    modal: { component: "users/create", Page: CreateUserPage, props: granting },
+    submit: ["post", "/users"],
+  },
+  invite: {
+    address: "/users/invite",
+    modal: { component: "users/invite", Page: InviteUserPage, props: granting },
+    submit: ["post", "/users/invite"],
+  },
+  edit: {
+    address: `/users/${graceId}/edit`,
+    modal: {
+      component: "users/edit",
+      Page: EditUserPage,
+      props: {
+        user: {
+          id: graceId,
+          fullName: "Grace Hopper",
+          email: GRACE,
+          roles: ["user"],
+        },
+        isSelf: false,
+        ...granting,
+      },
+    },
+    submit: ["put", `/users/${graceId}`],
+  },
+} as const;
+
+/**
+ * The list, with a page-modal that its own link opens. Only this way it has a way
+ * out to be seen: opened by its address, it goes at once with the page.
+ */
+function openedFromTheList(name: keyof typeof MODALS) {
+  const { address, modal, submit } = MODALS[name];
+  const list = {
+    ...usersPage("admin", new URLSearchParams("q=grace")),
+    url: "/users?q=grace",
+  };
+  return {
+    beforeEach({ msw }: { msw: Msw }) {
+      msw.use(inertiaRoute(address, ListUsersPage, () => ({ ...list, modal })));
+      const [method, path] = submit;
+      return holdSubmits(msw, method, path, ListUsersPage, () => list, {
+        email: EMAIL_TAKEN,
+      });
+    },
+    render: () =>
+      inertiaPage(ListUsersPage, {
+        ...list,
+        pages: { [modal.component]: modal.Page },
+      }),
+  } satisfies Story;
+}
+
+/** Accepted, nothing more is sent by a click or an Enter while the modal leaves. */
+async function sentOnceWhileItLeaves(userEvent: User, submit: string) {
+  await userEvent.click(button(submit));
+  await waitFor(() => expect(sent).toHaveBeenCalledOnce());
+  const exit = actOnExit();
+  answer("accepted");
+  await exit.acted();
+  await modalClosed();
+  await aWhile();
+  await expect(sent).toHaveBeenCalledOnce();
+}
+
+const openNewUser = async (userEvent: User) => {
+  await userEvent.click(await screen.findByRole("link", { name: "Add" }));
+  const name = await screen.findByLabelText("Full name");
+  await waitFor(() => expect(name).toHaveFocus());
+  return name;
+};
+
+/** Accepted and acted on again while it leaves: one user. */
+export const CreatingOnceWhileItLeaves: Story = {
+  ...openedFromTheList("create"),
+  async play({ userEvent }) {
+    await openNewUser(userEvent);
+    await userEvent.keyboard("Alan Turing{Tab}alan@example.com");
+    await sentOnceWhileItLeaves(userEvent, "Add");
+  },
+};
+
+/** Accepted and acted on again while it leaves: one invitation. */
+export const InvitingOnceWhileItLeaves: Story = {
+  ...openedFromTheList("invite"),
+  async play({ userEvent }) {
+    await userEvent.click(await screen.findByRole("link", { name: "Invite" }));
+    const email = await screen.findByLabelText("Email");
+    await waitFor(() => expect(email).toHaveFocus());
+    await userEvent.keyboard("alan@example.com");
+    await sentOnceWhileItLeaves(userEvent, "Send Invitation");
+  },
+};
+
+/** Accepted and acted on again while it leaves: saved once. */
+export const SavingOnceWhileItLeaves: Story = {
+  ...openedFromTheList("edit"),
+  async play({ userEvent }) {
+    await openFromTheRow(userEvent, "Edit");
+    await changeName(userEvent);
+    await sentOnceWhileItLeaves(userEvent, "Save");
+  },
+};
+
+/** Left by Cancel, by Esc or by discarding, acting on it while it leaves sends nothing. Each time it opens again as new. */
+export const LeavingSendsNothing: Story = {
+  ...openedFromTheList("create"),
+  async play({ userEvent }) {
+    const ways = [
+      () => userEvent.click(button("Cancel")),
+      () => pressEscape(),
+      async () => {
+        await userEvent.keyboard("Alan");
+        await userEvent.click(button("Cancel"));
+        await question();
+        await userEvent.click(button("Discard changes"));
+      },
+      () => pressEscape(),
+    ];
+    for (const leave of ways) {
+      await expect(await openNewUser(userEvent)).toHaveValue("");
+      const exit = actOnExit();
+      await leave();
+      await exit.acted();
+      await modalClosed();
+    }
+    await aWhile();
+    await expect(sent).not.toHaveBeenCalled();
   },
 };

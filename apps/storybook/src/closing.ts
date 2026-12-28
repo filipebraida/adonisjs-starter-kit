@@ -71,3 +71,39 @@ export function withoutAnimations() {
   document.head.append(style);
   return () => style.remove();
 }
+
+/**
+ * Does to the open page-modal what a second click on its button and an Enter
+ * would, the moment it closes: in that very task, and again in the next one,
+ * when the form is already free to send. It waits for no frame and no focus: a
+ * close that lets go of the keyboard late is what it is for. `acted` says that
+ * the modal was still on screen both times.
+ */
+export function actOnExit() {
+  const dialog = document.querySelector<HTMLDialogElement>(".im-dialog")!;
+  const submit = dialog.querySelector("[type=submit]")!;
+  const onScreen: boolean[] = [];
+
+  const act = () => {
+    onScreen.push(dialog.open);
+    const { left, top, width, height } = submit.getBoundingClientRect();
+    document
+      .elementFromPoint(left + width / 2, top + height / 2)
+      ?.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, cancelable: true }),
+      );
+    const focused = document.activeElement;
+    if (focused instanceof HTMLButtonElement) focused.click();
+    else focused?.closest("form")?.requestSubmit();
+  };
+  new MutationObserver((_, observer) => {
+    observer.disconnect();
+    act();
+    // Due before the timer that takes the modal away, however busy the page is.
+    setTimeout(act);
+  }).observe(dialog, { attributeFilter: ["data-leaving"] });
+
+  return {
+    acted: () => waitFor(() => expect(onScreen).toEqual([true, true])),
+  };
+}
