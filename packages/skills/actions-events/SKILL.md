@@ -22,7 +22,9 @@ Start with the user intent, the rule that must hold, and what must roll back tog
 
 **Deletion test:** remove one caller mentally. Would the other callers still use the same rule unchanged? If removing a feature means untangling flags in a shared class, keep the orchestration separate. Never duplicate a security invariant just to keep a file local.
 
-**A calculation stays a function.** Export it from `services/` without a class; a class earns its place when a test must replace it (an integration, a domain operation that does I/O). The lint only reads `async` and `Promise<...>` in the signature: it misses synchronous I/O and an inferred promise, so do not take a green lint as proof that a function is pure, and do not wrap one in a class to please it.
+**A calculation stays a function.** Export it from `services/` without a class; a class earns its place when a test must replace it (an integration, a domain operation that does I/O). Do not wrap one in a class to please the lint, nor take a green lint as proof that a function is pure.
+
+**When ESLint reports an `adonis/` rule**, move the code to where the message says, copying a file that already does it; the example of each rule is in the package ([Doc refs](#doc-refs)). A green lint is not the design: it cannot tell whether an extraction deserved to exist, whether a write joined the transaction, or what a lost effect costs.
 
 Before extracting, read [architecture decisions and sources](references/architecture-decisions.md). For coupled writes or external effects, read [transactions and effects](references/transactions-and-effects.md).
 
@@ -42,15 +44,7 @@ Dispatching keeps the next step visible in the action; the event keeps modules a
 - **Location**: `app/<mod>/actions/<verb_noun>.ts` — one file per action.
 - **Shape**: default-export a class with a single public method `async handle(input): Promise<Result | void>`. `input` is a plain `interface`. No `HttpContext`.
 - **Return or throw**: return the primary value (a model, an id, void). Throw domain exceptions from `app/<mod>/exceptions/` for expected failure paths (rate limits, permission denials, invariant violations).
-- **Side effects go through a workflow**, never inline (see the table above for who dispatches it). The audit is not one of them: `auditCustom` is part of the change and runs in the action's transaction ([[auditing]]).
-
-  | Kind                     | Example call the action must **not** make |
-  | ------------------------ | ----------------------------------------- |
-  | Mail                     | `mail.send(new WelcomeEmail(...))`        |
-  | In-app notification      | `facteur.notification(...).send()`        |
-  | SSE / realtime broadcast | `transmit.broadcast(channel, payload)`    |
-  | External HTTP            | `fetch('https://api.stripe.com/...')`     |
-
+- **Side effects go through a workflow**, never inline: mail, in-app notification (`facteur`), broadcast (`transmit`), external HTTP (see the table above for who dispatches it). The audit is not one of them: `auditCustom` is part of the change and runs in the action's transaction ([[auditing]]).
 - **Bindings** live in `app/<mod>/start/events.ts`, and only there: `emitter.on('event:name', [listeners.<mod>.<Name>Listener])` from `#generated/listeners` (a lazy import of the listener class), never an inline closure. Preload the file from `adonisrc.ts` so it wires at boot (see [[module-scaffolding]]).
 - **Listeners only schedule.** `app/<mod>/listeners/<verb_object>_listener.ts` default-exports a class whose `handle(event)` calls `XWorkflow.dispatch({...})` with plain, serializable data (ids, already-translated strings), never a Lucid model. The run stores its input and the console shows it, so a credential goes by reference: see [A credential in a workflow](references/transactions-and-effects.md#a-credential-in-a-workflow). No `mail.send`, no `facteur`, no `transmit`, no DB read or write in the listener.
 - **Workflows do the effect.** `app/<mod>/workflows/<verb_object>_workflow.ts` extends `BaseWorkflow` with `static workflow = { name: '<mod>.<verb-object>', version: '1' }` and a `run(ctx, input)` whose every side effect sits in its own `ctx.localStep('<name>', fn, { retries, backoff })`. Each step is checkpointed, so a retry of a failed step does not repeat the steps that already succeeded. Reload models by id inside the step. The folder is found on its own: `moduleDirs` in `config/durable.ts`, scanned by the engine at boot.
@@ -67,6 +61,7 @@ Dispatching keeps the next step visible in the action; the event keeps modules a
 
 ## Doc refs
 
+- An `adonis/` rule: `apps/web/node_modules/@filipebraida/eslint-config-adonis/skills/eslint-config-adonis/SKILL.md`; each rule is a heading, with an example, in `docs/rules/` of the package. Where it says job, here it is a durable workflow; turning a rule off is a named block in `eslint.config.js`, and the person's decision.
 - AdonisJS emitter — https://docs.adonisjs.com/guides/digging-deeper/emitter
 - `@adonis-agora/durable` — the package ships its own skills in `apps/web/node_modules/@adonis-agora/durable/skills/` (`durable-workflows`, `durable-determinism`, `durable-reliability`). Read them before using anything beyond `ctx.localStep`.
 
@@ -74,19 +69,7 @@ Dispatching keeps the next step visible in the action; the event keeps modules a
 
 ### Create a new action
 
-1. Create `app/<mod>/actions/<verb_noun>.ts` (e.g. `create_invoice.ts`).
-2. Declare an `interface` for the input — everything the action needs, as plain values. Pass `auth` / `session` only if the action must call `auth.use(...).login(user)`.
-3. Default-export a class:
-   ```ts
-   export default class CreateInvoice {
-     async handle(input: CreateInvoiceInput): Promise<Invoice> {
-       // guards, domain logic, DB writes
-       // after the commit: dispatch the workflow, or emit
-       return invoice
-     }
-   }
-   ```
-4. Throw domain exceptions from `app/<mod>/exceptions/` for expected failure paths.
+Copy `app/users/actions/create_user.ts` (one transaction, no effect) or `app/users/actions/invite_user.ts` (a transaction, then the event), and follow the [rules](#rules). Pass `auth` / `session` only if the action must call `auth.use(...).login(user)`.
 
 ### Emit a domain event
 
@@ -198,18 +181,13 @@ One spec per layer, each in the folder that mirrors its source — see [[testing
 
 ## Anti-patterns
 
-- ❌ Action takes `HttpContext` — extract the pieces it needs and pass those as plain fields.
-- ❌ Action calls `mail.send(...)` / `facteur.notification(...).send()` / `transmit.broadcast(...)` directly — schedule a workflow that does it.
 - ❌ An event with a single listener in the same module, emitted by a single action — dispatch the workflow from the action.
-- ❌ Listener that sends the mail or notification itself, or reads/writes the DB — it has no retry; dispatch a workflow.
-- ❌ Inline closure in `emitter.on(...)` — bind a listener class from `#generated/listeners`.
 - ❌ A Lucid model in `dispatch(...)` input — the run stores JSON; pass the id and reload inside the step.
 - ❌ I/O in a workflow's `run` outside `ctx.localStep` — it re-executes on every replay and is never checkpointed.
 - ❌ Read-then-write on a computed column (next position, next sequence number) without `.forUpdate()` on the parent + `unique(...)` on the schema — the race produces duplicates.
 - ❌ Business logic in the controller (`if (user.isX) { ... } await something()`) — move it to an action.
-- ❌ Multiple public methods on an action — split into separate action files.
 - ❌ Listener that reaches into another module's DB directly — cross-module effects should emit their own domain event from the source module and be handled by a listener that owns the destination.
-- ❌ Emitting or dispatching from inside a `db.transaction(...)` — if the transaction rolls back, the effect is already on its way. Do it **after** the trx commits. The lint sees the callback of `transaction()`, not a helper called from it or a transaction opened by hand.
+- ❌ Emitting or dispatching from inside a `db.transaction(...)` — if the transaction rolls back, the effect is already on its way. Do it **after** the trx commits, also when a helper is what emits: the lint does not follow the call.
 
 ## Related skills
 

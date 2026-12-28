@@ -7,9 +7,12 @@ allowed-tools: Read, Edit, Write, Bash, Grep, Glob
 
 # Auditing
 
+What this kit decided. For the API (options, masks, reading, troubleshooting), read the skill the package ships, of the version installed:
+`apps/web/node_modules/@filipebraida/adonis-auditing/skills/adonis-auditing/SKILL.md`
+
 The kit keeps a forensic trail in the `audits` table to answer **"what did user X do, when, and from where?"**. It is the base; each application decides what else to audit, how to mask personal data and how long to keep rows.
 
-Each row: actor (`user_type`/`user_id`), `event`, `auditable_type`/`auditable_id`, the diff (`old_values`/`new_values`), `metadata` (resolvers + per-call extras), `request_id`, `created_at`.
+Today only `User` is `Auditable`. What happens to roles, capabilities, tokens, identities and impersonation has no auditable model: it is recorded as an event on the account it concerns, or on the executor when it concerns none (a role created, changed or deleted).
 
 ## Rules
 
@@ -20,14 +23,14 @@ Each row: actor (`user_type`/`user_id`), `event`, `auditable_type`/`auditable_id
 - **Events are a closed list**: `AUDIT_EVENTS` in `app/auth/enums/audit_event.ts`. Add the value there and its label in `users.activity.events.<value>` (every locale). Never store a label in the enum.
 - **Inside a transaction**, record on the transaction: `model.useTransaction(trx).auditCustom(...)`, so a rollback drops the audit too.
 - **Record in the action, not in a listener** — the actor and request metadata come from the request's `HttpContext` (`useAsyncLocalStorage: true` in `config/app.ts`).
-- **Actor under impersonation**: `user_id` is whoever is signed in — the target. The `impersonated_by` resolver adds the admin behind it from the session mark (`currentImpersonation`), and drops a stale mark.
+- **Actor under impersonation**: `user_id` is whoever is signed in — the target. The `impersonated_by` resolver adds the admin behind it from the session mark (`currentImpersonation`), and drops a stale mark. A key passed in `metadata` replaces the resolver's, so never pass `impersonated_by`, `ip_address`, `user_agent` or `url` to `auditCustom`.
 - **A row says something changed.** Attempt or change? The kit records changes: when an operation may find nothing to do (a role that exists, the same capabilities, a token already gone), learn that before recording, under the lock that keeps it true (`app/auth/actions/create_role.ts`).
 - **Recording is not telling.** The trail answers whoever investigates later; the owner of the account never reads it. A change in how an account is opened needs both: the audit row inside the transaction, and the notice after the commit (`user:access_changed`, [[mail]]). A change that did nothing gets neither.
-- **Never put a secret in `new`/`old`/`metadata`** — record a token's id and name, never its value; of a linked identity, the provider and not the person's id there. The `url` resolver hides a route's `:token` and leaves the query string out; a credential under another param name must be added there.
+- **Never put a secret in `new`/`old`/`metadata`** — record a token's id and name, never its value; of a linked identity, the provider and not the person's id there. The `url` resolver hides a route's `:token` and leaves the query string out; a credential under another param name must be added there. Masks are not the guard: they look only at the first level of the payload, and `auditExclude` does not apply to `auditCustom`.
 - **Silence high-volume routes** with the `skipAudit` named middleware; escape it for one event with `auditing.withAuditing(...)`.
 - **Left to each application** (document the choice in the app):
-  - Masking personal data (CPF, name, e-mail) per field: `static auditMask` with a strategy (`keep-last`, `keep-first`, custom `redact`).
-  - Retention: `node ace audit:prune --days=N` on a schedule.
+  - Masking personal data (CPF, name, e-mail) per field: `docs/protect/fields-and-masks.md`.
+  - Retention: `docs/operate/pruning.md`. There is no undo.
   - What happens to audit rows when a user is deleted (LGPD/GDPR): keep, anonymize or delete.
 
 ## Repo refs
@@ -42,29 +45,26 @@ Each row: actor (`user_type`/`user_id`), `event`, `auditable_type`/`auditable_id
 
 ## Doc refs
 
-- @filipebraida/adonis-auditing — https://github.com/filipebraida/adonis-auditing
+- `apps/web/node_modules/@filipebraida/adonis-auditing/docs/` — what leaves no row: `record/models.md`; the row and the transaction: `start/how-it-works.md`; limits and symptoms: `operate/troubleshooting.md`
+- The lint of bulk writes — `apps/web/node_modules/@filipebraida/eslint-config-adonis/docs/configure/audited-writes.md`
 
 ## Workflow
 
 ### Make a model auditable
 
-```ts
-export default class Invoice extends compose(BaseModel, Auditable) {
-  static auditableName = AUDITABLE_TYPES.INVOICE
-  static auditMask = ['bankAccount']
-  static auditExclude = ['viewCount']
-}
-```
-
-Add `INVOICE: 'invoice'` to `AUDITABLE_TYPES`.
+Compose `Auditable` as `app/auth/models/user.ts` does, with `auditableName` from `AUDITABLE_TYPES` (add the value there) before the first row exists: the trail finds its rows by that name. Decide for each column whether its value may be read by whoever opens the Activity page; if not, mask it.
 
 ### Record a security event
 
 ```ts
-await invoice.auditCustom(AUDIT_EVENTS.INVOICE_VOIDED, {
-  old: { status: 'issued' },
-  new: { status: 'voided' },
-  metadata: { reason: input.reason },
+await db.transaction(async (trx) => {
+  invoice.useTransaction(trx)
+  // ... the change itself, through the same trx
+  await invoice.auditCustom(AUDIT_EVENTS.INVOICE_VOIDED, {
+    old: { status: 'issued' },
+    new: { status: 'voided' },
+    metadata: { reason: input.reason },
+  })
 })
 ```
 
@@ -89,7 +89,7 @@ await Invoice.query({ client: trx }).where('batchId', batch.id).update({ status:
 
 The marker is a claim a reviewer checks, never a way to get the lint green: if you cannot name who relies on the trail not having the row, write through the model.
 
-The lint does not see a write through a relation (`user.related('x').query().delete()`), a query kept in a variable or `db.from('users')`, and it cannot tell whether `auditCustom` ran or used the right transaction. Only a spec that reads the audit rows proves it.
+A green lint proves nothing here: a write through a relation, a pivot, `db.from('users')`, a query kept in a variable or a quiet method (`saveQuietly()`) leaves no row and no error, and nothing checks that `auditCustom` ran or used the right transaction. Only a spec that reads the audit rows does.
 
 ### Test it
 
@@ -98,15 +98,11 @@ const audit = await invoice.audits().where('event', AUDIT_EVENTS.INVOICE_VOIDED)
 assert.deepEqual(audit.newValues, { status: 'voided' })
 ```
 
-For the actor and request metadata, go through HTTP (`client.post(...).loginAs(user)`): a unit call has no request, so `user_id` is null. Under impersonation, set the mark with `.withSession({ impersonation: { originalUserId, targetUserId } })`.
+For the actor and request metadata, go through HTTP (`client.post(...).loginAs(user)`): a unit call has no request, so `user_id` is null. Under impersonation, set the mark with `.loginAs(target).withSession(impersonating(admin, target))` (`tests/helpers/session.ts`).
 
 ## Anti-patterns
 
-- ❌ `query().update()` on an audited model — no audit row.
 - ❌ `audit-exempt` on a change a person made and nothing else records.
-- ❌ Recording the event in a listener — no actor, no IP.
-- ❌ A token value, password or hash in `auditCustom` payloads.
-- ❌ Event strings inline (`'voided'`) — use `AUDIT_EVENTS`.
 - ❌ Auditing every read — volume buries the signal; reserve `auditCustom` for security-relevant actions.
 
 ## Related skills
