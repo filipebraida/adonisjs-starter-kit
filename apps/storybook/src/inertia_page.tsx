@@ -107,6 +107,8 @@ type PageOptions<P> = {
   modal?: ModalOptions;
   /** The inbox shared prop, in place of the default (two unread, three unseen). */
   inbox?: Data.SharedProps["inbox"];
+  /** The other pages of a journey, by component name: a visit answered with one of them shows it. */
+  pages?: Record<string, ComponentType<never>>;
 };
 
 type ModalOptions = {
@@ -178,6 +180,7 @@ type PageComponent = NonNullable<
 
 let pageOnScreen: PageComponent | null = null;
 let modalOnScreen: ModalOptions | null = null;
+let otherPages: NonNullable<PageOptions<unknown>["pages"]> = {};
 
 function BoardApp({ Page, page }: { Page: PageComponent; page: InitialPage }) {
   useEffect(() => {
@@ -201,7 +204,9 @@ function BoardApp({ Page, page }: { Page: PageComponent; page: InitialPage }) {
       resolveComponent={(name) =>
         name === modalOnScreen?.component
           ? (modalOnScreen.Page as PageComponent)
-          : (pageOnScreen ?? Page)
+          : ((otherPages[name] as PageComponent | undefined) ??
+            pageOnScreen ??
+            Page)
       }
       initialPage={page}
     />
@@ -219,6 +224,7 @@ export function inertiaPage<P>(
 ) {
   pageOnScreen = Page as PageComponent;
   modalOnScreen = options.modal ?? null;
+  otherPages = options.pages ?? {};
   return (
     <BoardApp
       Page={Page as PageComponent}

@@ -16,7 +16,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "A whole screen put together from the pieces, for a job the kit does not have: a notice with its link, related numbers in one `MetricStrip`, a list with tabs, search and filters, amounts aligned right (`numeric`), a form in a dialog and a destructive confirmation. Copy the composition, not the subject.",
+          "Consulting records: every request, whatever its situation. The work that waits for one person is another screen: Journeys / Decide purchase requests. A whole screen put together from the pieces, for a job the kit does not have: a notice with its link, related numbers in one `MetricStrip`, a list with tabs, search and filters, amounts aligned right (`numeric`), a form in a dialog and a destructive confirmation. Copy the composition, not the subject.",
       },
     },
   },

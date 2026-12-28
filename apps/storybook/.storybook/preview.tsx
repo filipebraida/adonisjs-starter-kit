@@ -184,7 +184,14 @@ const preview: Preview = {
     // The board reads top-down: the rules, the pieces, then the screens.
     options: {
       storySort: {
-        order: ["Foundations", "Forms", ["Rules"], "Content", "Screens"],
+        order: [
+          "Foundations",
+          "Forms",
+          ["Rules"],
+          "Content",
+          "Screens",
+          "Journeys",
+        ],
       },
     },
     layout: "fullscreen",
