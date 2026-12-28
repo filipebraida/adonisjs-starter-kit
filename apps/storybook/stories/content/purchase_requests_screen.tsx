@@ -1,13 +1,9 @@
 import {
-  Building2,
-  ChartNoAxesColumn,
   Download,
   EllipsisIcon,
-  Inbox,
   Plus,
   SearchX,
   TriangleAlert,
-  Wallet,
 } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
@@ -68,30 +64,15 @@ import {
   SelectValue,
 } from "@workspace/ui/components/select";
 import {
-  Sidebar,
-  SidebarContent,
-  SidebarHeader,
-  SidebarInset,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarProvider,
-} from "@workspace/ui/components/sidebar";
-import {
   TableToolbar,
   TableToolbarSearch,
 } from "@workspace/ui/components/table-toolbar";
 import { Textarea } from "@workspace/ui/components/textarea";
 
-import type { TabItem } from "@web/app/core/ui/app/navigation_types";
-import { AppLogo } from "@web/app/core/ui/components/app_logo";
-import Breadcrumbs from "@web/app/core/ui/components/breadcrumbs";
 import { ConfirmDialog } from "@web/app/core/ui/components/confirm_dialog";
 import { DataTable } from "@web/app/core/ui/components/data_table";
 import Heading from "@web/app/core/ui/components/heading";
 import { Main } from "@web/app/core/ui/components/main";
-import { NavSidebarMain } from "@web/app/core/ui/components/nav_sidebar_main";
-import { TabBar } from "@web/app/core/ui/components/tab_bar";
 import { formatDate } from "@web/app/core/ui/format/date";
 import { formatCurrency, formatNumber } from "@web/app/core/ui/format/number";
 import { useTranslation } from "@web/app/core/ui/hooks/use_translation";
@@ -102,6 +83,7 @@ import {
   type PurchaseRequest,
   type Status,
 } from "./purchase_requests_copy";
+import { PurchaseShell } from "./purchase_shell";
 
 const STATUS_BADGE: Record<
   Status,
@@ -121,7 +103,7 @@ export default function RequestsScreen() {
   const [creating, setCreating] = useState(false);
 
   return (
-    <Shell copy={copy}>
+    <PurchaseShell copy={copy} breadcrumbs={[{ label: copy.nav.requests }]}>
       <Main>
         <div className="grid gap-4">
           <Heading title={copy.title} description={copy.description}>
@@ -143,72 +125,37 @@ export default function RequestsScreen() {
               {copy.alertText} <a href="#requests">{copy.alertAction}</a>
             </AlertDescription>
           </Alert>
-          <Indicators copy={copy} language={language} />
+          <Indicators
+            copy={copy}
+            waitingCount={
+              rows.filter((row) => OPEN.includes(row.status)).length
+            }
+            language={language}
+          />
           <div id="requests" className="min-w-0">
             <RequestsTable copy={copy} rows={rows} language={language} />
           </div>
         </div>
       </Main>
       <NewRequest copy={copy} open={creating} onOpenChange={setCreating} />
-    </Shell>
-  );
-}
-
-/** The admin shell's structure, with this screen's destinations in place of the starter's. */
-function Shell({ copy, children }: React.PropsWithChildren<{ copy: Copy }>) {
-  const items: TabItem[] = [
-    { title: copy.nav.requests, url: "/requests", icon: Inbox, count: 3 },
-    { title: copy.nav.suppliers, url: "/suppliers", icon: Building2 },
-    { title: copy.nav.budget, url: "/budget", icon: Wallet },
-    { title: copy.nav.reports, url: "/reports", icon: ChartNoAxesColumn },
-  ];
-
-  return (
-    <div className="flex h-svh flex-col">
-      <SidebarProvider className="min-h-0 flex-1 overflow-hidden contain-layout">
-        <Sidebar variant="inset" collapsible="icon">
-          <SidebarHeader>
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton size="lg" asChild>
-                  <div>
-                    <AppLogo />
-                  </div>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </SidebarHeader>
-          <SidebarContent>
-            <NavSidebarMain items={[{ title: copy.nav.label, items }]} />
-          </SidebarContent>
-        </Sidebar>
-        <SidebarInset className="overflow-hidden">
-          <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 md:px-6">
-            <Breadcrumbs
-              breadcrumbs={[
-                { label: copy.crumb },
-                { label: copy.nav.requests },
-              ]}
-            />
-          </header>
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-24 md:px-6 md:pt-2 md:pb-4">
-            {children}
-          </div>
-        </SidebarInset>
-      </SidebarProvider>
-      <div className="md:hidden">
-        <TabBar items={items.slice(0, 3)} area="app" />
-      </div>
-    </div>
+    </PurchaseShell>
   );
 }
 
 /** One strip, not a card per number: they are read together. */
-function Indicators({ copy, language }: { copy: Copy; language: string }) {
+function Indicators({
+  copy,
+  waitingCount,
+  language,
+}: {
+  copy: Copy;
+  waitingCount: number;
+  language: string;
+}) {
   const { t } = useTranslation();
   const [waiting, days, approved, returned] = copy.kpis;
   const indicators = [
-    { label: waiting, value: 3, change: -25, improved: true },
+    { label: waiting, value: waitingCount, change: -25, improved: true },
     { label: days, value: 2.4, change: -12, improved: true },
     { label: approved, value: 48, change: 9, improved: true },
     { label: returned, value: 5, change: 25, improved: false },

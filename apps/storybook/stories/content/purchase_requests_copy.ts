@@ -55,11 +55,26 @@ const ROWS: Omit<PurchaseRequest, "title" | "team">[] = [
     due: "2027-01-08",
     status: "refused",
   },
+  {
+    id: "2026-0424",
+    by: "Helena Duarte",
+    amount: 1260,
+    due: "2027-01-05",
+    status: "waiting",
+  },
+  {
+    id: "2026-0426",
+    by: "Joana Prates",
+    amount: 1900,
+    due: "2027-01-07",
+    status: "waiting",
+  },
 ];
 
 const en = {
   nav: {
     label: "Purchasing",
+    approvals: "To decide",
     requests: "Requests",
     suppliers: "Suppliers",
     budget: "Budget",
@@ -67,23 +82,18 @@ const en = {
   },
   crumb: "Purchasing",
   title: "Purchase requests",
-  description: "What the teams need to buy and is waiting for a decision.",
+  description: "Every request the teams made, and where each one stands.",
   create: "New request",
   export: "Export",
   alertTitle: "One request is past its date",
   alertText:
     "Laboratory microscopes was due yesterday. The team cannot order until someone decides.",
   alertAction: "Go to the list",
-  kpis: [
-    "Waiting for you",
-    "Days to decide",
-    "Approved this month",
-    "Returned",
-  ],
+  kpis: ["Waiting", "Days to decide", "Approved this month", "Returned"],
   slices: {
     label: "Situation",
     all: "All",
-    open: "To decide",
+    open: "Waiting",
     done: "Decided",
   },
   search: "Search by title or number",
@@ -141,12 +151,15 @@ const en = {
     "Shelves for the reading room",
     "Licences for the design team",
     "Air conditioning for the archive",
+    "Supplies for the practical classes",
+    "Barcode readers for the front desk",
   ],
 };
 
 const pt: typeof en = {
   nav: {
     label: "Compras",
+    approvals: "A decidir",
     requests: "Pedidos",
     suppliers: "Fornecedores",
     budget: "Orçamento",
@@ -154,23 +167,18 @@ const pt: typeof en = {
   },
   crumb: "Compras",
   title: "Pedidos de compra",
-  description: "O que as equipes precisam comprar e espera uma decisão.",
+  description: "Todos os pedidos das equipes e a situação de cada um.",
   create: "Novo pedido",
   export: "Exportar",
   alertTitle: "Um pedido passou da data",
   alertText:
     "Microscópios do laboratório vencia ontem. A equipe não pode comprar até alguém decidir.",
   alertAction: "Ir para a lista",
-  kpis: [
-    "Esperando você",
-    "Dias para decidir",
-    "Aprovados no mês",
-    "Devolvidos",
-  ],
+  kpis: ["Aguardando", "Dias para decidir", "Aprovados no mês", "Devolvidos"],
   slices: {
     label: "Situação",
     all: "Todos",
-    open: "A decidir",
+    open: "Aguardando",
     done: "Decididos",
   },
   search: "Buscar por título ou número",
@@ -228,10 +236,12 @@ const pt: typeof en = {
     "Estantes para a sala de leitura",
     "Licenças para a equipe de design",
     "Ar-condicionado para o arquivo",
+    "Material para as aulas práticas",
+    "Leitores de código de barras para o balcão",
   ],
 };
 
-const TEAM_OF_ROW = [0, 1, 2, 3, 2, 1];
+const TEAM_OF_ROW = [0, 1, 2, 3, 2, 1, 0, 3];
 
 export function copyFor(language: string) {
   const copy = language === "pt" ? pt : en;
