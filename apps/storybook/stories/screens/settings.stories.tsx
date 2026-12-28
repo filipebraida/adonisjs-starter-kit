@@ -7,7 +7,13 @@ import type { Data } from "@generated/data";
 
 import SettingsPage from "@web/app/users/ui/pages/settings";
 
-import { withoutAnimations } from "../../src/closing";
+import {
+  clickAt,
+  countVisits,
+  holdExit,
+  visited,
+  withoutAnimations,
+} from "../../src/closing";
 import {
   answer,
   answeredByHand,
@@ -647,6 +653,80 @@ export const CreatingAToken: Story = {
 
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
+    answer("accepted");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  },
+};
+
+/** The new token's form, answered at once by the story that says when, with the visits counted. */
+const tokenOnItsWayOut = {
+  ...tokenByHand,
+  beforeEach({ msw }: { msw: Msw }) {
+    const stop = tokenByHand.beforeEach({ msw });
+    const stopCounting = countVisits();
+    return () => {
+      stopCounting();
+      stop();
+    };
+  },
+} satisfies Story;
+
+/** Saved before the second press, by mouse or by keyboard: the dialog is leaving, and one token is made. */
+export const CreatingATokenOnce: Story = {
+  ...tokenOnItsWayOut,
+  async play({ canvas, userEvent }) {
+    const opener = canvas.getByRole("button", { name: "Create token" });
+    const presses = [
+      ["mouse", "mouse"],
+      ["Enter", "Enter"],
+      ["mouse", "Enter"],
+    ];
+    for (const [index, [first, second]] of presses.entries()) {
+      await userEvent.click(opener);
+      const name = await screen.findByRole("textbox");
+      await waitFor(() => expect(name).toHaveFocus());
+      await expect(name).toHaveValue("");
+      await userEvent.keyboard("CI");
+      const add = screen.getByRole("button", { name: "Add" });
+      const exit = holdExit();
+      const box = add.getBoundingClientRect();
+      if (first === "mouse") await userEvent.click(add);
+      else await userEvent.keyboard("{Enter}");
+      await waitFor(() => expect(sent).toHaveBeenCalledTimes(index + 1));
+      answer("accepted");
+      await exit.held();
+
+      if (second === "mouse") await clickAt(userEvent, box);
+      else await userEvent.keyboard("{Enter}");
+      await expect(visited).toHaveBeenCalledTimes(index + 1);
+      await exit.end();
+      await waitFor(() => expect(opener).toHaveFocus());
+      await expect(sent).toHaveBeenCalledTimes(index + 1);
+    }
+  },
+};
+
+/** Cancelled, "Add" is still in view and makes nothing. Opened again, it does. */
+export const AddingATokenAfterCancelling: Story = {
+  ...tokenOnItsWayOut,
+  async play({ canvas, userEvent }) {
+    const opener = canvas.getByRole("button", { name: "Create token" });
+    await userEvent.click(opener);
+    await userEvent.type(await screen.findByRole("textbox"), "CI");
+    const box = screen
+      .getByRole("button", { name: "Add" })
+      .getBoundingClientRect();
+    const exit = holdExit();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await exit.held();
+    await clickAt(userEvent, box);
+    await userEvent.keyboard("{Enter}");
+    await expect(visited).not.toHaveBeenCalled();
+    await exit.end();
+
+    await userEvent.click(opener);
+    await userEvent.type(await screen.findByRole("textbox"), "CI{Enter}");
+    await waitFor(() => expect(sent).toHaveBeenCalledOnce());
     answer("accepted");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   },

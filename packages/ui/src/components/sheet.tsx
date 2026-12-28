@@ -3,6 +3,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import { Dialog as SheetPrimitive } from "radix-ui";
 
 import { Button } from "@workspace/ui/components/button";
+import { LayerSurface } from "@workspace/ui/components/layer-surface";
 import { XIcon } from "lucide-react";
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -72,20 +73,23 @@ function SheetContent({
           className,
         )}
         {...props}
+        asChild
       >
-        {children}
-        {showCloseButton && (
-          <SheetPrimitive.Close data-slot="sheet-close" asChild>
-            <Button
-              variant="ghost"
-              className="absolute top-3 right-3"
-              size="icon-sm"
-            >
-              <XIcon />
-              <span className="sr-only">{closeLabel}</span>
-            </Button>
-          </SheetPrimitive.Close>
-        )}
+        <LayerSurface>
+          {children}
+          {showCloseButton && (
+            <SheetPrimitive.Close data-slot="sheet-close" asChild>
+              <Button
+                variant="ghost"
+                className="absolute top-3 right-3"
+                size="icon-sm"
+              >
+                <XIcon />
+                <span className="sr-only">{closeLabel}</span>
+              </Button>
+            </SheetPrimitive.Close>
+          )}
+        </LayerSurface>
       </SheetPrimitive.Content>
     </SheetPortal>
   );

@@ -5,6 +5,7 @@ import { AlertDialog as AlertDialogPrimitive } from "radix-ui";
 
 import { cn } from "@workspace/ui/lib/utils";
 import { Button } from "@workspace/ui/components/button";
+import { LayerSurface } from "@workspace/ui/components/layer-surface";
 
 function AlertDialog({
   ...props
@@ -46,6 +47,8 @@ function AlertDialogOverlay({
 
 function AlertDialogContent({
   className,
+  children,
+  asChild,
   size = "default",
   container,
   ...props
@@ -66,7 +69,10 @@ function AlertDialogContent({
           className,
         )}
         {...props}
-      />
+        asChild
+      >
+        <LayerSurface asChild={asChild}>{children}</LayerSurface>
+      </AlertDialogPrimitive.Content>
     </AlertDialogPortal>
   );
 }

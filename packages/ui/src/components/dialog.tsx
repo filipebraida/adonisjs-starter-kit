@@ -5,6 +5,7 @@ import { cn } from "@workspace/ui/lib/utils";
 import { Dialog as DialogPrimitive } from "radix-ui";
 
 import { Button } from "@workspace/ui/components/button";
+import { LayerSurface } from "@workspace/ui/components/layer-surface";
 import { XIcon } from "lucide-react";
 
 function Dialog({
@@ -72,20 +73,23 @@ function DialogContent({
           className,
         )}
         {...props}
+        asChild
       >
-        {children}
-        {showCloseButton && (
-          <DialogPrimitive.Close data-slot="dialog-close" asChild>
-            <Button
-              variant="ghost"
-              className="absolute top-2 right-2"
-              size="icon-sm"
-            >
-              <XIcon />
-              <span className="sr-only">{closeLabel}</span>
-            </Button>
-          </DialogPrimitive.Close>
-        )}
+        <LayerSurface>
+          {children}
+          {showCloseButton && (
+            <DialogPrimitive.Close data-slot="dialog-close" asChild>
+              <Button
+                variant="ghost"
+                className="absolute top-2 right-2"
+                size="icon-sm"
+              >
+                <XIcon />
+                <span className="sr-only">{closeLabel}</span>
+              </Button>
+            </DialogPrimitive.Close>
+          )}
+        </LayerSurface>
       </DialogPrimitive.Content>
     </DialogPortal>
   );
