@@ -364,8 +364,8 @@ importers:
         specifier: ^2.1.1
         version: 2.1.1(f528247e549f1a15dc2a02de2f20779f)
       '@filipebraida/adonis-auditing':
-        specifier: ^2.0.0
-        version: 2.0.0(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.7.0(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(luxon@3.7.2)
+        specifier: ^2.1.0
+        version: 2.1.0(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.7.0(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(luxon@3.7.2)
       '@inertiajs/core':
         specifier: ^3.12.0
         version: 3.12.0(axios@1.23.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))
@@ -497,8 +497,8 @@ importers:
         specifier: ^10.6.0
         version: 10.6.0
       '@filipebraida/eslint-config-adonis':
-        specifier: ^0.9.0
-        version: 0.9.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.3)(supports-color@10.2.2)(typescript@6.0.3)
+        specifier: ^0.11.0
+        version: 0.11.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.3)(supports-color@10.2.2)(typescript@6.0.3)
       '@japa/api-client':
         specifier: ^3.2.1
         version: 3.2.1(@japa/assert@4.2.0(@japa/runner@5.4.0))(@japa/runner@5.4.0)(supports-color@10.2.2)
@@ -1880,8 +1880,8 @@ packages:
     resolution: {integrity: sha512-3RQHgEtvL1Frl/d1cSreo7qhJ3Gk1OdNUai/CtZ8G+wYeRQnJih3s9xJ9/kgYekPQRdwgh0HXRPqMlzWGwivIQ==}
     engines: {node: ^20.19.0 || ^22.13.0 || ^23.5.0 || >=24.0.0, npm: '>=10'}
 
-  '@filipebraida/adonis-auditing@2.0.0':
-    resolution: {integrity: sha512-JdtgMw+4ha/+Z2UHsY6CaKgjo+XpUvae+joGnS+Kw3V5SUqJKiutCUEVWx9sgeqqEf52MIV/4RW375UwBsTUUQ==}
+  '@filipebraida/adonis-auditing@2.1.0':
+    resolution: {integrity: sha512-9Mxo8dh8qsFdgdo5hqAZvVwswek3IufEslVAaVHtcfRufaTeVjhOFhMfqGommDSoyvlnPMZoMObBLa2KUxgwqw==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@adonisjs/assembler': ^8.0.0
@@ -1892,8 +1892,8 @@ packages:
       '@adonisjs/assembler':
         optional: true
 
-  '@filipebraida/eslint-config-adonis@0.9.0':
-    resolution: {integrity: sha512-b1kjgUUN6h0mJpyRRISJllPt6iqGpbhyJCWYUvpGFK9KbuCRbhGZ7ke4duDltBdHNodFuDfEaZOUYdbjGbzs0w==}
+  '@filipebraida/eslint-config-adonis@0.11.0':
+    resolution: {integrity: sha512-R09ziBrGhE120t0qB31ErMDQ/xnFDpngoElwMOwR64dK58fkDBsg8o8xFPyJ1Vf/pRF55frLyXXl2ropqKl+ag==}
     engines: {node: '>=24'}
     peerDependencies:
       eslint: '>=10'
@@ -10304,7 +10304,7 @@ snapshots:
 
   '@faker-js/faker@10.6.0': {}
 
-  '@filipebraida/adonis-auditing@2.0.0(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.7.0(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(luxon@3.7.2)':
+  '@filipebraida/adonis-auditing@2.1.0(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/lucid@22.7.0(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2))(luxon@3.7.2)':
     dependencies:
       '@adonisjs/core': 7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1)
       '@adonisjs/lucid': 22.7.0(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@vinejs/vine@4.4.0)(luxon@3.7.2)(pg@8.23.1)(supports-color@10.2.2)
@@ -10313,7 +10313,7 @@ snapshots:
     optionalDependencies:
       '@adonisjs/assembler': 8.6.2(typescript@6.0.3)
 
-  '@filipebraida/eslint-config-adonis@0.9.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.3)(supports-color@10.2.2)(typescript@6.0.3)':
+  '@filipebraida/eslint-config-adonis@0.11.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.3)(supports-color@10.2.2)(typescript@6.0.3)':
     dependencies:
       '@adonisjs/eslint-ast-grep': 1.0.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
       '@adonisjs/eslint-config': 3.1.0(eslint-plugin-react-hooks@7.1.1(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2))(eslint-plugin-react@7.37.5(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2)))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.3)(supports-color@10.2.2)(typescript@6.0.3)
