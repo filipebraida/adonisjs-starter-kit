@@ -123,7 +123,7 @@
     "copy": {
       "ready": "Copiar token",
       "done": "Token copiado",
-      "failed": "Não foi possível copiar o token"
+      "failed": "Não foi possível copiar. Selecione o token e copie manualmente."
     },
     "dialogs": {
       "add": {

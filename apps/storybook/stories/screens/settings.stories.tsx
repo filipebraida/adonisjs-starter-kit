@@ -240,8 +240,8 @@ export const CopyingAToken: Story = {
     const copy = canvas.getByRole("button", { name: "Copy token" });
     copied.mockRejectedValueOnce(new Error("Denied"));
     await userEvent.click(copy);
-    await waitFor(() =>
-      expect(copy).toHaveAccessibleName("Could not copy the token"),
+    await expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Could not copy. Select the token and copy it by hand.",
     );
 
     copied.mockResolvedValueOnce(undefined);

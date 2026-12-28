@@ -1,14 +1,18 @@
 "use client";
 
 import * as React from "react";
-import { AnimatePresence, HTMLMotionProps, motion } from "motion/react";
-import { CheckIcon, CopyIcon } from "lucide-react";
+import { CheckIcon, CircleAlertIcon, CopyIcon } from "lucide-react";
 import { cva, type VariantProps } from "class-variance-authority";
 
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@workspace/ui/components/tooltip";
 import { cn } from "@workspace/ui/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center cursor-pointer rounded-md transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/65 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
+  "inline-flex items-center justify-center cursor-pointer rounded-md transition active:translate-y-px disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none shrink-0 [&_svg]:shrink-0 outline-none focus-visible:border-ring focus-visible:ring-ring/65 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive",
   {
     variants: {
       variant: {
@@ -38,18 +42,25 @@ const buttonVariants = cva(
   },
 );
 
-type CopyButtonProps = Omit<HTMLMotionProps<"button">, "children" | "onCopy"> &
+type CopyButtonProps = Omit<
+  React.ComponentProps<"button">,
+  "children" | "content" | "onCopy"
+> &
   VariantProps<typeof buttonVariants> & {
     content?: string;
+    /** How long it says it copied. A failure stays until it is tried again, left or dismissed. */
     delay?: number;
     onCopy?: (content: string) => void;
     isCopied?: boolean;
     onCopyChange?: (isCopied: boolean) => void;
-    /** Its accessible name, which an icon does not give: ready, just copied, and when it could not. */
+    /** Its accessible name, which an icon does not give: ready, and just copied. */
     label?: string;
     copiedLabel?: string;
+    /** Shown beside it: that it could not, and what to do instead. */
     failedLabel?: string;
   };
+
+const ICONS = { ready: CopyIcon, copied: CheckIcon, failed: CircleAlertIcon };
 
 function CopyButton({
   content,
@@ -58,79 +69,101 @@ function CopyButton({
   variant,
   delay = 3000,
   onClick,
+  onBlur,
   onCopy,
-  isCopied,
+  isCopied = false,
   onCopyChange,
   label = "Copy",
   copiedLabel = "Copied",
   failedLabel = "Could not copy",
   ...props
 }: CopyButtonProps) {
-  const [localIsCopied, setLocalIsCopied] = React.useState(isCopied ?? false);
-  const [failed, setFailed] = React.useState(false);
+  const [result, setResult] = React.useState<keyof typeof ICONS>("ready");
   const resetRef = React.useRef<ReturnType<typeof setTimeout>>(undefined);
-  const Icon = localIsCopied ? CheckIcon : CopyIcon;
+  // Only the last attempt answers, and none once the button is gone.
+  const attemptRef = React.useRef(0);
+  const state = isCopied ? "copied" : result;
+  const Icon = ICONS[state];
 
-  React.useEffect(() => {
-    setLocalIsCopied(isCopied ?? false);
-  }, [isCopied]);
-
-  const handleIsCopied = React.useCallback(
-    (isCopied: boolean) => {
-      setLocalIsCopied(isCopied);
-      onCopyChange?.(isCopied);
+  React.useEffect(
+    () => () => {
+      attemptRef.current += 1;
+      clearTimeout(resetRef.current);
     },
-    [onCopyChange],
+    [],
   );
 
-  const handleCopy = React.useCallback(
-    (e: React.MouseEvent<HTMLButtonElement>) => {
-      if (isCopied) return;
-      if (content) {
-        copyToClipboard(content)
-          .then(() => {
-            setFailed(false);
-            handleIsCopied(true);
-            clearTimeout(resetRef.current);
-            resetRef.current = setTimeout(() => handleIsCopied(false), delay);
-            onCopy?.(content);
-          })
-          .catch((error) => {
-            setFailed(true);
-            handleIsCopied(false);
-            clearTimeout(resetRef.current);
-            resetRef.current = setTimeout(() => setFailed(false), delay);
-            console.error("Error copying command", error);
-          });
-      }
-      onClick?.(e);
-    },
-    [isCopied, content, delay, onClick, onCopy, handleIsCopied],
-  );
+  const forgetFailure = () =>
+    setResult((current) => (current === "failed" ? "ready" : current));
+
+  async function copy(text: string) {
+    const attempt = ++attemptRef.current;
+    forgetFailure();
+    try {
+      await copyToClipboard(text);
+    } catch (error) {
+      if (attempt !== attemptRef.current) return;
+      console.error("Error copying command", error);
+      clearTimeout(resetRef.current);
+      setResult("failed");
+      onCopyChange?.(false);
+      return;
+    }
+    if (attempt !== attemptRef.current) return;
+    setResult("copied");
+    clearTimeout(resetRef.current);
+    resetRef.current = setTimeout(() => {
+      setResult("ready");
+      onCopyChange?.(false);
+    }, delay);
+    // Out of the `try`: what they throw is the consumer's, not a failure to copy.
+    onCopyChange?.(true);
+    onCopy?.(text);
+  }
 
   return (
-    <motion.button
-      data-slot="copy-button"
-      aria-label={failed ? failedLabel : localIsCopied ? copiedLabel : label}
-      whileHover={{ scale: 1.05 }}
-      whileTap={{ scale: 0.95 }}
-      className={cn(buttonVariants({ variant, size }), className)}
-      onClick={handleCopy}
-      {...props}
-    >
-      <AnimatePresence mode="wait">
-        <motion.span
-          key={localIsCopied ? "check" : "copy"}
-          data-slot="copy-button-icon"
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          exit={{ scale: 0 }}
-          transition={{ duration: 0.15 }}
+    <>
+      <Tooltip open={state === "failed"}>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            data-slot="copy-button"
+            aria-label={state === "copied" ? copiedLabel : label}
+            className={cn(buttonVariants({ variant, size }), className)}
+            onClick={(event) => {
+              // Safari does not focus a button that is clicked, and leaving it dismisses the failure.
+              event.currentTarget.focus();
+              if (isCopied) return;
+              if (content) void copy(content);
+              onClick?.(event);
+            }}
+            onBlur={(event) => {
+              forgetFailure();
+              onBlur?.(event);
+            }}
+            {...props}
+          >
+            <Icon
+              className={cn(
+                state !== "ready" && "animate-enter fade-in-0 zoom-in-50",
+              )}
+            />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent
+          side="bottom"
+          sideOffset={4}
+          collisionPadding={8}
+          onEscapeKeyDown={forgetFailure}
         >
-          <Icon />
-        </motion.span>
-      </AnimatePresence>
-    </motion.button>
+          {failedLabel}
+        </TooltipContent>
+      </Tooltip>
+      <span role="status" className="sr-only">
+        {state === "copied" && copiedLabel}
+        {state === "failed" && failedLabel}
+      </span>
+    </>
   );
 }
 
@@ -142,6 +175,7 @@ async function copyToClipboard(text: string): Promise<void> {
     return navigator.clipboard.writeText(text);
   }
 
+  const focused = document.activeElement;
   const textarea = document.createElement("textarea");
   textarea.value = text;
   textarea.setAttribute("readonly", "");
@@ -155,6 +189,7 @@ async function copyToClipboard(text: string): Promise<void> {
     if (!ok) throw new Error("execCommand copy failed");
   } finally {
     document.body.removeChild(textarea);
+    if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
   }
 }
 
