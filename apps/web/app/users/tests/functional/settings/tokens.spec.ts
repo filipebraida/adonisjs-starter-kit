@@ -3,6 +3,7 @@ import { test } from '@japa/runner'
 
 import CreateToken from '#users/actions/create_token'
 import User from '#auth/models/user'
+import { AUDIT_EVENTS } from '#auth/enums/audit_event'
 import { ROLES } from '#auth/enums/role'
 import { UserFactory } from '#auth/database/factories/user'
 import { assertForbiddenRedirect } from '#tests/helpers/http'
@@ -49,6 +50,8 @@ test.group('Endpoint /settings/tokens', (group) => {
     const tokens = await User.accessTokens.all(admin)
     assert.lengthOf(tokens, 1)
     assert.equal(tokens[0].name, 'meu-token')
+    const audit = await admin.audits().where('event', AUDIT_EVENTS.TOKEN_CREATED).firstOrFail()
+    assert.equal(audit.userId, String(admin.id))
   })
 
   test('POST rejects a short name (422)', async ({ client }) => {

@@ -1,5 +1,8 @@
-import logger from '@adonisjs/core/services/logger'
+import { DbAccessTokensProvider } from '@adonisjs/auth/access_tokens'
+import { Secret } from '@adonisjs/core/helpers'
+import emitter from '@adonisjs/core/services/emitter'
 import testUtils from '@adonisjs/core/services/test_utils'
+import db from '@adonisjs/lucid/services/db'
 import { test } from '@japa/runner'
 import sinon from 'sinon'
 
@@ -39,40 +42,113 @@ test.group('CreateToken', (group) => {
 
     const created = await new CreateToken().handle({ owner, name: 'CI Bot' })
 
+    const [token] = await User.accessTokens.all(owner)
     const audit = await owner.audits().where('event', AUDIT_EVENTS.TOKEN_CREATED).firstOrFail()
-    assert.equal(audit.newValues?.name, 'CI Bot')
-    assert.notInclude(JSON.stringify(audit.newValues), created.token)
+    assert.deepEqual(audit.newValues, { tokenId: String(token.identifier), name: 'CI Bot' })
+    assert.notInclude(JSON.stringify(audit), created.token)
   })
 
-  test('a token whose audit fails does not stay behind', async ({ assert }) => {
+  test("follows the options of the model's provider", async ({ assert }) => {
     const owner = await UserFactory.create()
-    sinon.stub(owner, 'auditCustom').rejects(new Error('audit store down'))
+    const configured = DbAccessTokensProvider.forModel(User, {
+      type: 'kit_token',
+      prefix: 'kit_',
+      expiresIn: '1 day',
+    })
+    sinon.stub(User, 'accessTokens').value(configured)
 
-    await assert.rejects(
-      () => new CreateToken().handle({ owner, name: 'CI Bot' }),
-      'audit store down'
-    )
+    const created = await new CreateToken().handle({ owner })
 
+    assert.equal(created.type, 'kit_token')
+    assert.isTrue(created.token.startsWith('kit_'))
+    const verified = await configured.verify(new Secret(created.token))
+    assert.equal(verified?.tokenableId, owner.id)
+    assert.exists(verified?.expiresAt)
+  })
+})
+
+// Committed rows: inside the global transaction a token on another connection would not show.
+test.group('CreateToken, committed', (group) => {
+  group.each.teardown(() => sinon.restore())
+
+  test('the token opens the account of its owner', async ({ assert, cleanup }) => {
+    const owner = await UserFactory.create()
+    cleanup(() => owner.delete())
+
+    const created = await new CreateToken().handle({ owner })
+
+    const verified = await User.accessTokens.verify(new Secret(created.token))
+    assert.equal(verified?.tokenableId, owner.id)
+    assert.equal(verified?.type, created.type)
+    assert.deepEqual(verified?.abilities, ['*'])
+    assert.isNull(verified?.expiresAt)
+  })
+
+  test('a token whose audit fails does not stay behind', async ({ assert, cleanup }) => {
+    const owner = await UserFactory.create()
+    cleanup(() => owner.delete())
+    const audit = sinon.stub(User.prototype, 'auditCustom').rejects(new Error('audit store down'))
+
+    await assert.rejects(() => new CreateToken().handle({ owner }), 'audit store down')
+
+    sinon.assert.calledOnce(audit)
     assert.isEmpty(await User.accessTokens.all(owner))
   })
 
-  test('a token that cannot be taken back is logged by id, and the audit error stands', async ({
+  test('a failure after both writes leaves neither the token nor its audit', async ({
     assert,
+    cleanup,
   }) => {
     const owner = await UserFactory.create()
-    sinon.stub(owner, 'auditCustom').rejects(new Error('audit store down'))
-    sinon.stub(User.accessTokens, 'delete').rejects(new Error('token store down'))
-    const log = sinon.stub(logger, 'error')
-
-    await assert.rejects(
-      () => new CreateToken().handle({ owner, name: 'CI Bot' }),
-      'audit store down'
+    cleanup(() => owner.delete())
+    const written: Record<string, unknown[]> = {}
+    // Raised once the token and its audit row are written: only a rollback undoes them.
+    cleanup(
+      emitter.on('audit:created', async ({ audit }) => {
+        const { tokenId } = audit.newValues!
+        const client = audit.$trx ?? db
+        written.tokens = await client.from('auth_access_tokens').where('id', tokenId).select('id')
+        written.audits = await client.from('audits').where('id', audit.id).select('id')
+        written.visibleOutside = await User.accessTokens.all(owner)
+        throw new Error('fails after the writes')
+      })
     )
 
-    const [token] = await User.accessTokens.all(owner)
-    const [fields] = log.firstCall.args as unknown as [Record<string, unknown>]
-    assert.deepEqual(Object.keys(fields).sort(), ['err', 'tokenId', 'userId'])
-    assert.equal(fields.tokenId, String(token.identifier))
-    assert.equal(fields.userId, owner.id)
+    await assert.rejects(() => new CreateToken().handle({ owner }), 'fails after the writes')
+
+    assert.lengthOf(written.tokens, 1)
+    assert.lengthOf(written.audits, 1)
+    assert.isEmpty(await User.accessTokens.all(owner))
+    assert.isEmpty(await owner.audits().where('event', AUDIT_EVENTS.TOKEN_CREATED))
+    assert.isEmpty(written.visibleOutside)
+  })
+
+  test('one that fails takes nothing from another created at once', async ({ assert, cleanup }) => {
+    const owner = await UserFactory.create()
+    cleanup(() => owner.delete())
+    cleanup(
+      emitter.on('audit:created', ({ audit }) => {
+        if (audit.newValues?.name === 'doomed') throw new Error('fails after the writes')
+      })
+    )
+
+    const results = await Promise.allSettled(
+      ['doomed', 'kept'].map((name) => new CreateToken().handle({ owner, name }))
+    )
+
+    assert.deepEqual(
+      results.map(({ status }) => status),
+      ['rejected', 'fulfilled']
+    )
+    const tokens = await User.accessTokens.all(owner)
+    const audits = await owner.audits().where('event', AUDIT_EVENTS.TOKEN_CREATED)
+    assert.deepEqual(
+      tokens.map(({ name }) => name),
+      ['kept']
+    )
+    assert.deepEqual(
+      audits.map(({ newValues }) => newValues),
+      [{ tokenId: String(tokens[0].identifier), name: 'kept' }]
+    )
   })
 })

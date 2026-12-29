@@ -1,4 +1,6 @@
-import logger from '@adonisjs/core/services/logger'
+import { DbAccessTokensProvider } from '@adonisjs/auth/access_tokens'
+import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 
 import { AUDIT_EVENTS } from '#auth/enums/audit_event'
 import User from '#auth/models/user'
@@ -14,26 +16,22 @@ export interface CreatedToken {
 }
 
 /**
- * Creates an API token for its owner and audits it. The secret is returned
- * here once and never stored in clear. The provider writes on a connection of
- * its own, so this is a compensation and not a transaction: when the audit
- * fails the token is deleted, and one that could not be deleted is logged. Its
- * secret was never handed out either way.
+ * Creates an API token for its owner and audits it, both or neither. The
+ * secret is returned here once, after the commit, and never stored in clear.
  */
 export default class CreateToken {
   async handle(input: CreateTokenInput): Promise<CreatedToken> {
-    const token = await User.accessTokens.create(input.owner, undefined, {
-      name: input.name ?? 'Secret Token',
-    })
-
-    try {
-      await input.owner.auditCustom(AUDIT_EVENTS.TOKEN_CREATED, {
-        new: { tokenId: String(token.identifier), name: token.name },
+    const token = await db.transaction(async (trx) => {
+      // An instance of its own: the caller's may be in use by another transaction.
+      const owner = await User.query({ client: trx }).where('id', input.owner.id).firstOrFail()
+      const created = await this.tokensOn(trx).create(owner, undefined, {
+        name: input.name ?? 'Secret Token',
       })
-    } catch (error) {
-      await this.takeBack(input.owner, token.identifier)
-      throw error
-    }
+      await owner.auditCustom(AUDIT_EVENTS.TOKEN_CREATED, {
+        new: { tokenId: String(created.identifier), name: created.name },
+      })
+      return created
+    })
 
     return {
       type: token.type,
@@ -41,15 +39,13 @@ export default class CreateToken {
     }
   }
 
-  /** Never throws: the failure that matters to the caller is the audit's. */
-  private async takeBack(owner: User, tokenId: string | number | BigInt) {
-    try {
-      await User.accessTokens.delete(owner, tokenId)
-    } catch (error) {
-      logger.error(
-        { err: error, userId: owner.id, tokenId: String(tokenId) },
-        'an API token was left without its audit row'
-      )
+  /** `User.accessTokens`, with its options, on the transaction: the provider has no public way to take one. */
+  private tokensOn(trx: TransactionClientContract) {
+    class TransactionTokens extends DbAccessTokensProvider<typeof User> {
+      protected async getDb() {
+        return trx
+      }
     }
+    return new TransactionTokens(User.accessTokens['options'])
   }
 }
