@@ -105,6 +105,25 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
+/** What is read, between the header and the footer. With nothing in it to focus, the keyboard scrolls it only if it takes the focus itself. */
+function SheetBody({
+  className,
+  ...props
+}: React.ComponentProps<"div"> & { "aria-label": string }) {
+  return (
+    <div
+      data-slot="sheet-body"
+      role="region"
+      tabIndex={0}
+      className={cn(
+        "min-h-0 flex-1 overflow-y-auto px-4 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
 function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -150,6 +169,7 @@ export {
   SheetClose,
   SheetContent,
   SheetHeader,
+  SheetBody,
   SheetFooter,
   SheetTitle,
   SheetDescription,

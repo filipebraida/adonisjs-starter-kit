@@ -4,6 +4,7 @@ import { Button } from '@workspace/ui/components/button'
 import { KeyValue, KeyValueList } from '@workspace/ui/components/key-value'
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -42,55 +43,59 @@ export function ActivityDetails({ audit, actorName }: ActivityDetailsProps) {
             <SheetDescription>{t('users.activity.details.description')}</SheetDescription>
           </div>
         </SheetHeader>
-        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 pb-4">
-          <KeyValueList>
-            <KeyValue label={t('users.activity.table.columns.when')}>
-              {formatDateTime(audit.createdAt, language)}
-            </KeyValue>
-            <KeyValue label={t('users.activity.table.columns.actor')}>
-              {actorName}
-              {audit.impersonatedBy !== null && (
-                <div className="font-normal text-muted-foreground">
-                  {t('users.activity.table.impersonated_by', {
-                    name: audit.impersonatedBy.name ?? `#${audit.impersonatedBy.id}`,
-                  })}
-                </div>
+        <SheetBody aria-label={t('users.activity.details.title')}>
+          <div className="flex flex-col gap-6 pb-4">
+            <KeyValueList>
+              <KeyValue label={t('users.activity.table.columns.when')}>
+                {formatDateTime(audit.createdAt, language)}
+              </KeyValue>
+              <KeyValue label={t('users.activity.table.columns.actor')}>
+                {actorName}
+                {audit.impersonatedBy !== null && (
+                  <div className="font-normal text-muted-foreground">
+                    {t('users.activity.table.impersonated_by', {
+                      name: audit.impersonatedBy.name ?? `#${audit.impersonatedBy.id}`,
+                    })}
+                  </div>
+                )}
+              </KeyValue>
+              <KeyValue label={t('users.activity.table.columns.event')}>
+                {t(`users.activity.events.${audit.event}`)}
+              </KeyValue>
+              <KeyValue label={t('users.activity.table.columns.target')}>
+                {audit.auditableType} #{audit.auditableId}
+              </KeyValue>
+              {audit.ipAddress !== null && (
+                <KeyValue label={t('users.activity.details.ip_address')}>
+                  {audit.ipAddress}
+                </KeyValue>
               )}
-            </KeyValue>
-            <KeyValue label={t('users.activity.table.columns.event')}>
-              {t(`users.activity.events.${audit.event}`)}
-            </KeyValue>
-            <KeyValue label={t('users.activity.table.columns.target')}>
-              {audit.auditableType} #{audit.auditableId}
-            </KeyValue>
-            {audit.ipAddress !== null && (
-              <KeyValue label={t('users.activity.details.ip_address')}>{audit.ipAddress}</KeyValue>
-            )}
-            {audit.url !== null && (
-              <KeyValue label={t('users.activity.details.page')}>{audit.url}</KeyValue>
-            )}
-            {audit.userAgent !== null && (
-              <KeyValue label={t('users.activity.details.browser')}>{audit.userAgent}</KeyValue>
-            )}
-          </KeyValueList>
+              {audit.url !== null && (
+                <KeyValue label={t('users.activity.details.page')}>{audit.url}</KeyValue>
+              )}
+              {audit.userAgent !== null && (
+                <KeyValue label={t('users.activity.details.browser')}>{audit.userAgent}</KeyValue>
+              )}
+            </KeyValueList>
 
-          <section className="grid gap-2">
-            <h3 className="font-medium">{t('users.activity.details.changes')}</h3>
-            {audit.changes.length === 0 && (
-              <p className="text-muted-foreground">{t('users.activity.table.no_changes')}</p>
-            )}
-            {audit.changes.map((change) => (
-              <ValueChange
-                key={change.field}
-                full
-                field={change.field}
-                from={change.old}
-                to={change.new}
-                emptyLabel={t('users.activity.table.empty_value')}
-              />
-            ))}
-          </section>
-        </div>
+            <section className="grid gap-2">
+              <h3 className="font-medium">{t('users.activity.details.changes')}</h3>
+              {audit.changes.length === 0 && (
+                <p className="text-muted-foreground">{t('users.activity.table.no_changes')}</p>
+              )}
+              {audit.changes.map((change) => (
+                <ValueChange
+                  key={change.field}
+                  full
+                  field={change.field}
+                  from={change.old}
+                  to={change.new}
+                  emptyLabel={t('users.activity.table.empty_value')}
+                />
+              ))}
+            </section>
+          </div>
+        </SheetBody>
       </SheetContent>
     </Sheet>
   )

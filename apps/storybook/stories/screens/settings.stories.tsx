@@ -24,7 +24,7 @@ import {
 import { deletes } from "../../src/confirmation";
 import { helpRoutes } from "../../src/help_server";
 import { inertiaPage, inertiaRoute, SIGNED_IN } from "../../src/inertia_page";
-import { ON_A_PHONE, walk } from "../../src/keyboard_focus";
+import { ON_A_PHONE, pressKey, walk } from "../../src/keyboard_focus";
 
 const TOKENS = [
   {
@@ -869,6 +869,49 @@ export const ClosingWithTheKeyboardAndNoAnimation: Story = {
   beforeEach({ msw }) {
     msw.use(...helpRoutes(SIGNED_IN.admin.helpArticles));
     return withoutAnimations();
+  },
+};
+
+/** An article with nothing to focus in it, longer than a phone: opened, read to the end and closed by keyboard. */
+export const ReadingTheHelpOnAPhone: Story = {
+  ...ON_A_PHONE,
+  render: () => page("admin", { tokens: TOKENS }),
+  async play({ canvas }) {
+    // Only the tests can press the browser's keys.
+    if (import.meta.env.MODE !== "test") return;
+    const opener = canvas.getAllByRole("button", {
+      name: "Help for this screen",
+    })[2];
+    opener.focus();
+    await pressKey("{Enter}");
+    // The focus is there while the article loads, and stays when it arrives.
+    const article = await screen.findByRole("region", {
+      name: "Linked accounts",
+    });
+    await expect(article).toHaveFocus();
+    await expect(article.querySelector("a, button")).toBeNull();
+
+    await pressKey("{ArrowDown}");
+    await waitFor(() => expect(article.scrollTop).toBeGreaterThan(0));
+    await pressKey("{End}");
+    const end = article.scrollHeight - article.clientHeight;
+    await expect(end).toBeGreaterThan(0);
+    await waitFor(() =>
+      expect(Math.abs(article.scrollTop - end)).toBeLessThan(1),
+    );
+
+    const panel = within(screen.getByRole("dialog"));
+    await pressKey("{Tab}");
+    await expect(
+      panel.getByRole("link", { name: "Open the page" }),
+    ).toHaveFocus();
+    await pressKey("{Tab}");
+    await expect(panel.getByRole("button", { name: "Close" })).toHaveFocus();
+    await pressKey("{Tab}");
+    await expect(article).toHaveFocus();
+    await pressKey("{Escape}");
+    await waitFor(() => expect(article).not.toBeInTheDocument());
+    await waitFor(() => expect(opener).toHaveFocus());
   },
 };
 

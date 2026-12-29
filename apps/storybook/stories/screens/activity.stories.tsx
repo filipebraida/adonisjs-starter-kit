@@ -7,6 +7,12 @@ import ActivityPage from "@web/app/users/ui/pages/activity";
 
 import { helpRoutes } from "../../src/help_server";
 import { inertiaPage, SIGNED_IN } from "../../src/inertia_page";
+import {
+  ON_A_PHONE,
+  pictureOf,
+  pressKey,
+  strongChange,
+} from "../../src/keyboard_focus";
 
 type Row = ComponentProps<typeof ActivityPage>["audits"]["data"][number];
 
@@ -173,6 +179,42 @@ export const Details: Story = {
     await userEvent.click(open);
     await waitFor(() =>
       expect(screen.getByRole("dialog", { name: "Details" })).toBeVisible(),
+    );
+  },
+};
+
+/** On a phone the event does not fit: the keyboard reaches what scrolls, sees it there and reads to the end. */
+export const DetailsByKeyboardOnAPhone: Story = {
+  ...ON_A_PHONE,
+  render: activity([...LONG, ...ROWS]),
+  async play({ canvas }) {
+    // Only the tests can press the browser's keys.
+    if (import.meta.env.MODE !== "test") return;
+    canvas.getAllByRole("button", { name: "See details" })[1].focus();
+    await pressKey("{Enter}");
+    const panel = await screen.findByRole("dialog", { name: "Details" });
+    await Promise.all(panel.getAnimations().map(({ finished }) => finished));
+    const event = within(panel).getByRole("region", { name: "Details" });
+    const close = within(panel).getByRole("button", { name: "Close" });
+    const end = event.scrollHeight - event.clientHeight;
+    await expect(end).toBeGreaterThan(0);
+    await expect(event).toHaveFocus();
+
+    await pressKey("{Tab}");
+    await expect(close).toHaveFocus();
+    const atRest = await pictureOf(event);
+    await pressKey("{Tab}");
+    await expect(event).toHaveFocus();
+    // A line of one pixel around it, at 3:1 over what was there.
+    await expect(strongChange(atRest, await pictureOf(event))).toBeGreaterThan(
+      2 * (event.offsetWidth + event.offsetHeight),
+    );
+
+    await pressKey("{ArrowDown}");
+    await waitFor(() => expect(event.scrollTop).toBeGreaterThan(0));
+    await pressKey("{End}");
+    await waitFor(() =>
+      expect(Math.abs(event.scrollTop - end)).toBeLessThan(1),
     );
   },
 };

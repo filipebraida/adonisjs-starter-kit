@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@workspace/ui/components/button'
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetFooter,
@@ -86,6 +87,7 @@ export function HelpPanel({
     if (shown?.read && section) scrollTo(section)
   }, [shown, section, scrollTo])
 
+  const title = shown?.read?.article.title ?? t('help.title')
   const page = urlFor('help.show', { space, article })
 
   return (
@@ -95,11 +97,11 @@ export function HelpPanel({
         <SheetHeader>
           {/* Clear of the close button, which sits in the header's corner. */}
           <div className="pr-8">
-            <SheetTitle>{shown?.read?.article.title ?? t('help.title')}</SheetTitle>
+            <SheetTitle>{title}</SheetTitle>
             <SheetDescription>{shown?.read?.article.summary}</SheetDescription>
           </div>
         </SheetHeader>
-        <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto px-4">
+        <SheetBody ref={bodyRef} aria-label={title}>
           {shown?.read && (
             <Markdown variant="document" imageUrl={imageUrl}>
               {shown.read.markdown}
@@ -117,7 +119,7 @@ export function HelpPanel({
               <Skeleton className="h-4 w-5/6" />
             </div>
           )}
-        </div>
+        </SheetBody>
         <SheetFooter>
           <Button variant="outline" asChild>
             <a href={section ? `${page}#${section}` : page} target="_blank" rel="noreferrer">
