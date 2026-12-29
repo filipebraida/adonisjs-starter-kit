@@ -57,6 +57,7 @@ A screen is one step of someone's task. Before drawing it, know the step before 
 
 - It shows where something came from or that a tap was heard. Nobody waits for it.
 - Short, shorter out than in, none on what is done by keyboard all day, none on rows that search or paging replace.
+- What is leaving takes no click and no key.
 - Content already on screen stays while the new one loads.
 - `prefers-reduced-motion` removes movement, not information.
 
@@ -76,7 +77,7 @@ WCAG 2.2 AA is the floor, in both themes: 4.5:1 for text, 3:1 for the edge of a 
 
 `pnpm storybook`, port 6006.
 
-- **Foundations / Overview:** colour, type, spacing, icons, writing.
+- **Foundations / Overview:** colour, type, spacing, icons, motion, writing.
 - **Forms / Rules**, then Inputs, Shapes, Field, Button, Actions.
 - **Content / List page, States, Toasts:** how a list is laid out, what each state says.
 - **Screens:** the real pages, one story per state.

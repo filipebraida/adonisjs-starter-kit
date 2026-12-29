@@ -64,7 +64,7 @@ export async function clickAt(userEvent: User, box: DOMRect) {
   );
 }
 
-/** No layer is animated, as it may be for who asks for less motion: it is gone at once. */
+/** No layer is animated, as in a product that turns animations off: it is gone at once. */
 export function withoutAnimations() {
   const style = document.createElement("style");
   style.textContent = "* { animation: none !important; }";

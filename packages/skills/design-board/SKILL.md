@@ -55,7 +55,7 @@ Read `stories/foundations/foundations.mdx`, `stories/forms/rules.mdx` and `stori
 
 1. A page of the app with the same shape (copy it: the users list, settings, roles, the help index), or the example that `references/screens.md` names for the task.
 2. `#core/ui/*` wrappers: `Main` (`full` / `column` / `reading`), `Heading`, `SettingsSection`, `DataTable`, `Form`/`Field`, `HelpLink`.
-3. `@workspace/ui/*` primitives with their variants (`Button`, `Card`, `Empty`, `Segmented`, `Sheet`, `Dialog`, `Badge`…).
+3. `@workspace/ui/*` primitives with their variants (`Button`, `Card`, `Empty`, `Segmented`, `Sheet`, `Dialog`, `CopyButton`…).
 
 What has no match may be a composition, a variant or a new piece: `references/visual.md` says which. A **missing piece** is added to `packages/ui` (or `#core/ui`) with a story under `stories/forms` or `stories/content` first, then used. A different shape of an existing piece is a variant there, never a `className` on the page.
 
@@ -85,10 +85,9 @@ Only after approval, which covers the screens and not the rules still open: conf
 ## Repo refs
 
 - Board config: `apps/storybook/.storybook/{main.ts,preview.tsx}`; tests: `apps/storybook/vitest.config.ts`.
-- Helpers: `apps/storybook/src/inertia_page.tsx` (`inertiaPage`, `inertiaRoute`, `SIGNED_IN`, `OwnProps`), `src/help_server.ts`.
+- Helpers: `apps/storybook/src/inertia_page.tsx` (`inertiaPage`, `inertiaRoute`, `SIGNED_IN`, `OwnProps`), `src/help_server.ts`; for what closes or moves, `src/closing.ts` and `src/reduced_motion.ts`.
 - How it should look, and giving a derived project its own look: `references/visual.md`.
 - What the product values: `DESIGN.md`. Kinds of screen, surfaces, way back: `references/screens.md`. A task across screens, and what of the example belongs in the app: `references/journeys.md`.
-- Rules: `stories/foundations/foundations.mdx`, `stories/forms/rules.mdx`, `stories/content/list_page.stories.tsx`.
 - Screens: `stories/screens/users_index.stories.tsx` (fake server + a `play`), `settings.stories.tsx` (a `post` answered), `help.stories.tsx`.
 
 ## Anti-patterns

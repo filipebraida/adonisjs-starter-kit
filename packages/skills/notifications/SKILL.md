@@ -66,7 +66,7 @@ Count independent reactions, not channels. Password reset schedules one workflow
 
 ## Toasts
 
-- **Browser**: `import { toast } from '#core/ui/app/toast'`, the kit's one re-export, then `toast.success(title, { description })` (`app/users/ui/components/profile_form.tsx`). Never the package's path in a page, never markup of your own, never a second `<Toaster>`: a page-modal gets the root one, which stays usable above it. Its look changes through the tokens (`--color-toast-*`, `--radius-toast`).
+- **Browser**: `import { toast } from '#core/ui/app/toast'`, the kit's one re-export, then `toast.success(title, { description })` (`app/users/ui/components/profile_form.tsx`). Never the package's path in a page, never markup of your own, never a second `<Toaster>`: a page-modal gets the root one, which stays usable above it. Its look changes through the tokens (`--color-toast-*`, `--radius-toast`), its place in `core/ui/components/toaster.tsx`.
 - **Two ways from the server, never both for one message**:
   - `session.flash('error' | 'success', text)`, already translated: the guest forms show it inline, and the signed-in shells toast it through `useFlashToasts()`.
   - `ctx.toast.*` for the rest: a **translation key** with `.values({ ... })` (not `ctx.i18n.t(...)`, which would be translated twice), a description, an action, a JSON answer. Canonical: `app/auth/exceptions/role_has_members_exception.ts`.

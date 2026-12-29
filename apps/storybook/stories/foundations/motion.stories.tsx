@@ -60,7 +60,7 @@ function Reduced() {
   );
 }
 
-/** Each kind of layer, as it really moves; with less motion, it only fades. */
+/** The layers of Radix, as they really move; with less motion, they only fade. */
 export const Pace: Story = {
   render: () => (
     <main className="grid justify-items-start gap-8 p-8">

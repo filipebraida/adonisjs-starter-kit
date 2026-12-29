@@ -100,13 +100,15 @@ Each size has one role. Use the role, not a size picked by eye.
 
 ## Motion
 
-It says where something came from. Nobody waits for it. See **Foundations / Motion**.
+See it in **Foundations / Motion**.
 
 - A piece brings its own motion: a screen never picks a duration or a curve.
 - What opens takes `--motion-enter`, across the screen `--motion-panel`; what leaves takes `--motion-leave`, shorter.
 - Rows, filters, counts, tabs and pages change at once.
-- For who asks for less motion, a layer only fades. Never take its animation away: Radix waits for its end to
-  unmount, and the layer would stay over the page.
+- For who asks for less motion, no layer slides or grows. Menus, dialogs, sheets and toasts still fade; a page-modal
+  and the sidebar change at once.
+- Never take the animation away from a Radix layer: Radix waits for its end to unmount, and the layer would stay over
+  the page.
 
 ## Writing
 

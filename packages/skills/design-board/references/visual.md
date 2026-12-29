@@ -28,10 +28,10 @@ Work down, and stop at the first that serves:
 1. **Another variant or another piece** already does it. Look on the board before concluding that none does.
 2. **A composition:** existing pieces in a new order. It lives in the module that needs it.
 3. **A variant** in `packages/ui`: same behaviour, another role, and the role has a name that is not a colour or a size ("quiet", not "gray"). Story first.
-4. **A new piece:** another behaviour. Story first.
+4. **A new piece:** another behaviour. Story first. A new dialog or panel is built on `Dialog`, `AlertDialog` or `Sheet`: the focus, the motion and a close that takes no more action come with them.
 5. **A token:** last. Only when several pieces must change together with the brand and no existing one moves them.
 
-A `className` on the page may place a piece (width, grid, order). When it changes colour, height, radius, font size or shadow, you are at step 3. A literal colour (`#…`, `oklch()`, `text-red-600`, `text-white`) or `text-[13px]` is never the answer.
+A `className` on the page may place a piece (width, grid, order). When it changes colour, height, radius, font size, shadow or motion, you are at step 3. A literal colour (`#…`, `oklch()`, `text-red-600`, `text-white`) or `text-[13px]` is never the answer.
 
 ## Contrast
 
@@ -53,6 +53,7 @@ In this order; each step is smaller when the one before is settled.
 | Type                 | `globals.css`; the font's package in `packages/ui`                                                                                            | the family, the scale, the page title                        | `Heading` and the pages                         |
 | Geometry             | `globals.css`: `--radius`                                                                                                                     | one value                                                    | `rounded-*` in the pieces                       |
 | Density              | `globals.css`: `--control-height`, `--spacing`                                                                                                | one or both                                                  | the 44px on touch                               |
+| Pace                 | `globals.css`: `--motion-*`                                                                                                                   | the three times and the curve                                | `prefers-reduced-motion`                        |
 | Surfaces             | `globals.css`: `--background`, `--card`, `--border`, `--shadow-card`                                                                          | the grounds, a hairline or a shadow                          | `Card`, `Alert`, `DataTable`                    |
 | Navigation           | `core/ui/app/navigation.ts`; the shell, for another shape                                                                                     | destinations; which shell a page imports ([[layout-shells]]) | the pages' content                              |
 | Theme at first visit | `core/ui/app/app.tsx` (`defaultTheme`) and the script in `inertia_layout.edge`                                                                | both together, or the first paint shows the other theme      | `ThemeProvider`, the choice already saved       |

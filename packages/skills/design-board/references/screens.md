@@ -69,7 +69,6 @@ Stop at the first yes. The number of fields is not a criterion: what counts is h
 - **Irreversible:** `ConfirmDialog` with `destructive`, saying what is lost, sent by `useConfirmedRequest`. Never a popover.
 - **Tabs** are parts of the same record; steps in order are not tabs.
 - **Accordion** hides what most people never open, never a required field.
-- **On touch**, a short task comes from the bottom of the screen; a panel becomes a page.
 
 ## The way back
 
