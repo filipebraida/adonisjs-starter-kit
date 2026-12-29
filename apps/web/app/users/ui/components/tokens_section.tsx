@@ -63,7 +63,12 @@ export function TokensSection({ tokens, newToken, canCreate }: Props) {
             {t('users.tokens.dialogs.generated.description')}
           </p>
           <div className="flex gap-2">
-            <Input value={revealed.value} readOnly className="font-mono text-xs" />
+            <Input
+              aria-label={t('users.tokens.dialogs.generated.title')}
+              value={revealed.value}
+              readOnly
+              className="font-mono text-xs"
+            />
             <CopyButton
               content={revealed.value}
               label={t('users.tokens.copy.ready')}

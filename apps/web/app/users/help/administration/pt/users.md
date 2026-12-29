@@ -14,6 +14,8 @@ O convite segue este caminho:
 
 ```mermaid
 flowchart LR
+  accTitle: O caminho de um convite
+  accDescr: Você convida, a conta é criada, o e-mail de boas-vindas é enviado, a pessoa cria a senha e entra.
   A[Você convida] --> B[Conta criada]
   B --> C[E-mail de boas-vindas]
   C --> D[Ela cria a senha]
