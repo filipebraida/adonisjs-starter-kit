@@ -6,7 +6,8 @@ import viteConfig from "./vite.config";
 
 /**
  * Every story is a test, rendered in a real Chromium: it fails when the story
- * throws, its `play` fails, or a page logs an error. `pnpm test` here, and CI.
+ * throws, its `play` fails, a page logs an error, or axe finds a WCAG A or AA
+ * violation on the screen it ends on. `pnpm test` here, and CI.
  */
 export default mergeConfig(
   viteConfig,

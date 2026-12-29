@@ -14,6 +14,8 @@ An invitation goes this way:
 
 ```mermaid
 flowchart LR
+  accTitle: The path of an invitation
+  accDescr: You invite, the account is created, the welcome email goes out, they set a password and they sign in.
   A[You invite] --> B[Account created]
   B --> C[Welcome email]
   C --> D[They set a password]

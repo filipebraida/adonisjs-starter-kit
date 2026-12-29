@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useId } from 'react'
 import { Link } from '@inertiajs/react'
 import { Monitor, Moon, Sun } from 'lucide-react'
 
@@ -26,6 +26,7 @@ const THEMES = [
 
 export function NavUser({ user, role, options }: NavUserProps) {
   const allows = useAllows()
+  const nameId = useId()
   const visibleGroups = options
     .map((group) => group.filter((option) => allows(option.can)))
     .filter((group) => group.length > 0)
@@ -35,13 +36,19 @@ export function NavUser({ user, role, options }: NavUserProps) {
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label={user.fullName ?? user.email}
           className="touch-target cursor-pointer rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/65"
         >
-          <UserAvatar user={user} />
+          {/* The initials stand in for the picture, not for a label: the button's name is the person's. */}
+          <span aria-hidden>
+            <UserAvatar user={user} />
+          </span>
+          <span id={nameId} className="sr-only">
+            {user.fullName ?? user.email}
+          </span>
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-56" side="bottom" align="end">
+      {/* Named by the trigger, the menu would read its hidden initials too. */}
+      <DropdownMenuContent className="w-56" side="bottom" align="end" aria-labelledby={nameId}>
         <div className="text-muted-foreground">
           <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
             <UserAvatar user={user} />

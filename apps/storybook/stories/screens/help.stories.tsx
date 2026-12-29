@@ -71,7 +71,13 @@ export const IndexEmpty: Story = {
 };
 
 /** The invitation diagram, an alert and a picture. */
-export const ArticleWithDiagram = article("admin", "administration", "users");
+export const ArticleWithDiagram: Story = {
+  ...article("admin", "administration", "users"),
+  async play({ canvas }) {
+    // The diagram is drawn after the page: the story ends with it on screen.
+    await canvas.findByRole("img", { name: "The path of an invitation" });
+  },
+};
 
 /** Shown large and closed, a picture gives the keyboard back to itself. */
 export const ClosingAPicture: Story = {

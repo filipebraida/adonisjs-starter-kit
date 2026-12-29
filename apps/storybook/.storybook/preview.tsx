@@ -206,6 +206,17 @@ const preview: Preview = {
       },
     },
     layout: "fullscreen",
+    // The tests fail on what WCAG 2.2 A and AA ask for; the board's panel also
+    // shows axe's best practices, which fail nothing.
+    a11y:
+      import.meta.env.MODE === "test"
+        ? {
+            test: "error",
+            options: {
+              runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+            },
+          }
+        : { test: "todo" },
     controls: { expanded: true },
   },
 };
