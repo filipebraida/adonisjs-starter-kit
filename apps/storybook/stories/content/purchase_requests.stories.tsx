@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, waitFor } from "storybook/test";
 
 import { inertiaPage } from "../../src/inertia_page";
+import { ON_A_PHONE, walk } from "../../src/keyboard_focus";
 import RequestsScreen from "./purchase_requests_screen";
 
 const meta = {
@@ -51,6 +52,19 @@ const openConfirmation: Story["play"] = async ({ canvas, userEvent }) => {
 };
 
 export const Default: Story = {};
+
+/** On a phone what takes the focus stops above the tab bar. */
+export const ByKeyboardOnAPhone: Story = {
+  ...ON_A_PHONE,
+  async play({ canvas }) {
+    // Only the tests can press the browser's Tab.
+    if (import.meta.env.MODE !== "test") return;
+    const tabBar = canvas.getByRole("navigation", { name: "Main navigation" });
+    const { stops, ...covered } = await walk(tabBar);
+    await expect(stops.length).toBeGreaterThan(10);
+    await expect(covered).toEqual({ hidden: [], cut: [] });
+  },
+};
 
 /** The amount refused: the error takes the place of the hint, under its field. */
 export const FormRefused: Story = { play: openForm };
