@@ -49,7 +49,7 @@ export default function AuthenticatedLayout({
     <>
       <div className="h-svh flex flex-col overflow-hidden">
         <ImpersonationBanner />
-        <div className="border-b shrink-0">
+        <div data-shell-header className="border-b shrink-0">
           <div className="mx-auto flex h-16 items-center px-4 md:px-6 max-w-7xl">
             <AppLogo />
 

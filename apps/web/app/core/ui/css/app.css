@@ -3,6 +3,7 @@
 @import 'adonis-inertia-notifications/theme.css';
 @import 'adonis-inertia-notifications/shadcn.css';
 @import './page_modal.css';
+@import './toasts.css';
 
 /* The Toaster's classes live in the package's built client, in this app's node_modules. */
 @source '../../../../node_modules/adonis-inertia-notifications/build/src/client';

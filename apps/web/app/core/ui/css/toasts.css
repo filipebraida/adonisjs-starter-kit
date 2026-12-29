@@ -1,0 +1,24 @@
+/*
+ * On the widths where `components/toaster.tsx` shows the toasts at the top (the same limit
+ * is there), they stay below the shell's header, wherever the impersonation banner leaves
+ * it. A page without a shell has no such header, and only the 1rem stays.
+ */
+[data-shell-header] {
+  anchor-name: --shell-header;
+}
+@media (width < 64rem) {
+  :root {
+    /* Without anchor positioning: the header's 4rem, as if there were no banner. */
+    --toast-offset-top: 5rem;
+  }
+  @supports (top: anchor(bottom)) {
+    :root {
+      --toast-offset-top: calc(anchor(--shell-header bottom, 0px) + 1rem);
+    }
+  }
+  /* The toasts move into these: a modal covers the header, the bell's panel starts right below it. */
+  dialog,
+  [popover][role='dialog'] {
+    --toast-offset-top: initial;
+  }
+}

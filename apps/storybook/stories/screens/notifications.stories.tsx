@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { delay, http, HttpResponse } from "msw";
+import { toast } from "adonis-inertia-notifications/react";
 import { expect, screen, waitFor, within } from "storybook/test";
 
 import NotificationsPage from "@web/app/notifications/ui/pages/index";
@@ -389,6 +390,15 @@ const shows = (element: HTMLElement) =>
 const meta = {
   title: "Screens/Notifications",
   parameters: {
+    viewport: {
+      options: {
+        tablet: {
+          name: "Tablet",
+          styles: { width: "768px", height: "1024px" },
+          type: "tablet",
+        },
+      },
+    },
     docs: {
       description: {
         component:
@@ -633,6 +643,25 @@ export const BellOpen: Story = {
       expect(panel.queryByText("Grace asked to join the team")).toBeNull(),
     );
     await shows(await panel.findByText("Your password was changed"));
+  },
+};
+
+/** A toast that shows at the top stays above the open bell's tabs. */
+export const BellOpenUnderAToast: Story = {
+  ...BellClosed,
+  globals: { viewport: { value: "tablet" } },
+  async play({ canvas, userEvent }) {
+    toast.error("The page has expired", { duration: null });
+    const panel = await openBell(canvas, userEvent);
+    const tab = await panel.findByRole("tab", { name: /^All/ });
+    const shown = await panel.findByText("The page has expired", {
+      selector: "li *",
+    });
+    await waitFor(() =>
+      expect(
+        shown.closest("li")!.getBoundingClientRect().bottom,
+      ).toBeLessThanOrEqual(tab.getBoundingClientRect().top),
+    );
   },
 };
 

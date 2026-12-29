@@ -78,7 +78,10 @@ export function PurchaseShell({
           </SidebarContent>
         </Sidebar>
         <SidebarInset className="overflow-hidden">
-          <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 md:px-6">
+          <header
+            data-shell-header
+            className="flex h-16 shrink-0 items-center gap-2 border-b px-4 md:px-6"
+          >
             {backTo && (
               <Button variant="ghost" className="-ms-2 md:hidden" asChild>
                 <Link href={backTo.href}>

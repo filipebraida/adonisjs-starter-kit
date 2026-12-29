@@ -6,19 +6,39 @@ import {
   Toaster,
 } from "adonis-inertia-notifications/react";
 import { http, HttpResponse } from "msw";
-import { expect, screen, userEvent, waitFor } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import MorePage from "@web/app/core/ui/pages/more";
+import CreateUserPage from "@web/app/users/ui/pages/create";
 
 import { inertiaPage } from "../../src/inertia_page";
 
 const meta = {
   title: "Content/Toasts",
   parameters: {
+    viewport: {
+      options: {
+        phone: {
+          name: "Phone",
+          styles: { width: "360px", height: "640px" },
+          type: "mobile",
+        },
+        narrow: {
+          name: "Widest with a tab bar",
+          styles: { width: "1023px", height: "768px" },
+          type: "tablet",
+        },
+        desktop: {
+          name: "Narrowest desktop",
+          styles: { width: "1024px", height: "768px" },
+          type: "desktop",
+        },
+      },
+    },
     docs: {
       description: {
         component:
-          "Feedback on what just happened is a toast from `adonis-inertia-notifications`: `toast.success(...)` in the browser, `ctx.toast` on the server (it survives a redirect). One `<Toaster>` at the app's root shows them on every page, above an open modal too. Errors, loading toasts and toasts with an action stay until dismissed; the rest leave on their own, paused while hovered or focused. `F8` reaches them from the keyboard.",
+          "Feedback on what just happened is a toast from `adonis-inertia-notifications`: `toast.success(...)` in the browser, `ctx.toast` on the server (it survives a redirect). One `<Toaster>` at the app's root shows them on every page, above an open modal too: in the corner on a wide screen, below the header where the page has a tab bar at its foot. Errors, loading toasts and toasts with an action stay until dismissed; the rest leave on their own, paused while hovered or focused. `F8` reaches them from the keyboard.",
       },
     },
   },
@@ -143,6 +163,9 @@ export const Stack: Story = {
     const newest = await findToast("Import 5 finished");
     const list = newest.closest("ol");
     await expect(list?.children).toHaveLength(5);
+    const { right, bottom } = newest.getBoundingClientRect();
+    await expect(right).toBeGreaterThan(window.innerWidth - 32);
+    await expect(bottom).toBeGreaterThan(window.innerHeight - 32);
     await userEvent.hover(newest);
     await waitFor(() => expect(list).toHaveAttribute("data-expanded", "true"));
   },
@@ -186,5 +209,129 @@ export const RequestError: Story = {
     const failed = await findToast("Something went wrong.");
     await expect(failed).toHaveAttribute("data-type", "error");
     await expect(document.querySelector("iframe")).toBeNull();
+  },
+};
+
+const PROBLEM = "The page has expired";
+
+/** On a phone, in the shell of `area`, with a toast that stays. */
+const onAPhone = (
+  area: "app" | "admin",
+  extra: Partial<Parameters<typeof inertiaPage>[1]> = {},
+): Story => ({
+  globals: { viewport: { value: "phone" } },
+  beforeEach() {
+    toast.error(PROBLEM, { duration: null });
+  },
+  render: () =>
+    inertiaPage(MorePage, {
+      ...extra,
+      component: "core/more",
+      url: `/more?area=${area}`,
+      props: { area },
+    }),
+  async play({ canvas, canvasElement }) {
+    const toast = await findToast(PROBLEM);
+    const header = canvasElement.querySelector("[data-shell-header]")!;
+    // It slides in: 1rem under the header once it has arrived.
+    await waitFor(() =>
+      expect(toast.getBoundingClientRect().top).toBeCloseTo(
+        header.getBoundingClientRect().bottom + 16,
+        0,
+      ),
+    );
+    const tabs = canvas.getByRole("navigation", { name: "Main navigation" });
+    await expect(toast.getBoundingClientRect().bottom).toBeLessThan(
+      tabs.getBoundingClientRect().top,
+    );
+  },
+});
+
+/** On a phone a toast shows below the header, and leaves the tab bar free. */
+export const OnAPhone = onAPhone("app");
+
+export const OnAPhoneInTheAdministration = onAPhone("admin");
+
+/** The impersonation banner pushes the header down, and the toast with it. */
+export const OnAPhoneWhileImpersonating = onAPhone("app", {
+  impersonation: { returnTo: "Grace Hopper" },
+});
+
+/** The last width with a tab bar: the position and the room for the header change together. */
+export const BelowTheDesktop: Story = {
+  ...onAPhone("app"),
+  globals: { viewport: { value: "narrow" } },
+};
+
+/** From here on the toasts are in the corner, and one that asks for the top gets no room for the header. */
+export const OnADesktop: Story = {
+  ...onAPhone("app"),
+  globals: { viewport: { value: "desktop" } },
+  async play() {
+    toast.info("At the top", { position: "top-center", duration: null });
+    const corner = await findToast(PROBLEM);
+    const top = await findToast("At the top");
+    await waitFor(() =>
+      expect(top.getBoundingClientRect().top).toBeCloseTo(16, 0),
+    );
+    await waitFor(() =>
+      expect(corner.getBoundingClientRect().bottom).toBeCloseTo(
+        window.innerHeight - 16,
+        0,
+      ),
+    );
+  },
+};
+
+/** Over a modal the toast takes the top of the screen: the form does not move, and its buttons stay free. */
+export const OnAPhoneOverAModal: Story = {
+  globals: { viewport: { value: "phone" } },
+  render: () =>
+    inertiaPage(MorePage, {
+      component: "core/more",
+      url: "/more?area=admin",
+      props: { area: "admin" },
+      modal: {
+        component: "users/create",
+        Page: CreateUserPage,
+        props: {
+          institutionalRoles: [],
+          canManageRoles: true,
+          canGrantAdmin: true,
+        },
+      },
+    }),
+  async play() {
+    const dialog = await screen.findByRole("dialog", { name: "Create User" });
+    const settled = () =>
+      Promise.all(
+        dialog.getAnimations({ subtree: true }).map((one) => one.finished),
+      );
+    const form = within(dialog);
+    const buttons = ["Cancel", "Add"].map((name) =>
+      form.getByRole("button", { name }),
+    );
+    const places = () =>
+      [form.getByRole("heading"), ...buttons].map(
+        (element) => element.getBoundingClientRect().top,
+      );
+    await settled();
+    const before = places();
+
+    toast.error(PROBLEM, { duration: null });
+    const shown = await findToast(PROBLEM);
+    await waitFor(() =>
+      expect(shown.getBoundingClientRect().top).toBeCloseTo(16, 0),
+    );
+    await expect(places()).toEqual(before);
+    for (const button of buttons) {
+      const { left, top, width, height } = button.getBoundingClientRect();
+      const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+      await expect(button.contains(hit)).toBe(true);
+    }
+
+    await userEvent.click(within(shown).getByRole("button"));
+    await waitFor(() => expect(shown).not.toBeInTheDocument());
+    await expect(places()).toEqual(before);
   },
 };

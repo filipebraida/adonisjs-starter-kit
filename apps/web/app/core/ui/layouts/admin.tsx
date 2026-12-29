@@ -57,7 +57,10 @@ export default function AdminLayout({
         >
           <AppSidebar navMain={navMain} variant="inset" collapsible="icon" />
           <SidebarInset className="overflow-hidden">
-            <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4 md:px-6">
+            <header
+              data-shell-header
+              className="flex h-16 shrink-0 items-center gap-2 border-b px-4 md:px-6"
+            >
               <div className="flex flex-row items-center gap-2">
                 {/* On a phone the tab bar takes the sidebar's place. */}
                 <SidebarTrigger

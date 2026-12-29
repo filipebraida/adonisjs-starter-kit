@@ -4,7 +4,7 @@ import { mswLoader } from "msw-storybook-addon/csf3";
 import { TuyauProvider } from "@adonisjs/inertia/react";
 import { router } from "@inertiajs/react";
 import { ModalStackProvider } from "adonis-inertia-modal/react";
-import { Toaster, toast } from "adonis-inertia-notifications/react";
+import { toast } from "adonis-inertia-notifications/react";
 import i18next from "i18next";
 import ICU from "i18next-icu";
 import { I18nextProvider, initReactI18next } from "react-i18next";
@@ -22,6 +22,7 @@ import {
   startNotifications,
   translateNotifications,
 } from "@web/app/core/ui/app/notifications";
+import { Toaster } from "@web/app/core/ui/components/toaster";
 
 // Every locale up front: a story switches language from the toolbar without a fetch.
 const resources = buildResources(
