@@ -1,5 +1,12 @@
 {
   "home": {
     "title": "Início"
+  },
+  "menu": {
+    "title": "Menu"
+  },
+  "links": {
+    "get_started": "Começar",
+    "features": "Recursos"
   }
 }

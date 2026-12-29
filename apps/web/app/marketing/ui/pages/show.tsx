@@ -16,7 +16,8 @@ export default function Page() {
       <Head title={t('marketing.home.title')} />
       <HeroSection />
       <StackSection />
-      <div id="features">
+      {/* Going to the section moves the focus to it, so the keyboard and a screen reader go on from here. */}
+      <div id="features" tabIndex={-1}>
         <FeatureShowcase />
       </div>
       <FeatureSection />

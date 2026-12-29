@@ -88,8 +88,18 @@ window.addEventListener("click", (event) => {
   if (!(link instanceof HTMLAnchorElement)) return;
   if (link.origin !== window.location.origin || link.target === "_blank")
     return;
-  // An anchor on the page itself (#section) resolves to the iframe.
-  if (link.pathname.endsWith("iframe.html")) return;
+  // An anchor on the page itself (#section): that target would leave the story too.
+  // This stands in for the browser, which scrolls to the section and focuses it when
+  // it can take the focus, once the page has answered the click.
+  if (link.getAttribute("href")!.startsWith("#")) {
+    event.preventDefault();
+    const section = document.getElementById(link.hash.slice(1));
+    queueMicrotask(() => {
+      section?.scrollIntoView();
+      section?.focus({ preventScroll: true });
+    });
+    return;
+  }
   event.preventDefault();
   router.visit(link.pathname + link.search + link.hash);
 });
