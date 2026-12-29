@@ -76,8 +76,8 @@ export default function AdminLayout({
                 <NavUser user={user} role={userRoleLabel(t, roles)} options={navUser} />
               </div>
             </header>
-            {/* A div: SidebarInset is already the page's <main>. */}
-            <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-24 md:px-6 md:pt-2 md:pb-4">
+            {/* A div: SidebarInset is already the page's <main>. On a phone the scroll padding keeps what takes the focus above the tab bar. */}
+            <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-24 max-md:scroll-pb-24 md:px-6 md:pt-2 md:pb-4">
               {children}
             </div>
           </SidebarInset>

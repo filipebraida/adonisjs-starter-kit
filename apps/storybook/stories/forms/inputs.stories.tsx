@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState, type ReactNode } from "react";
-import { userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 import { Monitor, Moon, Sun } from "lucide-react";
 
 import { Button } from "@workspace/ui/components/button";
@@ -32,6 +32,8 @@ import { Switch } from "@workspace/ui/components/switch";
 import { Textarea } from "@workspace/ui/components/textarea";
 
 import { UserAvatar } from "@web/app/core/ui/components/user_avatar";
+
+import { pictureOf, pressKey, strongChange } from "../../src/keyboard_focus";
 
 const meta = {
   title: "Forms/Inputs",
@@ -289,6 +291,55 @@ export const Segment: Story = {
       </div>
     );
   },
+};
+
+/**
+ * The chosen segment is where Tab stops, so it shows the focus over its own edge, and
+ * goes back to how it was. Compared by picture: a ring another style covers has the
+ * right classes and shows nothing.
+ */
+export const SegmentByKeyboard: Story = {
+  ...Segment,
+  async play({ canvas }) {
+    // Only the tests can press the browser's Tab and look at the screen.
+    if (import.meta.env.MODE !== "test") return;
+    const track = canvas.getByRole("radiogroup", { name: "Language" });
+    const field = track.parentElement!;
+    const english = canvas.getByRole("radio", { name: "English" });
+    const portuguese = canvas.getByRole("radio", { name: "Português" });
+    // A line of one pixel around the segment, at 3:1 over what was there.
+    const outline = (segment: HTMLElement) =>
+      2 * (segment.offsetWidth + segment.offsetHeight);
+
+    const englishAtRest = await pictureOf(field);
+    await pressKey("{Tab}");
+    await expect(english).toHaveFocus();
+    await expect(
+      strongChange(englishAtRest, await pictureOf(field)),
+    ).toBeGreaterThan(outline(english));
+
+    // Held until it picks, as a finger does: Radix ignores an arrow already let go.
+    await pressKey("{ArrowRight>}");
+    await waitFor(() => expect(portuguese).toBeChecked());
+    await pressKey("{/ArrowRight}");
+    await expect(portuguese).toHaveFocus();
+    const focused = await pictureOf(field);
+    portuguese.blur();
+    await expect(strongChange(await pictureOf(field), focused)).toBeGreaterThan(
+      outline(portuguese),
+    );
+
+    // Picked with the mouse, it only looks chosen.
+    await userEvent.click(english);
+    await expect(english).toBeChecked();
+    english.blur();
+    await expect(strongChange(englishAtRest, await pictureOf(field))).toBe(0);
+  },
+};
+
+export const SegmentByKeyboardDark: Story = {
+  ...SegmentByKeyboard,
+  globals: { theme: "dark" },
 };
 
 /** Takes effect when flipped: no Save. The label says what is on; the description, what it means. */

@@ -99,7 +99,7 @@ export function PurchaseShell({
           <div
             className={cn(
               "flex flex-1 flex-col gap-4 overflow-y-auto px-4 md:px-6 md:pt-2 md:pb-4",
-              backTo ? "pb-4" : "pb-24",
+              backTo ? "pb-4" : "pb-24 max-md:scroll-pb-24",
             )}
           >
             {children}

@@ -24,6 +24,7 @@ import {
 import { deletes } from "../../src/confirmation";
 import { helpRoutes } from "../../src/help_server";
 import { inertiaPage, inertiaRoute, SIGNED_IN } from "../../src/inertia_page";
+import { ON_A_PHONE, walk } from "../../src/keyboard_focus";
 
 const TOKENS = [
   {
@@ -209,6 +210,54 @@ const page = (
   inertiaPage(SettingsPage, { url: "/settings", ...options(as, props, extra) });
 
 export const Admin: Story = { render: () => page("admin", { tokens: TOKENS }) };
+
+/**
+ * On a phone the tab bar covers the foot of the page, and what takes the focus stops above
+ * it, with Tab and with Shift+Tab.
+ */
+export const ByKeyboardOnAPhone: Story = {
+  ...ON_A_PHONE,
+  render: () => page("admin", { tokens: TOKENS }),
+  async play({ canvas }) {
+    // Only the tests can press the browser's Tab.
+    if (import.meta.env.MODE !== "test") return;
+    const tabBar = canvas.getByRole("navigation", { name: "Main navigation" });
+
+    const down = await walk(tabBar);
+    await expect(down.stops).toContain("Delete");
+    await expect(down).toMatchObject({ hidden: [], cut: [] });
+
+    // The page ends above the bar too, for who only scrolls.
+    const main = canvas.getByRole("main");
+    main.parentElement!.scrollTop = main.parentElement!.scrollHeight;
+    await expect(
+      main.lastElementChild!.getBoundingClientRect().bottom,
+    ).toBeLessThanOrEqual(tabBar.getBoundingClientRect().top);
+
+    const up = await walk(tabBar, "{Shift>}{Tab}{/Shift}");
+    await expect(up).toMatchObject({ hidden: [], cut: [] });
+  },
+};
+
+/** Lying down the phone shows half as much of the page, and the tab bar is still there. */
+export const ByKeyboardWithThePhoneTurned: Story = {
+  ...ON_A_PHONE,
+  render: () => page("admin", { tokens: TOKENS }),
+  async play({ canvas }) {
+    // Only the tests can press the browser's Tab and turn the phone.
+    if (import.meta.env.MODE !== "test") return;
+    const { page: screenOf } = await import("vitest/browser");
+    const tabBar = canvas.getByRole("navigation", { name: "Main navigation" });
+    try {
+      await screenOf.viewport(640, 360);
+      const { stops, ...covered } = await walk(tabBar);
+      await expect(stops).toContain("Delete");
+      await expect(covered).toEqual({ hidden: [], cut: [] });
+    } finally {
+      await screenOf.viewport(360, 640);
+    }
+  },
+};
 
 export const TokenJustCreated: Story = {
   render: () =>

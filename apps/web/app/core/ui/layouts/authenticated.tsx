@@ -66,7 +66,8 @@ export default function AuthenticatedLayout({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto w-full">
+        {/* Below lg the scroll padding keeps what takes the focus above the tab bar. */}
+        <div className="flex-1 overflow-y-auto w-full max-lg:scroll-pb-24">
           <div className="flex w-full border-b shrink-0">
             <div className="mx-auto flex h-12 w-full items-center justify-start px-4 md:px-6 max-w-7xl">
               <Breadcrumb breadcrumbs={breadcrumbs} />
@@ -74,7 +75,7 @@ export default function AuthenticatedLayout({
           </div>
 
           {/* On a phone the tab bar covers the foot of the page: the content stops above it. */}
-          <main className="mx-auto flex h-full w-full max-w-7xl flex-col gap-4 px-4 pb-24 md:px-6 lg:pb-0">
+          <main className="mx-auto flex min-h-full w-full max-w-7xl flex-col gap-4 px-4 pb-24 md:px-6 lg:pb-0">
             {children}
           </main>
         </div>

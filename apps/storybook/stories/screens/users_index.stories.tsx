@@ -31,6 +31,7 @@ import { actOnExit, clickAt } from "../../src/closing";
 import { deletes } from "../../src/confirmation";
 import { helpRoutes } from "../../src/help_server";
 import { inertiaPage, inertiaRoute, SIGNED_IN } from "../../src/inertia_page";
+import { ON_A_PHONE, pressKey, walk } from "../../src/keyboard_focus";
 import { pressEscape } from "../../src/press_escape";
 import { applyMedia, reduceMotion } from "../../src/reduced_motion";
 
@@ -283,6 +284,30 @@ export const LongText: Story = {
         card.right,
       );
     }
+  },
+};
+
+/** On a phone what takes the focus stops above the tab bar, and a menu gives it back there. */
+export const ByKeyboardOnAPhone: Story = {
+  ...ON_A_PHONE,
+  render: LongText.render,
+  async play({ canvas }) {
+    // Only the tests can press the browser's Tab.
+    if (import.meta.env.MODE !== "test") return;
+    const tabBar = canvas.getByRole("navigation", { name: "Main navigation" });
+    const { stops, ...covered } = await walk(tabBar);
+    await expect(stops).toContain("Open menu");
+    await expect(covered).toEqual({ hidden: [], cut: [] });
+
+    const menu = canvas.getAllByRole("button", { name: "Open menu" }).at(-1)!;
+    menu.focus();
+    const { bottom } = menu.getBoundingClientRect();
+    await expect(bottom).toBeLessThan(tabBar.getBoundingClientRect().top);
+    await pressKey("{Enter}");
+    await screen.findByRole("menu");
+    await pressEscape();
+    await waitFor(() => expect(menu).toHaveFocus());
+    await expect(menu.getBoundingClientRect().bottom).toBe(bottom);
   },
 };
 
