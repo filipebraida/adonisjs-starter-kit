@@ -73,8 +73,17 @@ export const IndexEmpty: Story = {
 /** The invitation diagram, an alert and a picture. */
 export const ArticleWithDiagram: Story = {
   ...article("admin", "administration", "users"),
-  async play({ canvas }) {
-    // The diagram is drawn after the page: the story ends with it on screen.
+  async play({ canvas, canvasElement }) {
+    // The library loads after the page, and on a busy machine takes longer than a query waits.
+    await waitFor(
+      () =>
+        expect(
+          canvasElement.querySelector(
+            "[data-mermaid=drawn], [data-mermaid=failed]",
+          ),
+        ).toBeInTheDocument(),
+      { timeout: 10_000 },
+    );
     await canvas.findByRole("img", { name: "The path of an invitation" });
   },
 };
