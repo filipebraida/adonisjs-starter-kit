@@ -12,5 +12,5 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - "@filipebraida/eslint-config-adonis@0.11.0"
   - "adonis-inertia-notifications@0.13.0"
-  - "adonis-inertia-modal@1.2.2"
+  - "adonis-inertia-modal@1.2.3"
   - "@filipebraida/adonis-auditing@2.1.0"
