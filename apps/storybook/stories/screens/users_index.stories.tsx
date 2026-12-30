@@ -9,6 +9,7 @@ import { Label } from "@workspace/ui/components/label";
 import { Form } from "@web/app/core/ui/components/form";
 import { PageModal } from "@web/app/core/ui/components/page_modal";
 import { SubmitButton } from "@web/app/core/ui/components/submit_button";
+import SignInPage from "@web/app/auth/ui/pages/sign_in";
 import CreateUserPage from "@web/app/users/ui/pages/create";
 import EditUserPage from "@web/app/users/ui/pages/edit";
 import ListUsersPage from "@web/app/users/ui/pages/index";
@@ -1923,6 +1924,46 @@ export const SavingOnceWhileItLeaves: Story = {
     await openFromTheRow(userEvent, "Edit");
     await changeName(userEvent);
     await sentOnceWhileItLeaves(userEvent, "Save");
+  },
+};
+
+/** The session ended: the page to sign in takes the modal's place, and going back does not bring it again. */
+export const SavingAfterTheSessionEnded: Story = {
+  ...openedFromTheList("edit"),
+  beforeEach(context) {
+    const undo = openedFromTheList("edit").beforeEach(context);
+    context.msw.use(
+      inertiaRoute(
+        MODALS.edit.submit[1],
+        SignInPage,
+        () => ({
+          component: "auth/sign_in",
+          url: "/login",
+          props: {},
+          errors: { E_UNAUTHORIZED_ACCESS: "E_UNAUTHORIZED_ACCESS" },
+        }),
+        "put",
+      ),
+    );
+    return undo;
+  },
+  render: () =>
+    inertiaPage(ListUsersPage, {
+      ...usersPage("admin", new URLSearchParams("q=grace")),
+      url: "/users?q=grace",
+      pages: { "users/edit": EditUserPage, "auth/sign_in": SignInPage },
+    }),
+  async play({ userEvent }) {
+    await openFromTheRow(userEvent, "Edit");
+    await changeName(userEvent);
+    await userEvent.click(button("Save"));
+    await screen.findByRole("heading", { name: "Sign in to your account" });
+    await expect(screen.queryByRole("dialog")).toBeNull();
+
+    window.history.back();
+    await screen.findByRole("heading", { name: "Users" });
+    await aWhile();
+    await expect(screen.queryByRole("dialog")).toBeNull();
   },
 };
 

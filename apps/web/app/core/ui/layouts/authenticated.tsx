@@ -1,7 +1,6 @@
 import React from 'react'
 
 import { NotificationCenter, useCounts } from 'adonis-inertia-notifications/react'
-import { ModalRoot } from 'adonis-inertia-modal/react'
 import { useAuthz } from '@adonis-agora/authz-react'
 
 import { AppLogo } from '#core/ui/components/app_logo'
@@ -46,44 +45,41 @@ export default function AuthenticatedLayout({
   }
 
   return (
-    <>
-      <div className="h-svh flex flex-col overflow-hidden">
-        <ImpersonationBanner />
-        <div data-shell-header className="border-b shrink-0">
-          <div className="mx-auto flex h-16 items-center px-4 md:px-6 max-w-7xl">
-            <AppLogo />
+    <div className="h-svh flex flex-col overflow-hidden">
+      <ImpersonationBanner />
+      <div data-shell-header className="border-b shrink-0">
+        <div className="mx-auto flex h-16 items-center px-4 md:px-6 max-w-7xl">
+          <AppLogo />
 
-            <div className="ml-6 hidden h-full items-center space-x-6 lg:flex">
-              <NavHeaderMain items={navMain} />
-            </div>
-
-            <div className="ml-auto flex items-center space-x-2">
-              <div className="relative flex items-center space-x-1">
-                <NotificationCenter href={urlFor('notifications.index')} />
-                <NavUser user={user} role={userRoleLabel(t, roles)} options={navUser} />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Below lg the scroll padding keeps what takes the focus above the tab bar. */}
-        <div className="flex-1 overflow-y-auto w-full max-lg:scroll-pb-24">
-          <div className="flex w-full border-b shrink-0">
-            <div className="mx-auto flex h-12 w-full items-center justify-start px-4 md:px-6 max-w-7xl">
-              <Breadcrumb breadcrumbs={breadcrumbs} />
-            </div>
+          <div className="ml-6 hidden h-full items-center space-x-6 lg:flex">
+            <NavHeaderMain items={navMain} />
           </div>
 
-          {/* On a phone the tab bar covers the foot of the page: the content stops above it. */}
-          <main className="mx-auto flex min-h-full w-full max-w-7xl flex-col gap-4 px-4 pb-24 md:px-6 lg:pb-0">
-            {children}
-          </main>
-        </div>
-        <div className="lg:hidden">
-          <TabBar items={getTabs(t, 'app', { unseenNotifications: counts.unseen })} area="app" />
+          <div className="ml-auto flex items-center space-x-2">
+            <div className="relative flex items-center space-x-1">
+              <NotificationCenter href={urlFor('notifications.index')} />
+              <NavUser user={user} role={userRoleLabel(t, roles)} options={navUser} />
+            </div>
+          </div>
         </div>
       </div>
-      <ModalRoot />
-    </>
+
+      {/* Below lg the scroll padding keeps what takes the focus above the tab bar. */}
+      <div className="flex-1 overflow-y-auto w-full max-lg:scroll-pb-24">
+        <div className="flex w-full border-b shrink-0">
+          <div className="mx-auto flex h-12 w-full items-center justify-start px-4 md:px-6 max-w-7xl">
+            <Breadcrumb breadcrumbs={breadcrumbs} />
+          </div>
+        </div>
+
+        {/* On a phone the tab bar covers the foot of the page: the content stops above it. */}
+        <main className="mx-auto flex min-h-full w-full max-w-7xl flex-col gap-4 px-4 pb-24 md:px-6 lg:pb-0">
+          {children}
+        </main>
+      </div>
+      <div className="lg:hidden">
+        <TabBar items={getTabs(t, 'app', { unseenNotifications: counts.unseen })} area="app" />
+      </div>
+    </div>
   )
 }

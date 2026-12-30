@@ -1,6 +1,5 @@
 import React from 'react'
 
-import { ModalRoot } from 'adonis-inertia-modal/react'
 import { NotificationCenter } from 'adonis-inertia-notifications/react'
 import { useAuthz } from '@adonis-agora/authz-react'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@workspace/ui/components/sidebar'
@@ -47,46 +46,43 @@ export default function AdminLayout({
   }
 
   return (
-    <>
-      <div className="flex h-svh flex-col">
-        <ImpersonationBanner />
-        {/* contain-layout makes the provider the containing block of the fixed sidebar, which would otherwise cover the banner. */}
-        <SidebarProvider
-          defaultOpen={defaultOpen}
-          className="min-h-0 flex-1 overflow-hidden contain-layout"
-        >
-          <AppSidebar navMain={navMain} variant="inset" collapsible="icon" />
-          <SidebarInset className="overflow-hidden">
-            <header
-              data-shell-header
-              className="flex h-16 shrink-0 items-center gap-2 border-b px-4 md:px-6"
-            >
-              <div className="flex flex-row items-center gap-2">
-                {/* On a phone the tab bar takes the sidebar's place. */}
-                <SidebarTrigger
-                  className="-ml-1 hidden md:inline-flex"
-                  label={t('core.layout.sidebar.toggle')}
-                />
+    <div className="flex h-svh flex-col">
+      <ImpersonationBanner />
+      {/* contain-layout makes the provider the containing block of the fixed sidebar, which would otherwise cover the banner. */}
+      <SidebarProvider
+        defaultOpen={defaultOpen}
+        className="min-h-0 flex-1 overflow-hidden contain-layout"
+      >
+        <AppSidebar navMain={navMain} variant="inset" collapsible="icon" />
+        <SidebarInset className="overflow-hidden">
+          <header
+            data-shell-header
+            className="flex h-16 shrink-0 items-center gap-2 border-b px-4 md:px-6"
+          >
+            <div className="flex flex-row items-center gap-2">
+              {/* On a phone the tab bar takes the sidebar's place. */}
+              <SidebarTrigger
+                className="-ml-1 hidden md:inline-flex"
+                label={t('core.layout.sidebar.toggle')}
+              />
 
-                <Breadcrumb breadcrumbs={breadcrumbs} />
-              </div>
-
-              <div className="flex flex-row items-center gap-2 ml-auto">
-                <NotificationCenter href={urlFor('notifications.index')} />
-                <NavUser user={user} role={userRoleLabel(t, roles)} options={navUser} />
-              </div>
-            </header>
-            {/* A div: SidebarInset is already the page's <main>. On a phone the scroll padding keeps what takes the focus above the tab bar. */}
-            <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-24 max-md:scroll-pb-24 md:px-6 md:pt-2 md:pb-4">
-              {children}
+              <Breadcrumb breadcrumbs={breadcrumbs} />
             </div>
-          </SidebarInset>
-        </SidebarProvider>
-        <div className="md:hidden">
-          <TabBar items={getTabs(t, 'admin')} area="admin" />
-        </div>
+
+            <div className="flex flex-row items-center gap-2 ml-auto">
+              <NotificationCenter href={urlFor('notifications.index')} />
+              <NavUser user={user} role={userRoleLabel(t, roles)} options={navUser} />
+            </div>
+          </header>
+          {/* A div: SidebarInset is already the page's <main>. On a phone the scroll padding keeps what takes the focus above the tab bar. */}
+          <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-24 max-md:scroll-pb-24 md:px-6 md:pt-2 md:pb-4">
+            {children}
+          </div>
+        </SidebarInset>
+      </SidebarProvider>
+      <div className="md:hidden">
+        <TabBar items={getTabs(t, 'admin')} area="admin" />
       </div>
-      <ModalRoot />
-    </>
+    </div>
   )
 }

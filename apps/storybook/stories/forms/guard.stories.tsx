@@ -1,6 +1,5 @@
 import { Link, router } from "@inertiajs/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ModalRoot } from "adonis-inertia-modal/react";
 import { http, HttpResponse } from "msw";
 import { useState } from "react";
 import { expect, fn, screen, waitFor } from "storybook/test";
@@ -69,7 +68,6 @@ function GuardedPage() {
       >
         <Fields />
       </Form>
-      <ModalRoot />
     </main>
   );
 }

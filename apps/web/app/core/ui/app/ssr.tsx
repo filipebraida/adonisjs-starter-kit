@@ -1,7 +1,7 @@
 import { TuyauProvider } from '@adonisjs/inertia/react'
 import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react'
 import ReactDOMServer from 'react-dom/server'
-import { ModalStackProvider } from 'adonis-inertia-modal/react'
+import { ModalRoot, ModalStackProvider } from 'adonis-inertia-modal/react'
 import { client } from '#core/ui/app/client'
 import { Toaster } from '#core/ui/components/toaster'
 
@@ -51,7 +51,14 @@ export default function render(page: any) {
                   must sit where app.tsx puts it: a different sibling count shifts
                   every useId under <App>. */}
               <NotificationsRoot page={props.initialPage}>
-                <App {...props} />
+                <App {...props}>
+                  {({ renderPage }) => (
+                    <>
+                      {renderPage()}
+                      <ModalRoot />
+                    </>
+                  )}
+                </App>
                 <Toaster />
               </NotificationsRoot>
             </ModalStackProvider>

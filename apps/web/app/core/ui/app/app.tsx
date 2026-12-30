@@ -4,7 +4,7 @@ import { createInertiaApp, type ResolvedComponent } from '@inertiajs/react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { ThemeProvider } from '@workspace/ui/components/theme-provider'
 import { TooltipProvider } from '@workspace/ui/components/tooltip'
-import { ModalStackProvider } from 'adonis-inertia-modal/react'
+import { ModalRoot, ModalStackProvider } from 'adonis-inertia-modal/react'
 import 'adonis-inertia-modal/styles.css'
 import '../css/app.css'
 import { client } from '#core/ui/app/client'
@@ -66,7 +66,14 @@ createInertiaApp({
             <TuyauProvider client={client}>
               <ModalStackProvider>
                 <NotificationsRoot page={props.initialPage}>
-                  <App {...props} />
+                  <App {...props}>
+                    {({ renderPage }) => (
+                      <>
+                        {renderPage()}
+                        <ModalRoot />
+                      </>
+                    )}
+                  </App>
                   <Toaster />
                 </NotificationsRoot>
               </ModalStackProvider>

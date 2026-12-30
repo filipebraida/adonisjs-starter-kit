@@ -1,4 +1,5 @@
 import { App, router } from "@inertiajs/react";
+import { ModalRoot } from "adonis-inertia-modal/react";
 import { getNotificationsClient } from "adonis-inertia-notifications/react";
 import { http, HttpResponse, passthrough } from "msw";
 import { useEffect, type ComponentProps, type ComponentType } from "react";
@@ -209,7 +210,14 @@ function BoardApp({ Page, page }: { Page: PageComponent; page: InitialPage }) {
             Page)
       }
       initialPage={page}
-    />
+    >
+      {({ renderPage }) => (
+        <>
+          {renderPage()}
+          <ModalRoot />
+        </>
+      )}
+    </App>
   );
 }
 
