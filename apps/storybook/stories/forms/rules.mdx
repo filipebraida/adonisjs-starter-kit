@@ -61,9 +61,8 @@ every state: **Inputs** (each control), **Shapes** (how a whole form is laid out
 - **The submit is a `SubmitButton`**: it stays enabled and focused, shows a spinner once
   the wait is noticeable, and the form sends once however often it is pressed. Fields and
   Cancel stay enabled too.
-- **No answer** (`FormFailure`, under the actions, or above the footer of a `Dialog`):
-  what was typed stays, and the text says what sending again would do. Never that
-  nothing was saved.
+- **No answer**: what was typed stays, and one toast of the app says to check before
+  sending again. Never that nothing was saved. A `ConfirmDialog` tells it in place.
 - **Leaving with changes asks** (`guard`) only where redoing the form costs. One short
   field, a password typed to confirm, a search or a filter close at once.
 - **Errors for a field** go under that field. **An error for the whole form** (wrong

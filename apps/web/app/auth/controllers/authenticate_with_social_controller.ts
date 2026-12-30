@@ -22,18 +22,14 @@ export default class AuthenticateWithSocialController {
   static readonly public = true
 
   async handle(ctx: HttpContext) {
-    const { ally, auth, i18n, params, response, session, toast } = ctx
+    const { ally, auth, i18n, params, response, session } = ctx
     const social = ally.use(params.provider)
     const links = new IdentityLinkIntent(session)
     const requested = await links.takeRequest(params.provider)
 
     const failed = (key: string) => {
-      if (requested) {
-        toast.error(key)
-        return response.redirect().toRoute('settings.index')
-      }
       session.flash('error', i18n.t(key))
-      return response.redirect().toRoute('auth.sign_up.show')
+      return response.redirect().toRoute(requested ? 'settings.index' : 'auth.sign_up.show')
     }
 
     if (social.accessDenied()) return failed('auth.social.error.access_denied')
@@ -44,7 +40,7 @@ export default class AuthenticateWithSocialController {
 
     if (requested) {
       await this.link(ctx, requested.account, socialUser.id)
-      toast.success('auth.social.linked')
+      session.flash('success', i18n.t('auth.social.linked'))
       return response.redirect().toRoute('settings.index')
     }
 

@@ -6,7 +6,7 @@ import ResetPasswordPage from "@web/app/auth/ui/pages/reset_password";
 import {
   answer,
   answeredByHand,
-  aWhile,
+  toldNoAnswer,
   sent as sentByHand,
 } from "../../src/form_server";
 import { inertiaPage, inertiaRoute } from "../../src/inertia_page";
@@ -95,7 +95,7 @@ export const WithLinkedAccounts: Story = {
   },
 };
 
-/** No answer: the link works once, so the way to know is to sign in. The passwords stay in their fields, the choice too. */
+/** No answer: the password may have changed, and nothing is sent again by itself. The passwords stay in their fields, the choice too. */
 export const WithoutAnAnswer: Story = {
   beforeEach: ({ msw }) =>
     answeredByHand(
@@ -120,14 +120,7 @@ export const WithoutAnAnswer: Story = {
     );
     await waitFor(() => expect(sentByHand).toHaveBeenCalledOnce());
     answer("no answer");
-    const alert = await canvas.findByRole("alert");
-    await expect(alert).toHaveTextContent("this link works only once");
-    await expect(canvas.getByRole("link", { name: "Sign in" })).toHaveAttribute(
-      "href",
-      "/login",
-    );
-    await aWhile();
-    await expect(sentByHand).toHaveBeenCalledOnce();
+    await toldNoAnswer();
     await expect(password).toHaveValue("a-password");
     await expect(canvas.getByRole("checkbox")).toBeChecked();
   },

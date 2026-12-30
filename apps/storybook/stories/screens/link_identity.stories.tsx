@@ -3,7 +3,12 @@ import { expect, waitFor } from "storybook/test";
 
 import LinkIdentityPage from "@web/app/auth/ui/pages/link_identity";
 
-import { answer, answeredByHand, aWhile, sent } from "../../src/form_server";
+import {
+  answer,
+  answeredByHand,
+  toldNoAnswer,
+  sent,
+} from "../../src/form_server";
 import { inertiaPage, inertiaRoute } from "../../src/inertia_page";
 
 const EMAIL = "grace.hopper@example.com";
@@ -114,11 +119,7 @@ export const MailConfirmed: Story = {
 };
 
 /** The page asking for `proof`, sent and left without an answer. */
-function withoutAnAnswer(
-  proof: "password" | "mail",
-  action: string,
-  told: string,
-): Story {
+function withoutAnAnswer(proof: "password" | "mail", action: string): Story {
   const page = options({ proof });
   return {
     beforeEach: ({ msw }) =>
@@ -137,23 +138,19 @@ function withoutAnAnswer(
       await userEvent.dblClick(canvas.getByRole("button", { name: action }));
       await waitFor(() => expect(sent).toHaveBeenCalledOnce());
       answer("no answer");
-      await expect(await canvas.findByRole("alert")).toHaveTextContent(told);
-      await aWhile();
-      await expect(sent).toHaveBeenCalledOnce();
+      await toldNoAnswer();
     },
   };
 }
 
-/** It may be linked, and the person already in: asking the provider again tells. */
+/** It may be linked, and the person already in: it is not sent again by itself. */
 export const LinkingWithoutAnAnswer: Story = withoutAnAnswer(
   "password",
   "Link and sign in",
-  "Sign in with Google again to find out",
 );
 
-/** The mail may be on its way: another one is not needed to go on. */
+/** The mail may be on its way: another one is not asked for by itself. */
 export const SendingTheLinkWithoutAnAnswer: Story = withoutAnAnswer(
   "mail",
   "Send me the link",
-  "Check your inbox before asking again",
 );

@@ -64,10 +64,16 @@ function labelsFor(language: string): NotificationLabels {
  * Never on the server, where this table is shared by every request.
  */
 export function translateNotifications(i18n: I18n) {
+  // It may be a page asked for or a form sent, so it says nothing of what was saved.
+  const noAnswer = () => ({
+    title: i18n.t('core.form.no_answer.title'),
+    description: i18n.t('core.form.no_answer.description'),
+  })
   const apply = (language: string) => {
     setTranslations(labelsFor(language), { replace: true })
     getNotificationsClient()?.configure({
       errorToasts: {
+        network: noAnswer(),
         // What a form is answered when its record is gone; a page has its own.
         404: {
           title: i18n.t('core.errors.not_found.title'),

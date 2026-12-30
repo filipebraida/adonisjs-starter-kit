@@ -35,7 +35,7 @@ function setRunning(request: string | null) {
 export function useConfirmedRequest(
   method: 'post' | 'put' | 'patch' | 'delete',
   url: string,
-  { onSuccess, onClose }: { onSuccess?: () => void; onClose?: () => void } = {}
+  { onClose }: { onClose?: () => void } = {}
 ) {
   const request = `${method} ${url}`
   const { t } = useTranslation()
@@ -66,9 +66,10 @@ export function useConfirmedRequest(
       onStart: () => setRunning(request),
       onBeforeUpdate: () => shown.get(request)?.tellNoAnswer(false),
       onHttpException: () => shown.get(request)?.tellNoAnswer(false),
-      onSuccess: () => {
-        shown.get(request)?.close()
-        onSuccess?.()
+      // Refused by a rule with no field to name, it comes back as a success with an
+      // error in the flash: the dialog stays, with what was typed in it.
+      onSuccess: ({ flash }) => {
+        if (!flash.error) shown.get(request)?.close()
       },
       onNetworkError: (error) => {
         const dialog = shown.get(request)

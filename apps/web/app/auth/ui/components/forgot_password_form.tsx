@@ -2,7 +2,6 @@ import { Link } from '@adonisjs/inertia/react'
 import { CircleCheck } from 'lucide-react'
 
 import { Field, FieldError, Form } from '#core/ui/components/form'
-import { FormFailure } from '#core/ui/components/form_failure'
 import { SubmitButton } from '#core/ui/components/submit_button'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 
@@ -22,7 +21,6 @@ export function ForgotPasswordForm({ className }: { className?: string }) {
     <Form
       route="auth.forgot_password.handle"
       className={cn('flex flex-col gap-6', className)}
-      resetOnSuccess
       {...untilJudged}
     >
       <>
@@ -61,8 +59,6 @@ export function ForgotPasswordForm({ className }: { className?: string }) {
                 {t('auth.forgot_password.actions.submit')}
               </SubmitButton>
             </Field>
-
-            <FormFailure>{t('auth.forgot_password.no_answer')}</FormFailure>
           </FieldGroup>
         </FieldSet>
 

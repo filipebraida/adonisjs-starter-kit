@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
 import { Field, FieldError, Form } from '#core/ui/components/form'
-import { FormFailure } from '#core/ui/components/form_failure'
 import { PasswordInput } from '#core/ui/components/password_input'
 import { SubmitButton } from '#core/ui/components/submit_button'
 import { formatDate } from '#core/ui/format/date'
@@ -102,14 +101,6 @@ function IdentityItem({ identity, canChange }: { identity: UserIdentityRow; canC
                 {t('users.action.actions.cancel')}
               </Button>
             </div>
-            <FormFailure>
-              {t(
-                linkedAt ? 'users.identities.unlink_no_answer' : 'users.identities.link_no_answer',
-                {
-                  provider: name,
-                }
-              )}
-            </FormFailure>
           </FieldGroup>
         </Form>
       )}

@@ -110,7 +110,7 @@
     "sending": "Sending…",
     "no_answer": {
       "title": "The server did not answer",
-      "description": "What you typed is still here. We cannot tell whether it was saved."
+      "description": "If you were saving or sending something, check whether it went through before trying again."
     },
     "leave": {
       "title": "Discard changes?",

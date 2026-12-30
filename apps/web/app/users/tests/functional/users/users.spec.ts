@@ -115,6 +115,7 @@ test.group('Endpoint /users', (group) => {
     })
 
     response.assertStatus(302)
+    response.assertFlashMessage('success', 'User saved: Novo Usuario')
     assert.equal(response.header('location'), '/users')
 
     await db.assertHas('users', {
@@ -203,6 +204,7 @@ test.group('Endpoint /users', (group) => {
       })
 
     response.assertStatus(302)
+    response.assertFlashMessage('success', `User saved: ${alvo.email}`)
     await alvo.refresh()
     assert.equal(alvo.fullName, 'Nome Alterado')
   })
@@ -220,6 +222,7 @@ test.group('Endpoint /users', (group) => {
       .redirects(0)
 
     response.assertStatus(302)
+    response.assertFlashMessage('success', `User deleted: ${alvo.email}`)
     await db.assertModelMissing(alvo)
   })
 

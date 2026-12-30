@@ -66,6 +66,7 @@ Every shared prop in `app/core/middleware/inertia_middleware.ts` uses it (`error
 - `only` / `except` **only work** on visits to the same page; navigation between pages ignores them.
 - On a partial reload, `always` props are recomputed — the middleware's cost is paid every time. Keep `share()` cheap.
 - `defer` **does not reach the first HTML** of an SSR page (`config/ssr.ts`): the follow-up request happens on the client. Use synchronous data on SSR pages.
+- The answer that brings the deferred props carries the flash of the page again, in a new object: `useFlashToasts` would toast it twice. An action that lands on a page with `defer` tells its result by `ctx.toast`, not `session.flash`.
 - For list filters, `router.reload({ only: ['list'], replace: true, preserveScroll: true })` is lighter than a full visit — but it does not change the URL (see [router.md](router.md)).
 - The inbox store of `adonis-inertia-notifications` refreshes its counts from the `inbox` shared prop (an `always` prop, so a reload with `only: ['inbox']` carries it); see [[notifications]].
 

@@ -47,7 +47,6 @@ export default class ResetPasswordController {
     })
 
     if (!user) {
-      session.flashInputErrors({ E_INVALID_TOKEN: 'E_INVALID_TOKEN' })
       session.flash('error', i18n.t('auth.reset_password.error.invalid_or_expired'))
       return response.redirect().toRoute('auth.forgot_password.show')
     }

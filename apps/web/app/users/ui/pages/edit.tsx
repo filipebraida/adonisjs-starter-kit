@@ -1,11 +1,6 @@
-import { useRef } from 'react'
-import { type FormRef } from '@adonisjs/inertia/react'
-
 import { Button } from '@workspace/ui/components/button'
-import { toast } from '#core/ui/app/toast'
 
 import { Form } from '#core/ui/components/form'
-import { FormFailure } from '#core/ui/components/form_failure'
 import { PageModal } from '#core/ui/components/page_modal'
 import { SubmitButton } from '#core/ui/components/submit_button'
 import { useTranslation } from '#core/ui/hooks/use_translation'
@@ -39,7 +34,6 @@ export default function EditUserPage({
   const roles = userRoles(t, institutionalRoles).filter(
     ({ value }) => value === currentRole || allowed.some((role) => role.value === value)
   )
-  const formRef = useRef<FormRef>(null)
 
   return (
     <PageModal
@@ -48,17 +42,12 @@ export default function EditUserPage({
     >
       {({ close }) => (
         <Form
-          ref={formRef}
           guard
           route="users.update"
           routeParams={{ id: user.id }}
           options={{ preserveScroll: true }}
           resetOnError={['password', 'passwordConfirmation', 'currentPassword']}
-          onSuccess={() => {
-            const { email } = formRef.current?.getData() ?? {}
-            close()
-            toast.success(t('users.action.toast.title'), { description: email })
-          }}
+          onSuccess={close}
         >
           {({ errors }) => (
             <>
@@ -79,7 +68,6 @@ export default function EditUserPage({
                 </Button>
                 <SubmitButton>{t('users.action.actions.save')}</SubmitButton>
               </footer>
-              <FormFailure className="mt-4">{t('users.action.edit.no_answer')}</FormFailure>
             </>
           )}
         </Form>

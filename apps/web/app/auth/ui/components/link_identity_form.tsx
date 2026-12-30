@@ -2,7 +2,6 @@ import { Link } from '@adonisjs/inertia/react'
 import { CircleCheck } from 'lucide-react'
 
 import { Field, FieldError, Form } from '#core/ui/components/form'
-import { FormFailure } from '#core/ui/components/form_failure'
 import { SubmitButton } from '#core/ui/components/submit_button'
 import { PasswordInput } from '#core/ui/components/password_input'
 import { useTranslation } from '#core/ui/hooks/use_translation'
@@ -78,15 +77,6 @@ export function LinkIdentityForm({ provider, email, ask }: Props) {
                   : t('auth.link_identity.actions.submit')}
               </SubmitButton>
             </Field>
-
-            <FormFailure>
-              {t(
-                ask === 'mail'
-                  ? 'auth.link_identity.send_no_answer'
-                  : 'auth.link_identity.no_answer',
-                { provider }
-              )}
-            </FormFailure>
 
             <FieldError errors={errorMessage ? [{ message: errorMessage }] : []} />
           </FieldGroup>

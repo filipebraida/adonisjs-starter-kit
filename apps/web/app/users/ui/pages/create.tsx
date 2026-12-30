@@ -1,11 +1,6 @@
-import { useRef } from 'react'
-import { type FormRef } from '@adonisjs/inertia/react'
-
 import { Button } from '@workspace/ui/components/button'
-import { toast } from '#core/ui/app/toast'
 
 import { Form } from '#core/ui/components/form'
-import { FormFailure } from '#core/ui/components/form_failure'
 import { PageModal } from '#core/ui/components/page_modal'
 import { SubmitButton } from '#core/ui/components/submit_button'
 import { useTranslation } from '#core/ui/hooks/use_translation'
@@ -27,7 +22,6 @@ export default function CreateUserPage({
   canGrantAdmin,
 }: PageProps) {
   const { t } = useTranslation()
-  const formRef = useRef<FormRef>(null)
 
   return (
     <PageModal
@@ -36,16 +30,11 @@ export default function CreateUserPage({
     >
       {({ close }) => (
         <Form
-          ref={formRef}
           guard
           route="users.store"
           options={{ preserveScroll: true }}
           resetOnError={['password', 'passwordConfirmation']}
-          onSuccess={() => {
-            const { fullName, email } = formRef.current?.getData() ?? {}
-            close()
-            toast.success(t('users.action.toast.title'), { description: fullName || email })
-          }}
+          onSuccess={close}
         >
           {({ errors }) => (
             <>
@@ -61,7 +50,6 @@ export default function CreateUserPage({
                 </Button>
                 <SubmitButton>{t('users.action.actions.add')}</SubmitButton>
               </footer>
-              <FormFailure className="mt-4">{t('users.action.create.no_answer')}</FormFailure>
             </>
           )}
         </Form>

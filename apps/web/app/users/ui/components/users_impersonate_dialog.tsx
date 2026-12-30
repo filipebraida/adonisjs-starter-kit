@@ -3,7 +3,6 @@ import { Trans } from 'react-i18next'
 import { UserIcon } from 'lucide-react'
 
 import { Alert, AlertDescription, AlertTitle } from '@workspace/ui/components/alert'
-import { toast } from '#core/ui/app/toast'
 
 import { ConfirmDialog } from '#core/ui/components/confirm_dialog'
 import { useConfirmedRequest } from '#core/ui/hooks/use_confirmed_request'
@@ -29,8 +28,6 @@ export function UsersImpersonateDialog({ open, onOpenChange, currentRow, returnF
     urlFor('users.impersonate.handle', { id: currentRow.id }),
     {
       onClose: () => onOpenChange(false),
-      onSuccess: () =>
-        toast.success(t('users.impersonate.toast.title'), { description: currentRow.email }),
     }
   )
 

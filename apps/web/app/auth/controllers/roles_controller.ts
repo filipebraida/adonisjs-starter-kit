@@ -51,12 +51,13 @@ export default class RolesController {
     return response.redirect().toRoute('roles.index')
   }
 
-  async destroy({ auth, bouncer, params, response, session }: HttpContext) {
+  async destroy({ auth, bouncer, i18n, params, response, session }: HttpContext) {
     const mark = currentImpersonation(session, auth.user?.id)
     await bouncer.with(RolePolicy).authorize('manage', mark)
 
     await new DeleteRole().handle({ role: params.id, executor: auth.getUserOrFail() })
 
+    session.flash('success', i18n.t('auth.roles.deleted', { role: params.id }))
     return response.redirect().toRoute('roles.index')
   }
 }

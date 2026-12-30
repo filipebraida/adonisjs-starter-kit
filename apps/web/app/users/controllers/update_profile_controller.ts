@@ -6,7 +6,7 @@ import { updateProfileValidator } from '#users/validators/users'
 
 /** Updates the signed-in user's own name and avatar from the settings page. */
 export default class UpdateProfileController {
-  public async handle({ auth, bouncer, request, response }: HttpContext) {
+  public async handle({ auth, bouncer, i18n, request, response, session }: HttpContext) {
     const user = auth.getUserOrFail()
 
     await bouncer.with(UserPolicy).authorize('updateProfile', user)
@@ -19,6 +19,10 @@ export default class UpdateProfileController {
       avatar: payload.avatar,
     })
 
+    session.flash(
+      'success',
+      i18n.t('users.action.toast.settings_updated', { setting: i18n.t('users.layout.profile') })
+    )
     return response.redirect().toRoute('settings.index')
   }
 }

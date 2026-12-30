@@ -77,7 +77,7 @@ export default class UsersController {
     )
   }
 
-  public async store({ auth, bouncer, request, response, session }: HttpContext) {
+  public async store({ auth, bouncer, i18n, request, response, session }: HttpContext) {
     await bouncer.with(UserPolicy).authorize('create')
 
     const payload = await request.validateUsing(createUserValidator)
@@ -93,6 +93,10 @@ export default class UsersController {
       executor: auth.user!,
     })
 
+    session.flash(
+      'success',
+      i18n.t('users.action.toast.title', { name: payload.fullName || payload.email })
+    )
     return response.redirect().toRoute('users.index')
   }
 
@@ -117,7 +121,7 @@ export default class UsersController {
   }
 
   public async update(ctx: HttpContext) {
-    const { auth, bouncer, params, request, session } = ctx
+    const { auth, bouncer, i18n, params, request, session } = ctx
     const user = await User.findOrFail(params.id)
 
     const mark = currentImpersonation(session, auth.user!.id)
@@ -138,17 +142,19 @@ export default class UsersController {
     // One's own new password ends every session of the account; this one is renewed.
     if (payload.password && updated.id === auth.user!.id) await auth.use('web').login(updated)
 
+    session.flash('success', i18n.t('users.action.toast.title', { name: updated.email }))
     return backToList(ctx, urlFor('users.index'))
   }
 
   public async destroy(ctx: HttpContext) {
-    const { bouncer, params } = ctx
+    const { bouncer, i18n, params, session } = ctx
     const user = await User.findOrFail(params.id)
 
     await bouncer.with(UserPolicy).authorize('delete', user)
 
     await new DeleteUser().handle({ target: user })
 
+    session.flash('success', i18n.t('users.delete.toast.title', { email: user.email }))
     return backToList(ctx, urlFor('users.index'))
   }
 }

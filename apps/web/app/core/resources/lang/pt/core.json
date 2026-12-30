@@ -110,7 +110,7 @@
     "sending": "Enviando…",
     "no_answer": {
       "title": "O servidor não respondeu",
-      "description": "O que você digitou continua aqui. Não dá para saber se foi salvo."
+      "description": "Se você estava salvando ou enviando algo, confira se deu certo antes de tentar de novo."
     },
     "leave": {
       "title": "Descartar alterações?",

@@ -26,7 +26,6 @@ import { cn } from "@workspace/ui/lib/utils";
 
 import { ConfirmDialog } from "@web/app/core/ui/components/confirm_dialog";
 import { Field, FieldError, Form } from "@web/app/core/ui/components/form";
-import { FormFailure } from "@web/app/core/ui/components/form_failure";
 import Heading from "@web/app/core/ui/components/heading";
 import { Main } from "@web/app/core/ui/components/main";
 import { SubmitButton } from "@web/app/core/ui/components/submit_button";
@@ -265,10 +264,6 @@ function Choice({
   );
 }
 
-/** Under the actions, as in every form. On a low screen that is below the fold: it scrolls there, and the focus stays. */
-const bringIntoView = (text: HTMLElement | null) =>
-  text?.closest("[role=alert]")?.scrollIntoView({ block: "nearest" });
-
 function ReturnForm({
   url,
   reason,
@@ -317,9 +312,6 @@ function ReturnForm({
                   {copy.cancel}
                 </Button>
               </div>
-              <FormFailure className="scroll-mb-4">
-                <span ref={bringIntoView}>{copy.returnNoAnswer}</span>
-              </FormFailure>
             </>
           )}
         </Form>

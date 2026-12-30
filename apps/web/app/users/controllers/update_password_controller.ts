@@ -7,7 +7,7 @@ import { updatePasswordValidator } from '#users/validators/users'
 
 /** Changes the signed-in user's own password from the settings page. */
 export default class UpdatePasswordController {
-  public async handle({ auth, bouncer, request, response, session }: HttpContext) {
+  public async handle({ auth, bouncer, i18n, request, response, session }: HttpContext) {
     const user = auth.getUserOrFail()
 
     await bouncer
@@ -25,6 +25,10 @@ export default class UpdatePasswordController {
     // The new password ends every session of the account; this one is renewed.
     await auth.use('web').login(updated)
 
+    session.flash(
+      'success',
+      i18n.t('users.action.toast.settings_updated', { setting: i18n.t('users.layout.password') })
+    )
     return response.redirect().toRoute('settings.index')
   }
 }

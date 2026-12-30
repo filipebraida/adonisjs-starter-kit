@@ -56,10 +56,8 @@ Real forms: `app/users/ui/pages/create.tsx` (a page-modal, the whole composition
 | Piece            | Use it when                                                            | Leave it out when                                                            |
 | ---------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `<SubmitButton>` | Always, for the submit of a `<Form>`                                   | A search, a filter, a control that applies at once: there is no submit       |
-| `<FormFailure>`  | The person stays on the form and has to decide whether to send again   | Nothing was typed or kept: the general toast is enough                       |
 | `<Form guard>`   | Redoing it costs: several fields, long text, choices that took thought | One short field, a password typed to confirm: a question there is only noise |
 
-- **`FormFailure`'s text is yours, and it is a fact about the action**: read what a second run does before writing it. Refused by a unique field (`users.action.create.no_answer`), harmless (`users.profile.no_answer`), a second record (`users.tokens.dialogs.add.no_answer`), or a change that ends the session and refuses the old password (`users.password.no_answer`). It goes under the actions, with `className="mt-4"` where the container has no gap; above the footer in a `Dialog`, whose footer is the bottom edge.
 - **`guard` covers** the page-modal's exits, other pages, Back and a reload. Do not put `history` on the `ModalLink` of a guarded form: Back has then already happened when the guard is asked, and what was typed may be gone. A form closed in place asks through `leave`, from the render prop: `onClick={() => leave(onClose)}` (`EditCapabilities` in `app/auth/ui/pages/roles/index.tsx`). It does not cover a `Dialog` of `@workspace/ui`: do not write listeners in the page for it.
 - **Credentials** are cleared by a refusal (`resetOnError`, `password_form.tsx`) and by closing the form. A try the server did not judge (no answer, or a status with no page: 403, 419, 5xx) keeps them in their fields, masked, and nowhere else: the new password may already be the one that works, and an expired page only needs sending again.
 - **Errors are of the last try the server judged**: `<Form>` clears the fields' own when the next one is not judged. A form before sign-in, whose root error is a flash, spreads `untilJudged` (`useFormFlash`, `#auth/ui/hooks/use_form_flash`).
@@ -67,13 +65,13 @@ Real forms: `app/users/ui/pages/create.tsx` (a page-modal, the whole composition
 
 ## A confirmation
 
-A `ConfirmDialog` is not a `<Form>`: `useConfirmedRequest` (`#core/ui/hooks/use_confirmed_request`) sends what it confirms, once. The dialog can be closed meanwhile, because no request has a timeout: that does not cancel it, and the result comes in a toast. Copy `app/users/ui/components/users_delete_dialog.tsx`:
+A `ConfirmDialog` is not a `<Form>`: `useConfirmedRequest` (`#core/ui/hooks/use_confirmed_request`) sends what it confirms, once. The dialog can be closed meanwhile, because no request has a timeout: that does not cancel it, and the server's flash tells the result. Copy `app/users/ui/components/users_delete_dialog.tsx`:
 
 ```tsx
 const { send, processing, noAnswer } = useConfirmedRequest(
   'delete',
   urlFor('users.destroy', { id }),
-  { onClose, onSuccess: () => toast.success(t('users.delete.toast.title')) }
+  { onClose }
 )
 
 <ConfirmDialog
@@ -84,7 +82,7 @@ const { send, processing, noAnswer } = useConfirmedRequest(
 />
 ```
 
-`noAnswer` follows the rule of `FormFailure`'s text: a fact about the action, and what to check first. Render the dialog only while it is open, so what was typed to confirm, and what the last try told, do not come back with it. Closing goes in `onClose`, not in `onSuccess`: by then the open dialog may be another record's.
+`noAnswer` is a fact about the action: read what a second run does before writing it, and say what to check first. Render the dialog only while it is open, so what was typed to confirm, and what the last try told, do not come back with it. `onClose` runs when it was done, for the dialog that asked, not for another record's; refused by a `flash.error`, the dialog stays with what was typed.
 
 ## When `useForm` instead of `<Form>`
 
@@ -101,7 +99,7 @@ Reasons that hold in this kit:
 
 These do **not** need it, `<Form>` and a `useState` do: upload progress (`progress` in the render prop) and a preview (`profile_form.tsx`), a field unlocked by another and fields shared by two screens (`user_form_fields.tsx`), a Radix `Select` (`name` and `defaultValue`: `invite.tsx`).
 
-It has a cost: `SubmitButton`, `FormFailure` and `guard` work only inside the project `<Form>`. A second submit then cancels the first, which may already be saving, and sends another: only `disabled={form.processing}` stops it, and that drops the keyboard's focus.
+It has a cost: `SubmitButton` and `guard` work only inside the project `<Form>`. A second submit then cancels the first, which may already be saving, and sends another: only `disabled={form.processing}` stops it, and that drops the keyboard's focus.
 
 ```tsx
 // useForm and not <Form>: <reason>
@@ -132,18 +130,18 @@ export function ExampleUseForm({ initial }: { initial: { name: string } }) {
 
 Useful `form` properties/methods:
 
-| Prop / method        | Purpose                                          |
-| -------------------- | ------------------------------------------------ |
-| `data`, `setData`    | Controlled field state                           |
-| `errors`             | 422 errors (clear when the field changes)        |
-| `processing`         | `true` while the submit is in flight             |
-| `progress`           | `{ percentage }` during uploads                  |
-| `wasSuccessful`      | Last submit succeeded                            |
-| `recentlySuccessful` | Succeeded within the last 2s (useful for toasts) |
-| `reset()`            | Restore initial state                            |
-| `clearErrors()`      | Clear `errors`                                   |
-| `cancel()`           | Abort a submit in flight                         |
-| `transform(fn)`      | Transform the payload before sending             |
+| Prop / method        | Purpose                                   |
+| -------------------- | ----------------------------------------- |
+| `data`, `setData`    | Controlled field state                    |
+| `errors`             | 422 errors (clear when the field changes) |
+| `processing`         | `true` while the submit is in flight      |
+| `progress`           | `{ percentage }` during uploads           |
+| `wasSuccessful`      | Last submit succeeded                     |
+| `recentlySuccessful` | Succeeded within the last 2s              |
+| `reset()`            | Restore initial state                     |
+| `clearErrors()`      | Clear `errors`                            |
+| `cancel()`           | Abort a submit in flight                  |
+| `transform(fn)`      | Transform the payload before sending      |
 
 ## File uploads
 
@@ -162,13 +160,16 @@ In the controller, fields declared as `vine.file({ extnames, size })` arrive as 
 ## Errors — field vs root
 
 - **Field errors** (VineJS 422): land in `errors[fieldName]`. The wrapper's `<FieldError />` resolves them.
-- **How a mutation is refused.** Inertia runs `onSuccess` whenever a page answers without `errors`, whatever its status or toasts say: a toast alone tells the person, not the form.
+- **How a mutation is refused.** Inertia runs `onSuccess` whenever a page answers without `errors`, whatever its status or flash say. So the message of a success is the server's, `session.flash('success', i18n.t('...'))` beside the redirect, never a toast in `onSuccess`: that one would also run on a refusal without a field.
   - **Nowhere to go**: a status and no page. The form stays with what was typed and the notifications client shows the toast. Throwing is enough: `#core/exceptions/handler` does it for no permission (403), an expired page (419), a record that is gone (404) and an internal error, the limiter for 429.
-  - **A redirect** (a rule of the business with its own message, another page to go to): `session.flashInputErrors({ E_CODE: 'E_CODE' })` before it, in the exception, controller or middleware that redirects: `last_admin_exception.ts`, `forgot_password_controller.ts`. Back to a list, `redirect().withQs().back()`: without its search, the page-modal closes.
+  - **A field the person can correct**: `session.flashInputErrors({ role: message })`, with the translated text and the name of a field that is on the screen (`last_admin_exception.ts`). The form stays, and the modal too.
+  - **No field to name**: `session.flash('error', message)` (`role_has_members_exception.ts`), and never an invented field or code. To Inertia it is a success: `onSuccess` and `resetOnSuccess` run, and `guard` lets go. `useConfirmedRequest` keeps its dialog open; a form that would close or lose what was typed needs a rule that names a field.
+  - **Another page, with a page-modal open** (`auth_middleware.ts`, a session that ended): the one place with a code for an error, because a modal opened by its address closes with a visit, over the page just arrived.
+  - Back to a list, `redirect().withQs().back()`: without its search, the page-modal closes.
   - **Validation** needs neither: `request.validateUsing` already goes back with the fields' errors.
 - **Unknown is not refused.** A 5xx or no answer may come after the commit. Never say that nothing was saved, never send again by yourself: say to check first. `<Form>` keeps the doubt until a try is accepted, and `guard` asks accordingly.
-- **No answer, told in the form**: `<FormFailure>` under the actions. A component of its own that tells it calls `claimRequestFailure(error)` (`#core/ui/app/toast`) synchronously in `onNetworkError`, or the general toast tells it too.
-- **Root errors of a pre-login form** (sign in, sign up, password reset): `session.flash('error', i18n.t('...'))` in the controller, read with `usePage().flash.error` and shown inline. On signed-in pages the same flash is toasted by the shells' `useFlashToasts()`; a message that needs a translation key, a description or an action is a server toast: `ctx.toast.error('errors.KEY').values({ ... })` (see [[notifications]]).
+- **No answer** is told by one toast for the whole app, for a form sent and for a page asked for (`translateNotifications` in `#core/ui/app/notifications`). A component that tells it in place, as `useConfirmedRequest` does, calls `claimRequestFailure(error)` (`#core/ui/app/toast`) synchronously in `onNetworkError` and returns `false`, or the toast tells it too.
+- **Root errors of a pre-login form** (sign in, sign up, password reset): `session.flash('error', i18n.t('...'))` in the controller, read with `usePage().flash.error` and shown inline. On signed-in pages the same flash is toasted by the shells' `useFlashToasts()`; a message that needs a description or an action is a server toast: `ctx.toast.error('errors.KEY').values({ ... })` (see [[notifications]]).
 
 ## Dynamic fields (array / nested)
 
@@ -201,7 +202,7 @@ Or with `useForm`: `form.transform((data) => ({ ...data, slug: slugify(data.titl
 - **`route=`** is type-safe (Tuyau) — if TS complains, the route probably lacks `.as('name')` or the registry is stale (`pnpm ace codegen`).
 - `<FieldError />` with no ancestor `<Field name>` and no `errors` prop renders nothing, silently.
 - `useForm` **does not** feed the wrapper's error context: use `form.errors.field` directly, not `<FieldError />`.
-- `SubmitButton` and `FormFailure` throw outside the project `<Form>`, by name: change the form around them, do not work around the error.
+- `SubmitButton` throws outside the project `<Form>`: change the form around it, do not work around the error.
 - An empty file input sends no key at all: validate it with `.nullable().optional()` (`updateProfileValidator`).
 
 ## Official docs

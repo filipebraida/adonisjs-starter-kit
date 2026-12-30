@@ -35,7 +35,7 @@ const { user, inbox } = usePage().props
 Flash is a top-level field (a sibling of `props`), returned by the middleware's `flash()` method and read with `usePage().flash`:
 
 ```ts
-// controller, for the page it redirects to; a refused form also needs an error (forms.md)
+// controller, for the page it redirects to; a refusal with a field to correct names it instead (forms.md)
 session.flash('error', i18n.t('errors.E_TOO_MANY_REQUESTS'))
 return response.redirect().back()
 ```
@@ -44,7 +44,7 @@ return response.redirect().back()
 const { error } = usePage().flash
 ```
 
-The logged-in shells call `useFlashToasts()` (`#core/ui/hooks/use_flash_toasts`), which toasts `flash.error` / `flash.success` on every page. A pre-login form reads `usePage().flash.error` and shows it as a root `<FieldError errors={...} />`. Flash the translated text, not a key: the toast prints it as is. A message that needs more than a text (a key translated on delivery, a description, an action) is a server toast, `ctx.toast.error('errors.KEY')` (see [[notifications]]).
+The logged-in shells call `useFlashToasts()` (`#core/ui/hooks/use_flash_toasts`), which toasts `flash.error` / `flash.success` once per answer: the same text twice is told twice, a render or Back tells nothing. A pre-login form reads `usePage().flash.error` and shows it as a root `<FieldError errors={...} />`. Flash the translated text, not a key: the toast prints it as is. A message that needs more than a text (a description, an action) is a server toast, `ctx.toast.error('errors.KEY')` (see [[notifications]]).
 
 ## Adding a shared prop
 

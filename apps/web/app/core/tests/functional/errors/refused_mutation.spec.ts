@@ -1,5 +1,6 @@
 import { Audit } from '@filipebraida/adonis-auditing'
 import testUtils from '@adonisjs/core/services/test_utils'
+import i18nManager from '@adonisjs/i18n/services/main'
 import limiter from '@adonisjs/limiter/services/main'
 import router from '@adonisjs/core/services/router'
 import type { ApiClient, ApiRequest, ApiResponse } from '@japa/api-client'
@@ -21,15 +22,16 @@ import { refusedPageRedirectRoute } from '#config/app'
 import UpdateUser from '#users/actions/update_user'
 import { delegate, withRole } from '#tests/helpers/rbac'
 
-/** What the page the browser lands on tells Inertia: without any key, the form was accepted. */
-async function errorsAfter(client: ApiClient, refusal: ApiResponse, user?: User) {
+/** What the page the browser lands on tells: an error by its field, or a flash when there is none. */
+async function toldAfter(client: ApiClient, refusal: ApiResponse, user?: User) {
   const page = client
     .get(refusal.header('location')!)
     .withFlashMessages(refusal.flashMessages())
     .withInertia()
   const response = await (user ? page.loginAs(user) : page)
   response.assertStatus(200)
-  return response.inertiaProps.errors as Record<string, string>
+  const { error, success } = response.body().flash as { error?: string; success?: string }
+  return { errors: response.inertiaProps.errors as Record<string, string>, error, success }
 }
 
 const send = (request: ApiRequest) =>
@@ -55,7 +57,8 @@ async function admin() {
 }
 
 // Inertia calls a form accepted when a page answers it without `errors`, whatever
-// its status and its toasts say. So a refusal answers no page, or leaves an error.
+// its status and its flash say. So a refusal answers no page, or names the field that
+// shows it; one with no field says it in a flash, and nothing infers a success from it.
 test.group('Refused mutation', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
   group.each.setup(() => limiter.clear())
@@ -106,7 +109,11 @@ test.group('Refused mutation', (group) => {
       password: 'wrong',
     })
 
-    assert.isNotEmpty(await errorsAfter(client, response))
+    assert.deepEqual(await toldAfter(client, response), {
+      errors: {},
+      error: 'Invalid email or password',
+      success: undefined,
+    })
   })
 
   test('a session that ended', async ({ client, assert }) => {
@@ -116,7 +123,8 @@ test.group('Refused mutation', (group) => {
     })
 
     assert.equal(new URL(response.header('location')!, 'http://app').pathname, '/login')
-    assert.isNotEmpty(await errorsAfter(client, response))
+    const { errors } = await toldAfter(client, response)
+    assert.isNotEmpty(errors)
   })
 
   test('an impersonation that ended', async ({ client, assert }) => {
@@ -140,43 +148,65 @@ test.group('Refused mutation', (group) => {
 
     await target.refresh()
     assert.notEqual(target.fullName, 'Changed')
-    assert.isNotEmpty(await errorsAfter(client, response, target))
+    const { errors } = await toldAfter(client, response, target)
+    assert.isNotEmpty(errors)
   })
 
-  test('a rule of the business, told by a toast', async ({ client, assert }) => {
+  test('a rule of the business with no field to name', async ({ client, assert }) => {
     const user = await admin()
 
     const response = await send(client.delete(`/roles/${ROLES.USER}`).loginAs(user).withCsrfToken())
 
-    assert.isNotEmpty(await errorsAfter(client, response, user))
+    assert.deepEqual(await toldAfter(client, response, user), {
+      errors: {},
+      error: 'Built-in roles cannot be created, edited or deleted here.',
+      success: undefined,
+    })
   })
 
   test('an identity whose link expired', async ({ client, assert }) => {
     const response = await send(client.post('/link-account').withCsrfToken()).json({})
 
-    assert.isNotEmpty(await errorsAfter(client, response))
+    const { errors, error } = await toldAfter(client, response)
+    assert.isEmpty(errors)
+    assert.isString(error)
   })
 
-  // Forgetting the error in one of them brings the false success back, for that rule alone.
-  test('every rule that goes back leaves an error')
+  // By the field when the form that was sent has it: what was typed stays, and the modal too.
+  test('a rule names the field that was sent, or none')
     .with([
-      new LastAdminException(),
-      new RoleHasMembersException(1),
-      new RoleNotFoundException('gone'),
-      new StructuralRoleException(),
-      new UnknownCapabilityException('gone'),
+      { refusal: new LastAdminException(), sent: { role: 'user' }, field: 'role' },
+      { refusal: new LastAdminException(), sent: {}, field: null },
+      { refusal: new RoleNotFoundException('gone'), sent: { role: 'gone' }, field: 'role' },
+      { refusal: new RoleNotFoundException('gone'), sent: { capabilities: [] }, field: null },
+      { refusal: new StructuralRoleException(), sent: { name: 'admin' }, field: 'name' },
+      { refusal: new StructuralRoleException(), sent: { capabilities: [] }, field: 'capabilities' },
+      { refusal: new StructuralRoleException(), sent: {}, field: null },
+      {
+        refusal: new UnknownCapabilityException('gone'),
+        sent: { capabilities: ['gone'] },
+        field: 'capabilities',
+      },
+      { refusal: new RoleHasMembersException(1), sent: {}, field: null },
     ])
-    .run(async ({ assert }, refusal) => {
+    .run(async ({ assert }, { refusal, sent, field }) => {
       const ctx = await testUtils.createHttpContext()
+      ctx.i18n = i18nManager.locale('en')
       ctx.request.request.headers['accept'] = 'text/html, application/xhtml+xml'
       ctx.request.request.headers['referer'] = '/users?q=ana'
+      ctx.request.setInitialBody(sent)
       const session = await new SessionMiddlewareFactory().create()
       await session.handle(ctx, () => {})
 
       await refusal.handle(refusal as never, ctx)
 
       assert.equal(ctx.response.getHeader('location'), '/users?q=ana')
-      assert.property(ctx.session.responseFlashMessages.get('inputErrorsBag'), refusal.code!)
+      const { inputErrorsBag = {}, error } = ctx.session.responseFlashMessages.all()
+      assert.deepEqual(Object.keys(inputErrorsBag), field ? [field] : [])
+      const told = field ? inputErrorsBag[field][0] : error
+      assert.isString(told)
+      assert.notInclude(told, 'errors.E_')
+      assert.equal(error === undefined, field !== null)
     })
 
   // The browser gets the same answer for both, so it can say neither "saved" nor "not saved".
@@ -276,10 +306,14 @@ test.group('Refused mutation', (group) => {
       })
     }
 
-    assert.isNotEmpty(await errorsAfter(client, response!))
+    assert.deepEqual(await toldAfter(client, response!), {
+      errors: {},
+      error: 'Too many attempts, please try again later.',
+      success: undefined,
+    })
   })
 
-  test('an accepted one has no errors', async ({ client, assert }) => {
+  test('an accepted one has no errors, and says what was saved', async ({ client, assert }) => {
     const user = await member()
 
     const response = await send(client.put('/settings/profile').loginAs(user).withCsrfToken()).json(
@@ -289,7 +323,11 @@ test.group('Refused mutation', (group) => {
       }
     )
 
-    assert.isEmpty(await errorsAfter(client, response, user))
+    assert.deepEqual(await toldAfter(client, response, user), {
+      errors: {},
+      error: undefined,
+      success: 'Profile updated successfully',
+    })
     await user.refresh()
     assert.equal(user.fullName, 'Changed')
   })

@@ -71,7 +71,7 @@ Use it when the navigation doesn't come from a click (custom submit, debounce, s
 | `only: ['a','b']`                             | Partial reload                         | Only one slice changed; `always` shared props still come. |
 | `except: ['heavy']`                           | Opposite of `only`                     | Rare — `only` is usually clearer.                         |
 | `onProgress(event)`                           | Upload progress                        | Progress bar on submits with files.                       |
-| `onStart`, `onSuccess`, `onError`, `onFinish` | Lifecycle hooks                        | Loaders, toasts, closing a modal.                         |
+| `onStart`, `onSuccess`, `onError`, `onFinish` | Lifecycle hooks                        | Loaders, closing a modal.                                 |
 | `headers: {...}`                              | Custom headers                         | Rare; CSRF is already automatic.                          |
 
 ## Pattern — filters/search that update the URL

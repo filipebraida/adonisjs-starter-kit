@@ -1,6 +1,8 @@
 import { useRef } from 'react'
+import { WifiOff } from 'lucide-react'
 import { useModalContainer } from 'adonis-inertia-modal/react'
 
+import { Alert, AlertDescription, AlertTitle } from '@workspace/ui/components/alert'
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -11,7 +13,6 @@ import {
   AlertDialogTitle,
 } from '@workspace/ui/components/alert-dialog'
 
-import { NoAnswerAlert } from '#core/ui/components/form_failure'
 import { PendingButton } from '#core/ui/components/pending_button'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 
@@ -75,7 +76,13 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
           </AlertDialogDescription>
         </AlertDialogHeader>
         {children}
-        {noAnswer && <NoAnswerAlert>{noAnswer}</NoAnswerAlert>}
+        {noAnswer && (
+          <Alert variant="destructive">
+            <WifiOff aria-hidden />
+            <AlertTitle>{t('core.form.no_answer.title')}</AlertTitle>
+            <AlertDescription>{noAnswer}</AlertDescription>
+          </Alert>
+        )}
         <AlertDialogFooter>
           <AlertDialogCancel>
             {isLoading ? t('core.dialog.close') : (cancelBtnText ?? t('core.confirm.cancel'))}

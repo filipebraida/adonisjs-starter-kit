@@ -207,7 +207,7 @@ See [[routes]] for verb vs. resource, numeric matchers, nested resources.
   - **Past the last page** the query gives the last one (`list_users.ts`): deleting the only row of a page must not show an empty list.
   - **Columns:** the first says which record it is. Add one only for what people compare down the list; the rest goes under the name or stays in the record. Amounts and counts take `meta.numeric`. On a narrow table a column hides and its datum drops under the name.
   - **Empty:** pass `empty` to the `DataTable`. Filtered: say nothing matches and offer "Clear filters" (`core.table.filters.clear`). Never had rows: offer the action that fills the list, as `outline` (the header holds the primary); to someone who may not add, say who does and offer nothing.
-- `<mod>/ui/pages/<entities>/create.tsx` + `edit.tsx` — page-modals launched by controller `create`/`edit` methods (`inertia.modal(...)`). Copy `app/users/ui/pages/create.tsx`: `<Form guard>`, `<SubmitButton>`, and a `<FormFailure>` that says what adding again would do. One short field takes no `guard` (`app/auth/ui/pages/roles/create.tsx`).
+- `<mod>/ui/pages/<entities>/create.tsx` + `edit.tsx` — page-modals launched by controller `create`/`edit` methods (`inertia.modal(...)`). Copy `app/users/ui/pages/create.tsx`: `<Form guard>`, `<SubmitButton>` and `onSuccess={close}`; the controller flashes the success. One short field takes no `guard` (`app/auth/ui/pages/roles/create.tsx`).
 - A full page renders `<Head title={t('...')} />`; a modal page keeps the title of the page under it.
 
 See [[inertia]] for `<Form>`, which protection a form needs, `useForm`, `usePageProps`, `urlFor`, and modal wiring.

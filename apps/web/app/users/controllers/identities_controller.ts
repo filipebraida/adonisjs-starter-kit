@@ -25,7 +25,7 @@ export default class IdentitiesController {
     return response.redirect().toRoute('social.create', { provider: params.provider })
   }
 
-  async destroy({ auth, bouncer, params, request, response, session, toast }: HttpContext) {
+  async destroy({ auth, bouncer, i18n, params, request, response, session }: HttpContext) {
     const user = auth.getUserOrFail()
     await bouncer
       .with(UserPolicy)
@@ -40,8 +40,8 @@ export default class IdentitiesController {
 
     // Every session of the account ended; this one is renewed.
     await auth.use('web').login(updated)
-    toast.success('users.identities.unlinked')
 
+    session.flash('success', i18n.t('users.identities.unlinked'))
     return response.redirect().toRoute('settings.index')
   }
 }

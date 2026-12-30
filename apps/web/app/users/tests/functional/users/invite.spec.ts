@@ -64,6 +64,7 @@ test.group('Endpoint /users/invite', (group) => {
       })
 
     response.assertStatus(302)
+    response.assertFlashMessage('success', `Invitation sent to ${email}`)
     assert.equal(response.header('location'), '/users')
 
     await db.assertHas('users', { email })

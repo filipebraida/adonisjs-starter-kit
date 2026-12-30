@@ -14,17 +14,13 @@ export default class IdentityLinkException extends Exception {
   }
 
   async handle(error: this, ctx: HttpContext) {
-    const key = `errors.E_IDENTITY_LINK.${error.failure}`
+    const message = ctx.i18n.t(`errors.E_IDENTITY_LINK.${error.failure}`)
     if (ctx.request.accepts(['html', 'json']) === 'json') {
-      return ctx.response.status(error.status).send({ errors: [{ message: ctx.i18n.t(key) }] })
+      return ctx.response.status(error.status).send({ errors: [{ message }] })
     }
 
-    ctx.session.flashInputErrors({ [error.code!]: error.code! })
-    if (await ctx.auth.use('web').check()) {
-      ctx.toast.error(key)
-      return ctx.response.redirect().toRoute('settings.index')
-    }
-    ctx.session.flash('error', ctx.i18n.t(key))
-    ctx.response.redirect().toRoute('auth.sign_in.show')
+    ctx.session.flash('error', message)
+    const signedIn = await ctx.auth.use('web').check()
+    ctx.response.redirect().toRoute(signedIn ? 'settings.index' : 'auth.sign_in.show')
   }
 }

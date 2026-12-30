@@ -3,12 +3,11 @@ import type { PendingVisit, VisitOptions } from '@inertiajs/core'
 import { usePage } from '@inertiajs/react'
 import { Form as InertiaForm } from '@adonisjs/inertia/react'
 
-import { claimRequestFailure } from '#core/ui/app/toast'
 import {
   type AskToLeave,
   type FormErrors,
   FormErrorsContext,
-  FormFailureContext,
+  OutcomeUnknownContext,
 } from '#core/ui/components/form_context'
 import { LeaveGuard } from '#core/ui/components/leave_guard'
 
@@ -59,22 +58,7 @@ export function Form(props: AppFormProps) {
   )
   // The errors on screen are of the last try the server judged: one it did not judge has none.
   const formRef = React.useRef<Pick<FormSlotProps, 'clearErrors'> | null>(null)
-  const failureShownRef = React.useRef(false)
-  const [failures, setFailures] = React.useState(0)
   const [outcomeUnknown, setOutcomeUnknown] = React.useState(false)
-  const failure = React.useMemo(
-    () => ({
-      count: failures,
-      outcomeUnknown,
-      onShown: () => {
-        failureShownRef.current = true
-        return () => {
-          failureShownRef.current = false
-        }
-      },
-    }),
-    [failures, outcomeUnknown]
-  )
 
   const submitOptions: VisitOptions = {
     ...visitOptions,
@@ -88,7 +72,6 @@ export function Form(props: AppFormProps) {
       return given.onStart?.(visit)
     },
     onBeforeUpdate: (page) => {
-      setFailures(0)
       const refused = Object.keys(page.props.errors ?? {}).length > 0
       if (!refused) {
         releasedRef.current = true
@@ -103,20 +86,13 @@ export function Form(props: AppFormProps) {
       return given.onBeforeUpdate?.(page)
     },
     onNetworkError: (error) => {
-      setFailures((count) => count + 1)
       setOutcomeUnknown(true)
       formRef.current?.clearErrors()
-      // Told in the form, this failure is not told by a toast too. Only here is
-      // it in time: later, in an effect, the toast may already be open.
-      const shown = failureShownRef.current
-      if (shown) claimRequestFailure(error)
-      const result = given.onNetworkError?.(error)
-      // And it is handled; otherwise Inertia goes on reporting it.
-      return shown ? false : result
+      given.onNetworkError?.(error)
+      return false
     },
     // Answered with a status and no page: refused, or an error that may come after the commit.
     onHttpException: (response) => {
-      setFailures(0)
       if (response.status >= 500) setOutcomeUnknown(true)
       formRef.current?.clearErrors()
       return given.onHttpException?.(response)
@@ -132,12 +108,12 @@ export function Form(props: AppFormProps) {
     <InertiaForm {...(formProps as any)} ref={formRef} options={submitOptions}>
       {(slotProps) => (
         <FormErrorsContext value={slotProps.errors as FormErrors | undefined}>
-          <FormFailureContext value={failure}>
+          <OutcomeUnknownContext value={outcomeUnknown}>
             {typeof children === 'function' ? children({ ...slotProps, leave }) : children}
             {guard && (
               <LeaveGuard ownVisitRef={ownVisitRef} releasedRef={releasedRef} askRef={askRef} />
             )}
-          </FormFailureContext>
+          </OutcomeUnknownContext>
         </FormErrorsContext>
       )}
     </InertiaForm>

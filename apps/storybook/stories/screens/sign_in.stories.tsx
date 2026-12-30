@@ -9,9 +9,8 @@ import SignUpPage from "@web/app/auth/ui/pages/sign_up";
 import {
   answer,
   answeredByHand,
-  aWhile,
   sent,
-  toasted,
+  toldNoAnswer,
 } from "../../src/form_server";
 import { inertiaPage } from "../../src/inertia_page";
 
@@ -30,13 +29,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** One of the pages, its form answered by the story; every page the server sends back carries `flash`. */
+/** One of the pages, its form answered by the story; `success` is what an accepted one is told. */
 function byHand<P>(
   Page: ComponentType<P>,
   component: string,
   url: string,
-  flash: { error?: string; success?: string },
-  refusal: Record<string, string>,
+  refusal: Record<string, string> | string,
+  success?: string,
 ) {
   const page = { component, url, props: {} } as Parameters<
     typeof inertiaPage<P>
@@ -45,14 +44,7 @@ function byHand<P>(
     beforeEach: ({
       msw,
     }: Pick<Parameters<NonNullable<Story["play"]>>[0], "msw">) =>
-      answeredByHand(
-        msw,
-        "post",
-        url,
-        Page,
-        () => ({ ...page, flash }),
-        refusal,
-      ),
+      answeredByHand(msw, "post", url, Page, () => page, refusal, success),
     render: () => inertiaPage(Page, page),
   } satisfies Story;
 }
@@ -61,13 +53,7 @@ const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
 const button = (name: string) => screen.getByRole("button", { name });
 const WRONG = "Invalid credentials";
 
-const signIn = byHand(
-  SignInPage,
-  "auth/sign_in",
-  "/login",
-  { error: WRONG },
-  { E_INVALID_CREDENTIALS: "E_INVALID_CREDENTIALS" },
-);
+const signIn = byHand(SignInPage, "auth/sign_in", "/login", WRONG);
 
 /** Sent once. Wrong, only the password is cleared. Tried again without an answer, the first error is gone and nothing is sent by itself. */
 export const SigningIn: Story = {
@@ -87,13 +73,9 @@ export const SigningIn: Story = {
     await userEvent.type(field("Password"), "another-guess{Enter}");
     await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
     answer("no answer");
-    await expect(
-      await screen.findByText(/you may already be signed in/),
-    ).toBeVisible();
+    await toldNoAnswer();
     await expect(screen.queryByText(WRONG)).toBeNull();
     await expect(field("Password")).toHaveValue("another-guess");
-    await aWhile();
-    await expect(toasted).not.toHaveBeenCalled();
     await expect(sent).toHaveBeenCalledTimes(2);
   },
 };
@@ -119,7 +101,7 @@ const TAKEN = "The email has already been taken";
 
 /** Refused, the passwords are cleared and the rest stays. Without an answer the account may exist, and be open. */
 export const SigningUp: Story = {
-  ...byHand(SignUpPage, "auth/sign_up", "/sign-up", {}, { email: TAKEN }),
+  ...byHand(SignUpPage, "auth/sign_up", "/sign-up", { email: TAKEN }),
   async play({ userEvent }) {
     const passwords = () => [field("Password"), field("Confirm your password")];
     const typePasswords = async () => {
@@ -140,11 +122,8 @@ export const SigningUp: Story = {
     await userEvent.click(button("Create Account"));
     await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
     answer("no answer");
-    await expect(
-      await screen.findByText(/the account may have been created/),
-    ).toBeVisible();
+    await toldNoAnswer();
     await expect(screen.queryByText(TAKEN)).toBeNull();
-    await aWhile();
     await expect(sent).toHaveBeenCalledTimes(2);
   },
 };
@@ -157,8 +136,8 @@ export const AskingForAResetLink: Story = {
     ForgotPasswordPage,
     "auth/forgot_password",
     "/forgot-password",
-    { success: SENT },
     {},
+    SENT,
   ),
   async play({ userEvent }) {
     await userEvent.type(field("Email"), "ada@example.com");
@@ -166,17 +145,13 @@ export const AskingForAResetLink: Story = {
     await waitFor(() => expect(sent).toHaveBeenCalledOnce());
     answer("accepted");
     await expect(await screen.findByText(SENT)).toBeVisible();
-    await expect(field("Email")).toHaveValue("");
-
+    await userEvent.clear(field("Email"));
     await userEvent.type(field("Email"), "grace@example.com{Enter}");
     await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
     answer("no answer");
-    await expect(
-      await screen.findByText(/asking again only sends the same link/),
-    ).toBeVisible();
+    await toldNoAnswer();
     await expect(screen.queryByText(SENT)).toBeNull();
     await expect(field("Email")).toHaveValue("grace@example.com");
-    await aWhile();
     await expect(sent).toHaveBeenCalledTimes(2);
   },
 };

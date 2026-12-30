@@ -1,15 +1,12 @@
 import { useState } from 'react'
 
 import { Field, FieldError, Form } from '#core/ui/components/form'
-import { FormFailure } from '#core/ui/components/form_failure'
 import { SubmitButton } from '#core/ui/components/submit_button'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 import { PasswordInput } from '#core/ui/components/password_input'
 
 import { Button } from '@workspace/ui/components/button'
 import { FieldGroup, FieldLabel, FieldSet } from '@workspace/ui/components/field'
-
-import { toast } from '#core/ui/app/toast'
 
 /** `onClose` closes the form back to reading: after a save, and on Cancel. */
 export function PasswordForm({ onClose }: { onClose?: () => void }) {
@@ -25,15 +22,7 @@ export function PasswordForm({ onClose }: { onClose?: () => void }) {
       className="space-y-4"
       resetOnError
       onError={() => setHasPassword(false)}
-      onSuccess={() => {
-        onClose?.()
-
-        toast.success(t('users.action.toast.type_success'), {
-          description: t('users.action.toast.settings_updated', {
-            setting: t('users.layout.password'),
-          }),
-        })
-      }}
+      onSuccess={() => onClose?.()}
     >
       {({ errors }) => (
         <FieldSet>
@@ -89,8 +78,6 @@ export function PasswordForm({ onClose }: { onClose?: () => void }) {
                 )}
               </div>
             </Field>
-
-            <FormFailure>{t('users.password.no_answer')}</FormFailure>
           </FieldGroup>
         </FieldSet>
       )}

@@ -24,12 +24,13 @@ export default class TokensController {
     return response.redirect().toRoute('settings.index')
   }
 
-  async destroy({ auth, bouncer, params, response }: HttpContext) {
+  async destroy({ auth, bouncer, i18n, params, response, session }: HttpContext) {
     await bouncer.with(TokenPolicy).authorize('delete')
 
     const owner = auth.getUserOrFail()
     await new DeleteToken().handle({ owner, tokenId: params.id })
 
+    session.flash('success', i18n.t('users.delete_token.toast.title'))
     return response.redirect().toRoute('settings.index')
   }
 }

@@ -22,7 +22,7 @@ Inertia is the bridge between AdonisJS routes and React pages: controllers call 
 - **Title**: every page renders `<Head title={t('<mod>.<page>.title')} />` from `@inertiajs/react`. A modal page (its component returns `<PageModal>` as the root) keeps the title of the page under it.
 - **Client entry** mounts the global provider tree — theme, i18n, tooltip, Tuyau, modal stack. Don't reorder without reason; theme + i18n need to be outermost so shells see them.
 - **Shared props**: added by the Inertia middleware via `ctx.inertia.always(...)`. Available on the frontend via a typed `usePageProps<{...}>()` hook. Per-request data (page-specific) goes in the controller's `inertia.render(...)` call, not in the middleware.
-- **Form**: default is the project `<Form route="route.name">` from `#core/ui/components/form`, with `<Field name>` + `<FieldError />` from the same module — the method comes from the route, errors reach each field through context, and the submit is a `<SubmitButton>`, never `disabled={processing}`. `FormFailure` and `guard` are chosen per form: "Which protection" in [references/forms.md](references/forms.md). `useForm` from `@inertiajs/react` only when what is sent is not a set of named inputs (a confirm button with no form, wizard steps), and then the file opens with `// useForm and not <Form>: <reason>`.
+- **Form**: default is the project `<Form route="route.name">` from `#core/ui/components/form`, with `<Field name>` + `<FieldError />` from the same module — the method comes from the route, errors reach each field through context, and the submit is a `<SubmitButton>`, never `disabled={processing}`. `guard` is chosen per form: "Which protection" in [references/forms.md](references/forms.md). `useForm` from `@inertiajs/react` only when what is sent is not a set of named inputs (a confirm button with no form, wizard steps), and then the file opens with `// useForm and not <Form>: <reason>`.
 - **URLs**: never hardcode. `<Link route="route.name" routeParams={{ id }}>` from `@adonisjs/inertia/react` for links, `urlFor('route.name', { param: value }, { qs })` from `~/app/client` for programmatic visits and `href`s with a query string. Route names come from `.as('route.name')` in the module's `routes.ts`.
 - **Dates and numbers** go through `#core/ui/format/date` (`formatDate`, `formatDateTime`, `formatRelativeTime`) and `#core/ui/format/number` (`formatNumber`, `formatCurrency`, `formatPercent`) with the user's locale (`useTranslation().language`). No `toLocaleString` / `Intl` in a screen.
 - **Capability-gated UI**: `useCan(CAPABILITIES_<MOD>.x)` from `@adonis-agora/authz-react` for one check; `useAllows()` (`#core/ui/hooks/use_allows`) to filter a list in one render (nav items). Ask what the user can do, never which role they have — see [[authorization]].
@@ -107,7 +107,7 @@ Prefer typed access via `usePageProps<T>()`. For anonymous access to the raw pag
 import { Field, FieldError, Form } from '#core/ui/components/form'
 import { SubmitButton } from '#core/ui/components/submit_button'
 
-;<Form route="auth.forgot_password.handle" resetOnSuccess onSuccess={() => toast(t('...'))}>
+;<Form route="auth.forgot_password.handle">
   <Field name="email">
     <FieldLabel htmlFor="email">{t('auth.forgot_password.form.email.label')}</FieldLabel>
     <Input id="email" name="email" type="email" required />
@@ -125,7 +125,7 @@ const { data, setData, put, processing, errors } = useForm({ step: 1 })
 // put(urlFor('<mod>.<action>'), { preserveScroll: true, onSuccess: ... })
 ```
 
-With `useForm`, errors live in `errors.<field>`; the context-bound `<FieldError />`, `SubmitButton` and `FormFailure` do not work. Details in [references/forms.md](references/forms.md).
+With `useForm`, errors live in `errors.<field>`; the context-bound `<FieldError />` and `SubmitButton` do not work. Details in [references/forms.md](references/forms.md).
 
 ### Modals
 

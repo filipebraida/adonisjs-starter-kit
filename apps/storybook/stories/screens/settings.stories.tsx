@@ -20,6 +20,7 @@ import {
   aWhile,
   sent,
   toasted,
+  toldNoAnswer,
 } from "../../src/form_server";
 import { deletes } from "../../src/confirmation";
 import { helpRoutes } from "../../src/help_server";
@@ -658,6 +659,7 @@ const settings = () => ({
   url: "/settings",
 });
 
+const PROFILE_SAVED = "Profile updated successfully";
 const NAME_REFUSED = "The fullName field must have at least 3 characters";
 
 /** The profile form, answered by the story, when it says so. */
@@ -691,7 +693,9 @@ export const SavingTheProfile: Story = {
     await expect(await canvas.findByText(NAME_REFUSED)).toBeVisible();
     await expect(name).toHaveValue("Al");
 
-    await userEvent.type(name, "an{Enter}");
+    await userEvent.type(name, "an");
+    // By the button: `userEvent` breaks React when a field just typed in is removed with the focus.
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(sent).toHaveBeenCalledTimes(2));
     await expect(sent.mock.lastCall![0]).toContain('filename="me.png"');
     await expect(sent.mock.lastCall![0]).toContain("Alan");
@@ -702,7 +706,36 @@ export const SavingTheProfile: Story = {
   },
 };
 
-/** No answer: told once, under the actions, and why saving again does no harm. */
+/** Saved twice with the same text: each is told, on the toast still open, and a render in between tells nothing. */
+export const SavingTheProfileTwice: Story = {
+  ...profileByHand,
+  beforeEach: ({ msw }) =>
+    answeredByHand(
+      msw,
+      "put",
+      "/settings/profile",
+      SettingsPage,
+      settings,
+      {},
+      PROFILE_SAVED,
+    ),
+  async play({ canvas, userEvent }) {
+    for (const times of [1, 2]) {
+      await userEvent.click(canvas.getByRole("button", { name: "Edit" }));
+      await userEvent.type(canvas.getByLabelText("Full name"), "{Enter}");
+      await waitFor(() => expect(sent).toHaveBeenCalledTimes(times));
+      await expect(screen.queryByText("×2")).toBeNull();
+      answer("accepted");
+      await expect(await screen.findByText(PROFILE_SAVED)).toBeInTheDocument();
+      await waitFor(() =>
+        expect(canvas.queryByLabelText("Full name")).toBeNull(),
+      );
+    }
+    await expect(await screen.findByText("×2")).toBeInTheDocument();
+  },
+};
+
+/** No answer: told once, by a toast, with what was typed and the keyboard where they were. */
 export const SavingTheProfileWithoutAnAnswer: Story = {
   ...profileByHand,
   async play({ canvas, userEvent }) {
@@ -711,12 +744,7 @@ export const SavingTheProfileWithoutAnAnswer: Story = {
     await userEvent.type(name, " II{Enter}");
     await waitFor(() => expect(sent).toHaveBeenCalledOnce());
     answer("no answer");
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(
-      "You can save again: it only repeats the same change.",
-    );
-    await aWhile();
-    await expect(toasted).not.toHaveBeenCalled();
-    await expect(sent).toHaveBeenCalledOnce();
+    await toldNoAnswer();
     await expect(name).toHaveFocus();
     await expect((name as HTMLInputElement).value).toMatch(/ II$/);
   },
@@ -915,7 +943,7 @@ export const ReadingTheHelpOnAPhone: Story = {
   },
 };
 
-/** No answer: adding again would make a second token, so the form sends to the list first. It closes without asking. */
+/** No answer: adding again would make a second token, so nothing is sent by itself. It closes without asking. */
 export const CreatingATokenWithoutAnAnswer: Story = {
   ...tokenByHand,
   async play({ canvas, userEvent }) {
@@ -925,12 +953,7 @@ export const CreatingATokenWithoutAnAnswer: Story = {
     await userEvent.keyboard("CI{Enter}");
     await waitFor(() => expect(sent).toHaveBeenCalledOnce());
     answer("no answer");
-    await expect(await screen.findByRole("alert")).toHaveTextContent(
-      "check the list before trying again",
-    );
-    await aWhile();
-    await expect(toasted).not.toHaveBeenCalled();
-    await expect(sent).toHaveBeenCalledOnce();
+    await toldNoAnswer();
     await expect(name).toHaveValue("CI");
 
     await userEvent.keyboard("{Escape}");
@@ -994,12 +1017,7 @@ export const SavingThePasswordWithoutAnAnswer: Story = {
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(sent).toHaveBeenCalledOnce());
     answer("no answer");
-    await expect(await canvas.findByRole("alert")).toHaveTextContent(
-      "the change may have been saved: use the new password",
-    );
-    await aWhile();
-    await expect(toasted).not.toHaveBeenCalled();
-    await expect(sent).toHaveBeenCalledOnce();
+    await toldNoAnswer();
 
     // Only credentials: closing asks nothing, and takes them away.
     await userEvent.keyboard("{Escape}");
@@ -1068,20 +1086,14 @@ async function confirmWithoutAnAnswer(
   await expect(await canvas.findByText("Sending…")).toBeInTheDocument();
   await expect(sent).toHaveBeenCalledOnce();
   answer("no answer");
-  const alert = await canvas.findByRole("alert");
-  await aWhile();
-  await expect(toasted).not.toHaveBeenCalled();
-  await expect(sent).toHaveBeenCalledOnce();
-  return alert;
+  await toldNoAnswer();
 }
 
-/** No answer to unlinking: it may be done, with the sessions closed, and the page shows it. */
+/** No answer to unlinking: it may be done, with the sessions closed. */
 export const UnlinkingWithoutAnAnswer: Story = {
   ...identityByHand(true),
   async play(context) {
-    await expect(
-      await confirmWithoutAnAnswer(context, "Unlink Google"),
-    ).toHaveTextContent("it shows whether Google is still linked");
+    await confirmWithoutAnAnswer(context, "Unlink Google");
   },
 };
 
@@ -1089,9 +1101,7 @@ export const UnlinkingWithoutAnAnswer: Story = {
 export const LinkingWithoutAnAnswer: Story = {
   ...identityByHand(false),
   async play(context) {
-    await expect(
-      await confirmWithoutAnAnswer(context, "Link Google"),
-    ).toHaveTextContent("nothing is linked until you confirm at Google");
+    await confirmWithoutAnAnswer(context, "Link Google");
   },
 };
 
@@ -1104,7 +1114,7 @@ export const DeletingAToken: Story = {
       `/settings/tokens/${TOKENS[0].id}`,
       SettingsPage,
       settings,
-      { E_REFUSED: "E_REFUSED" },
+      "This token cannot be deleted.",
     ),
   render: () => page("admin", { tokens: TOKENS }),
   async play({ canvas, userEvent }) {
@@ -1128,6 +1138,7 @@ export const ClosingWhileATokenIsDeleted: Story = {
       SettingsPage,
       settings,
       {},
+      "Token deleted",
     ),
   render: () => page("admin", { tokens: TOKENS }),
   async play({ canvas, userEvent }) {

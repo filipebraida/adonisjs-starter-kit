@@ -1,5 +1,3 @@
-import { useRef } from 'react'
-import { type FormRef } from '@adonisjs/inertia/react'
 import { MailPlus, Send } from 'lucide-react'
 
 import { Button } from '@workspace/ui/components/button'
@@ -14,10 +12,8 @@ import {
   SelectValue,
 } from '@workspace/ui/components/select'
 import { Textarea } from '@workspace/ui/components/textarea'
-import { toast } from '#core/ui/app/toast'
 
 import { Field, FieldError, Form } from '#core/ui/components/form'
-import { FormFailure } from '#core/ui/components/form_failure'
 import { PageModal } from '#core/ui/components/page_modal'
 import { SubmitButton } from '#core/ui/components/submit_button'
 import { useTranslation } from '#core/ui/hooks/use_translation'
@@ -39,7 +35,6 @@ export default function InviteUserPage({
 }: PageProps) {
   const { t } = useTranslation()
   const roles = userRoles(t, institutionalRoles, { canManageRoles, canGrantAdmin })
-  const formRef = useRef<FormRef>(null)
 
   return (
     <PageModal
@@ -52,15 +47,10 @@ export default function InviteUserPage({
     >
       {({ close }) => (
         <Form
-          ref={formRef}
           guard
           route="users.invite.handle"
           options={{ preserveScroll: true }}
-          onSuccess={() => {
-            const { email } = formRef.current?.getData() ?? {}
-            close()
-            toast.success(t('users.invite.toast.title'), { description: email })
-          }}
+          onSuccess={close}
           className="space-y-4"
         >
           {({ errors }) => (
@@ -120,7 +110,6 @@ export default function InviteUserPage({
                   {t('users.invite.actions.submit')} <Send />
                 </SubmitButton>
               </footer>
-              <FormFailure>{t('users.invite.no_answer')}</FormFailure>
             </>
           )}
         </Form>

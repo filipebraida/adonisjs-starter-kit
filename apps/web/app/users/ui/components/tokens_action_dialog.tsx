@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
 import { Field, FieldError, Form } from '#core/ui/components/form'
-import { FormFailure } from '#core/ui/components/form_failure'
 import { SubmitButton } from '#core/ui/components/submit_button'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 
@@ -52,7 +51,6 @@ export function TokensActionDialog({ children }: { children: React.ReactNode }) 
                 />
                 <FieldError />
               </Field>
-              <FormFailure>{t('users.tokens.dialogs.add.no_answer')}</FormFailure>
               <DialogFooter>
                 <DialogClose asChild>
                   <Button type="button" variant="outline">

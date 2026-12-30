@@ -5,9 +5,8 @@ import { expect, screen, waitFor, within } from "storybook/test";
 import {
   answer,
   answeredByHand,
-  aWhile,
   sent,
-  toasted,
+  toldNoAnswer,
 } from "../../../src/form_server";
 import { inertiaPage, inertiaRoute } from "../../../src/inertia_page";
 import QueuePage from "./queue_page";
@@ -325,16 +324,8 @@ export const NoAnswer: Story = {
     await giveBack(userEvent, "Include installation.");
     await waitFor(() => expect(sent).toHaveBeenCalledOnce());
     answer("no answer");
-    // Seen whole, without looking for it; the keyboard stays.
-    const notice = (
-      await screen.findByText("The server did not answer")
-    ).closest("[role=alert]")!;
-    await waitFor(() => expect(uncovered(notice)).toBe(true));
-    await expect(uncovered(screen.getByRole("banner"))).toBe(true);
+    await toldNoAnswer();
     await expect(await button("Return request")).toHaveFocus();
-    await aWhile();
-    await expect(sent).toHaveBeenCalledOnce();
-    await expect(toasted).not.toHaveBeenCalled();
     await expect(
       screen.getByLabelText("What needs to be adjusted"),
     ).toHaveValue("Include installation.");

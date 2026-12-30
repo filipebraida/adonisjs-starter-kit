@@ -5,8 +5,8 @@ import { router, useFormContext } from '@inertiajs/react'
 import { ConfirmDialog } from '#core/ui/components/confirm_dialog'
 import {
   type AskToLeave,
-  FormFailureContext,
   ModalGuardContext,
+  OutcomeUnknownContext,
 } from '#core/ui/components/form_context'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 
@@ -45,7 +45,7 @@ interface LeaveGuardProps {
 export function LeaveGuard({ ownVisitRef, releasedRef, askRef }: LeaveGuardProps) {
   const { t } = useTranslation()
   const { getFormData, processing, wasSuccessful } = useFormContext()!
-  const outcomeUnknown = use(FormFailureContext)?.outcomeUnknown ?? false
+  const outcomeUnknown = use(OutcomeUnknownContext) ?? false
   const modalGuardRef = use(ModalGuardContext)
 
   const startRef = useRef<string | null>(null)

@@ -42,6 +42,7 @@ export default class InviteController {
       i18n,
     })
 
+    session.flash('success', i18n.t('users.invite.toast.title', { email: payload.email }))
     return response.redirect().toRoute('users.index')
   }
 }

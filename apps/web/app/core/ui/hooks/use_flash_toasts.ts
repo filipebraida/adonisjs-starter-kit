@@ -11,10 +11,9 @@ export default function useFlashToasts() {
   const { flash } = usePage()
 
   useEffect(() => {
-    if (flash?.error) toast.error(flash?.error)
-  }, [flash?.error])
-
-  useEffect(() => {
-    if (flash?.success) toast.success(flash?.success)
-  }, [flash?.success])
+    // On the object and not its texts: each answer brings a new one, so the same text
+    // is told again, and a render or Back, which bring none, tell nothing.
+    if (flash?.error) toast.error(flash.error)
+    if (flash?.success) toast.success(flash.success)
+  }, [flash])
 }

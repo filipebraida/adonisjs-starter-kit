@@ -1,7 +1,8 @@
 import type { ComponentType } from "react";
 import { http, HttpResponse } from "msw";
+import { getI18n } from "react-i18next";
 import { getNotificationsClient } from "adonis-inertia-notifications/react";
-import { fn } from "storybook/test";
+import { expect, fn, waitFor } from "storybook/test";
 
 import { inertiaRoute } from "./inertia_page";
 
@@ -22,10 +23,35 @@ export const toasted = fn();
 /** Long enough for a toast on its way, or a request sent again by itself, to show up. */
 export const aWhile = () => new Promise((resolve) => setTimeout(resolve, 150));
 
+/** The last submit got no answer: one toast tells it, `times` so far, and nothing was sent again by itself. */
+export async function toldNoAnswer(
+  times = 1,
+  title = "The server did not answer",
+) {
+  const submits = sent.mock.calls.length;
+  await waitFor(() => expect(toasted).toHaveBeenCalledTimes(times));
+  await aWhile();
+  await expect(toasted).toHaveBeenCalledTimes(times);
+  await expect(toasted).toHaveBeenLastCalledWith(title);
+  await expect(sent).toHaveBeenCalledTimes(submits);
+}
+
 /** A request without a page of the app also shows a toast, in place of Inertia's dialog. */
 export function asInProduction() {
   const client = getNotificationsClient();
-  client?.configure({ errorToasts: true });
+  // The kit's own text, read when it is shown: the story sets its language later.
+  client?.configure({
+    errorToasts: {
+      network: {
+        get title() {
+          return getI18n().t("core.form.no_answer.title");
+        },
+        get description() {
+          return getI18n().t("core.form.no_answer.description");
+        },
+      },
+    },
+  });
   toasted.mockClear();
   const seen = new Set<object>();
   const stop = client?.toast?.store.subscribe(() => {
@@ -41,17 +67,22 @@ export function asInProduction() {
   };
 }
 
-/** Holds each submit to `path` until the story calls `answer`. Its return undoes it, for a `beforeEach`. */
+/**
+ * Holds each submit to `path` until the story calls `answer`. A refusal comes by
+ * field, or as the text of a flash when it has none; `success` is the flash of an
+ * accepted one. Its return undoes it, for a `beforeEach`.
+ */
 export function answeredByHand<P>(
   msw: Msw,
   method: Method,
   path: string,
   page: ComponentType<P>,
   respond: Respond<P>,
-  refusal: Record<string, string>,
+  refusal: Record<string, string> | string,
+  success?: string,
 ) {
   sent.mockClear();
-  let errors = {};
+  let told: Pick<ReturnType<Respond<P>>, "errors" | "flash"> = {};
   msw.use(
     http[method](path, async ({ request }) => {
       sent(await request.clone().text());
@@ -61,13 +92,18 @@ export function answeredByHand<P>(
       if (given === "no answer") return HttpResponse.error();
       if (typeof given === "number")
         return new HttpResponse(null, { status: given });
-      errors = given === "refused" ? refusal : {};
+      if (given === "accepted") told = success ? { flash: { success } } : {};
+      else
+        told =
+          typeof refusal === "string"
+            ? { flash: { error: refusal } }
+            : { errors: refusal };
       // Nothing returned: the route below answers.
     }),
     inertiaRoute(
       path,
       page,
-      (...request) => ({ ...respond(...request), errors }),
+      (...request) => ({ ...respond(...request), ...told }),
       method,
     ),
   );

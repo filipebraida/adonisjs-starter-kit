@@ -1,17 +1,18 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { router } from "@inertiajs/react";
+import { Link, router } from "@inertiajs/react";
 import {
   getNotificationsClient,
   toast,
   Toaster,
 } from "adonis-inertia-notifications/react";
 import { http, HttpResponse } from "msw";
-import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import MorePage from "@web/app/core/ui/pages/more";
 import CreateUserPage from "@web/app/users/ui/pages/create";
 
-import { inertiaPage } from "../../src/inertia_page";
+import { asInProduction, toldNoAnswer } from "../../src/form_server";
+import { inertiaPage, inertiaRoute } from "../../src/inertia_page";
 
 const meta = {
   title: "Content/Toasts",
@@ -209,6 +210,60 @@ export const RequestError: Story = {
     const failed = await findToast("Something went wrong.");
     await expect(failed).toHaveAttribute("data-type", "error");
     await expect(document.querySelector("iframe")).toBeNull();
+  },
+};
+
+function PrefetchingPage() {
+  return (
+    <main className="p-6">
+      <Link href="/more" prefetch>
+        More
+      </Link>
+    </main>
+  );
+}
+
+const rejected = fn();
+
+/** Pointed at without a connection, a link that prefetches still opens once it is back. */
+export const PrefetchWithoutAConnection: Story = {
+  beforeEach({ msw }) {
+    msw.use(http.get("/more", () => HttpResponse.error()));
+    // Inertia rejects a prefetch that fails, and a handler that returned `false`
+    // to stop it would leave the link stuck. The play checks what was rejected.
+    rejected.mockClear();
+    const onRejection = ({ reason }: PromiseRejectionEvent) =>
+      rejected(reason.code);
+    window.addEventListener("unhandledrejection", onRejection);
+    const restore = asInProduction();
+    return () => {
+      restore();
+      window.removeEventListener("unhandledrejection", onRejection);
+    };
+  },
+  render: () =>
+    inertiaPage(PrefetchingPage, {
+      component: "core/prefetching",
+      url: "/prefetching",
+      props: {},
+      pages: { "core/more": MorePage },
+    }),
+  async play({ msw, userEvent }) {
+    const link = await screen.findByRole("link", { name: "More" });
+    await userEvent.hover(link);
+    await toldNoAnswer();
+
+    msw.use(
+      inertiaRoute("/more", MorePage, () => ({
+        component: "core/more",
+        url: "/more?area=app",
+        props: { area: "app" as const },
+      })),
+    );
+    await userEvent.click(link);
+    await screen.findByRole("navigation", { name: "Breadcrumb" });
+    for (const [code] of rejected.mock.calls)
+      await expect(code).toBe("ERR_NETWORK");
   },
 };
 

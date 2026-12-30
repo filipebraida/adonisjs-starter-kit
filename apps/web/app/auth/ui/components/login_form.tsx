@@ -1,7 +1,6 @@
 import { Link } from '@adonisjs/inertia/react'
 
 import { Field, FieldError, Form } from '#core/ui/components/form'
-import { FormFailure } from '#core/ui/components/form_failure'
 import { SubmitButton } from '#core/ui/components/submit_button'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 import { PasswordInput } from '#core/ui/components/password_input'
@@ -69,8 +68,6 @@ export function LoginForm({ className }: { className?: string }) {
             <Field orientation="responsive">
               <SubmitButton>{t('auth.signin.actions.submit')}</SubmitButton>
             </Field>
-
-            <FormFailure>{t('auth.signin.no_answer')}</FormFailure>
 
             <FieldError errors={errorMessage ? [{ message: errorMessage }] : []} />
 

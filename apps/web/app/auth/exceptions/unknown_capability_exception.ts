@@ -11,14 +11,14 @@ export default class UnknownCapabilityException extends Exception {
   }
 
   async handle(error: this, ctx: HttpContext) {
+    const message = ctx.i18n.t('errors.E_UNKNOWN_CAPABILITY', {
+      capability: error.capability,
+    })
     if (ctx.request.accepts(['html', 'json']) === 'json') {
-      const message = ctx.i18n.t('errors.E_UNKNOWN_CAPABILITY', { capability: error.capability })
       return ctx.response.status(error.status).send({ errors: [{ message }] })
     }
 
-    // The key: the toast is translated when it is delivered, in that request's locale.
-    ctx.toast.error('errors.E_UNKNOWN_CAPABILITY').values({ capability: error.capability })
-    ctx.session.flashInputErrors({ [error.code!]: error.code! })
+    ctx.session.flashInputErrors({ capabilities: message })
     ctx.response.redirect().withQs().back()
   }
 }

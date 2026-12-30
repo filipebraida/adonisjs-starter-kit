@@ -23,7 +23,7 @@ export default class ForgotPasswordController {
     return inertia.render('auth/forgot_password', {})
   }
 
-  async store({ auth, request, response, session, i18n, toast }: HttpContext) {
+  async store({ auth, request, response, session, i18n }: HttpContext) {
     const payload = await request.validateUsing(forgotPasswordValidator)
 
     const sent = await this.forgotPasswordLimiter.attempt(
@@ -34,24 +34,13 @@ export default class ForgotPasswordController {
       }
     )
 
-    if (!sent) {
-      session.flashInputErrors({ E_TOO_MANY_REQUESTS: 'E_TOO_MANY_REQUESTS' })
-      if (await auth.check()) {
-        toast.error('errors.E_TOO_MANY_REQUESTS')
-        return response.redirect().back()
-      }
-      session.flash('error', i18n.t('errors.E_TOO_MANY_REQUESTS'))
-      return response.redirect().toRoute('auth.forgot_password.show')
-    }
-
     // The same answer whether or not the e-mail has an account, so the form
     // cannot tell who has one.
-    if (await auth.check()) {
-      // Asked from the settings, by someone whose account has no password yet.
-      toast.success('auth.forgot_password.sent')
-      return response.redirect().back()
-    }
-    session.flash('success', i18n.t('auth.forgot_password.sent'))
+    if (sent) session.flash('success', i18n.t('auth.forgot_password.sent'))
+    else session.flash('error', i18n.t('errors.E_TOO_MANY_REQUESTS'))
+
+    // Signed in, it was asked from the settings, by someone whose account has no password yet.
+    if (await auth.check()) return response.redirect().back()
     return response.redirect().toRoute('auth.forgot_password.show')
   }
 }

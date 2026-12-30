@@ -42,8 +42,6 @@ const en = {
   reasonError: "Say what needs to be adjusted.",
   returnOk: "Return request",
   cancel: "Cancel",
-  returnNoAnswer:
-    "Open the request in another tab to check before sending again.",
   you: {
     approved: "You approved this request",
     returned: "You returned this request",
@@ -111,7 +109,6 @@ const pt: typeof en = {
   reasonError: "Diga o que precisa ser ajustado.",
   returnOk: "Devolver pedido",
   cancel: "Cancelar",
-  returnNoAnswer: "Abra o pedido em outra aba para conferir antes de reenviar.",
   you: {
     approved: "Você aprovou este pedido",
     returned: "Você devolveu este pedido",

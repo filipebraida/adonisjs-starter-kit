@@ -3,7 +3,6 @@ import { FieldDescription, FieldLabel } from '@workspace/ui/components/field'
 import { Input } from '@workspace/ui/components/input'
 
 import { Field, FieldError, Form } from '#core/ui/components/form'
-import { FormFailure } from '#core/ui/components/form_failure'
 import { PageModal } from '#core/ui/components/page_modal'
 import { SubmitButton } from '#core/ui/components/submit_button'
 import { useTranslation } from '#core/ui/hooks/use_translation'
@@ -38,7 +37,6 @@ export default function CreateRolePage() {
                 </Button>
                 <SubmitButton>{t('auth.roles.create.submit')}</SubmitButton>
               </footer>
-              <FormFailure className="mt-4">{t('auth.roles.create.no_answer')}</FormFailure>
             </>
           )}
         </Form>

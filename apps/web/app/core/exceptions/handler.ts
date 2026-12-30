@@ -11,16 +11,12 @@ import { refusedPageRedirectRoute } from '#config/app'
 const isInertia = ({ request }: HttpContext) => request.header('x-inertia') !== undefined
 
 /**
- * Answered with a status and no page, a form stays on the screen with what was
- * typed. With a page of Inertia, whatever its status, it would be taken for accepted.
+ * Answered with a status and no page: a form, which would take a page of error for
+ * accepted, and a page-modal being opened, which reads only its own prop.
  */
-const isForm = (ctx: HttpContext) => isInertia(ctx) && ctx.request.method() !== 'GET'
-
-/** A page-modal being opened reads only its own prop: a page of error sent to it would show nowhere. */
-const opensModal = ({ request }: HttpContext) =>
-  request.header('x-inertia-partial-data') === 'modal'
-
-const keepsPage = (ctx: HttpContext) => isForm(ctx) || opensModal(ctx)
+const keepsPage = (ctx: HttpContext) =>
+  isInertia(ctx) &&
+  (ctx.request.method() !== 'GET' || ctx.request.header('x-inertia-partial-data') === 'modal')
 
 export default class HttpExceptionHandler extends ExceptionHandler {
   protected debug = !app.inProduction
@@ -62,7 +58,6 @@ export default class HttpExceptionHandler extends ExceptionHandler {
         return ctx.response.status(401).send({ message })
       }
       ctx.session?.flash('error', message)
-      ctx.session?.flashInputErrors({ E_INVALID_CREDENTIALS: 'E_INVALID_CREDENTIALS' })
       return ctx.response.redirect().toRoute('auth.sign_in.show')
     }
 

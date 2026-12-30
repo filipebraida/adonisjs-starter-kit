@@ -4,7 +4,6 @@ import { AlertTriangleIcon } from 'lucide-react'
 
 import { Alert, AlertDescription, AlertTitle } from '@workspace/ui/components/alert'
 import { Input } from '@workspace/ui/components/input'
-import { toast } from '#core/ui/app/toast'
 
 import { ConfirmDialog } from '#core/ui/components/confirm_dialog'
 import { useConfirmedRequest } from '#core/ui/hooks/use_confirmed_request'
@@ -31,8 +30,6 @@ export function UsersDeleteDialog({ open, onOpenChange, currentRow, returnFocus 
     urlFor('users.destroy', { id: currentRow.id }),
     {
       onClose: () => onOpenChange(false),
-      onSuccess: () =>
-        toast.success(t('users.delete.toast.title'), { description: currentRow.email }),
     }
   )
 

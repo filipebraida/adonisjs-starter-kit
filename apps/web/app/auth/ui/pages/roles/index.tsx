@@ -10,12 +10,10 @@ import { Checkbox } from '@workspace/ui/components/checkbox'
 import { Input } from '@workspace/ui/components/input'
 
 import { urlFor } from '~/app/client'
-import { toast } from '#core/ui/app/toast'
 import type { InertiaProps } from '#core/ui/app/types'
 import AdminLayout from '#core/ui/layouts/admin'
 import { ConfirmDialog } from '#core/ui/components/confirm_dialog'
 import { Field, FieldError, Form } from '#core/ui/components/form'
-import { FormFailure } from '#core/ui/components/form_failure'
 import Heading from '#core/ui/components/heading'
 import { Main } from '#core/ui/components/main'
 import { SubmitButton } from '#core/ui/components/submit_button'
@@ -224,8 +222,6 @@ function EditCapabilities({
             </Button>
             <DeleteRole role={role} />
           </div>
-
-          <FormFailure>{t('auth.roles.no_answer')}</FormFailure>
         </>
       )}
     </Form>
@@ -266,10 +262,7 @@ function DeleteRoleDialog({ role, onClose }: { role: RoleInMatrix; onClose: () =
   const { send, processing, noAnswer } = useConfirmedRequest(
     'delete',
     urlFor('roles.destroy', { id: role.name }),
-    {
-      onClose,
-      onSuccess: () => toast.success(t('auth.roles.deleted'), { description: role.name }),
-    }
+    { onClose }
   )
 
   return (

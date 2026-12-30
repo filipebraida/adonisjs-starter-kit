@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 
 import { Field, FieldError, Form } from '#core/ui/components/form'
-import { FormFailure } from '#core/ui/components/form_failure'
 import { SubmitButton } from '#core/ui/components/submit_button'
 import { UserAvatar } from '#core/ui/components/user_avatar'
 import { useTranslation } from '#core/ui/hooks/use_translation'
@@ -10,7 +9,6 @@ import { Button } from '@workspace/ui/components/button'
 import { FieldDescription, FieldGroup, FieldLabel, FieldSet } from '@workspace/ui/components/field'
 import { Input } from '@workspace/ui/components/input'
 import { Progress } from '@workspace/ui/components/progress'
-import { toast } from '#core/ui/app/toast'
 
 import type { Data } from '@generated/data'
 
@@ -44,12 +42,6 @@ export function ProfileForm({ user, onClose }: Props) {
       onSuccess={() => {
         setPreviewUrl(null)
         onClose?.()
-
-        toast.success(t('users.action.toast.type_success'), {
-          description: t('users.action.toast.settings_updated', {
-            setting: t('users.layout.profile'),
-          }),
-        })
       }}
     >
       {({ errors, progress }) => (
@@ -123,8 +115,6 @@ export function ProfileForm({ user, onClose }: Props) {
                 )}
               </div>
             </Field>
-
-            <FormFailure>{t('users.profile.no_answer')}</FormFailure>
           </FieldGroup>
         </FieldSet>
       )}

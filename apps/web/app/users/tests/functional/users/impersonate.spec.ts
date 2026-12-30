@@ -75,6 +75,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
       .redirects(0)
 
     response.assertStatus(302)
+    response.assertFlashMessage('success', `You are now signed in as ${alvo.email}`)
     assert.equal(response.header('location'), '/dashboard')
     assert.equal(response.session().auth_web, sessionIdentity(alvo))
     assert.deepEqual(response.session().impersonation, impersonationMark(admin, alvo))

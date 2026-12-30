@@ -11,14 +11,15 @@ export default class StructuralRoleException extends Exception {
   }
 
   async handle(error: this, ctx: HttpContext) {
+    const message = ctx.i18n.t('errors.E_STRUCTURAL_ROLE')
     if (ctx.request.accepts(['html', 'json']) === 'json') {
-      const message = ctx.i18n.t('errors.E_STRUCTURAL_ROLE')
       return ctx.response.status(error.status).send({ errors: [{ message }] })
     }
 
-    // The key: the toast is translated when it is delivered, in that request's locale.
-    ctx.toast.error('errors.E_STRUCTURAL_ROLE')
-    ctx.session.flashInputErrors({ [error.code!]: error.code! })
+    // By the field of the form that was sent; a delete has none.
+    const field = ['name', 'capabilities'].find((name) => ctx.request.input(name) !== undefined)
+    if (field) ctx.session.flashInputErrors({ [field]: message })
+    else ctx.session.flash('error', message)
     ctx.response.redirect().withQs().back()
   }
 }

@@ -1,7 +1,6 @@
 import { Link } from '@adonisjs/inertia/react'
 
 import { Field, FieldError, Form } from '#core/ui/components/form'
-import { FormFailure } from '#core/ui/components/form_failure'
 import { SubmitButton } from '#core/ui/components/submit_button'
 import { useTranslation } from '#core/ui/hooks/use_translation'
 import { PasswordInput } from '#core/ui/components/password_input'
@@ -94,8 +93,6 @@ export function RegistrationForm({ className }: { className?: string }) {
 
               <FieldError errors={errorMessage ? [{ message: errorMessage }] : []} />
             </Field>
-
-            <FormFailure>{t('auth.registration.no_answer')}</FormFailure>
           </FieldGroup>
         </FieldSet>
 

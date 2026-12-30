@@ -10,7 +10,7 @@ import {
   answeredByHand,
   aWhile,
   sent,
-  toasted,
+  toldNoAnswer,
 } from "../../src/form_server";
 import { inertiaPage, inertiaRoute } from "../../src/inertia_page";
 import { actOnExit } from "../../src/closing";
@@ -137,7 +137,7 @@ export const CreatingARole: Story = {
   },
 };
 
-/** No answer: told once, in the form. One word is not worth a question: leaving closes at once. */
+/** No answer: told once, by a toast. One word is not worth a question: leaving closes at once. */
 export const CreatingARoleWithoutAnAnswer: Story = {
   ...createdByHand,
   async play({ userEvent }) {
@@ -146,12 +146,7 @@ export const CreatingARoleWithoutAnAnswer: Story = {
     await userEvent.keyboard("ethics{Enter}");
     await waitFor(() => expect(sent).toHaveBeenCalledOnce());
     answer("no answer");
-    await expect(await screen.findByRole("alert")).toHaveTextContent(
-      "a role is never created twice",
-    );
-    await aWhile();
-    await expect(toasted).not.toHaveBeenCalled();
-    await expect(sent).toHaveBeenCalledOnce();
+    await toldNoAnswer();
     await expect(name).toHaveValue("ethics");
 
     await pressEscape();
@@ -344,7 +339,7 @@ export const LeavingThePageWithChanges: Story = {
   },
 };
 
-/** No answer: saving again sets the same list. Cancel then says that it may have been saved. */
+/** No answer: told once, by a toast, over the same choice. Cancel then says that it may have been saved. */
 export const SavingCapabilitiesWithoutAnAnswer: Story = {
   ...editedByHand(["users.audit"]),
   async play({ userEvent }) {
@@ -353,12 +348,7 @@ export const SavingCapabilitiesWithoutAnAnswer: Story = {
     await userEvent.click(button("Save capabilities"));
     await waitFor(() => expect(sent).toHaveBeenCalledOnce());
     answer("no answer");
-    await expect(await screen.findByRole("alert")).toHaveTextContent(
-      "You can save again: it sets the same list.",
-    );
-    await aWhile();
-    await expect(toasted).not.toHaveBeenCalled();
-    await expect(sent).toHaveBeenCalledOnce();
+    await toldNoAnswer();
     await expect(await box("Invite users")).toBeChecked();
 
     await userEvent.click(button("Cancel"));
@@ -367,13 +357,14 @@ export const SavingCapabilitiesWithoutAnAnswer: Story = {
 };
 
 const GONE = ["reports.export", "reports.read"];
+const UNKNOWN_CAPABILITY = "Unknown capability: reports.read.";
 const unknownGroup = () =>
   screen.findByRole("group", { name: "Unrecognized capabilities" });
 
 /** Stored, but not in the app's vocabulary: they come ticked, by their identifier, and say what unticking does. Left ticked, the server refuses the whole list. */
 export const UnrecognizedCapabilities: Story = {
   ...editedByHand(["users.audit", ...GONE], {
-    E_UNKNOWN_CAPABILITY: "E_UNKNOWN_CAPABILITY",
+    capabilities: UNKNOWN_CAPABILITY,
   }),
   async play({ userEvent }) {
     await userEvent.click(button("Edit"));
@@ -390,7 +381,7 @@ export const UnrecognizedCapabilities: Story = {
       "users.audit",
     ]);
     answer("refused");
-    await aWhile();
+    await expect(await screen.findByText(UNKNOWN_CAPABILITY)).toBeVisible();
     await expect(await box("reports.export")).not.toBeChecked();
     await expect(await box("reports.read")).toBeChecked();
 
@@ -465,7 +456,7 @@ export const DeletingARole: Story = {
           ),
         },
       }),
-      { E_ROLE_HAS_MEMBERS: "E_ROLE_HAS_MEMBERS" },
+      "1 user still has this role. Remove it from them before deleting it.",
     ),
   render: () => inertiaPage(RolesPage, page),
   async play({ userEvent }) {

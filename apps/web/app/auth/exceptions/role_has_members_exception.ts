@@ -11,14 +11,12 @@ export default class RoleHasMembersException extends Exception {
   }
 
   async handle(error: this, ctx: HttpContext) {
+    const message = ctx.i18n.t('errors.E_ROLE_HAS_MEMBERS', { total: error.total })
     if (ctx.request.accepts(['html', 'json']) === 'json') {
-      const message = ctx.i18n.t('errors.E_ROLE_HAS_MEMBERS', { total: error.total })
       return ctx.response.status(error.status).send({ errors: [{ message }] })
     }
 
-    // The key: the toast is translated when it is delivered, in that request's locale.
-    ctx.toast.error('errors.E_ROLE_HAS_MEMBERS').values({ total: error.total })
-    ctx.session.flashInputErrors({ [error.code!]: error.code! })
+    ctx.session.flash('error', message)
     ctx.response.redirect().withQs().back()
   }
 }

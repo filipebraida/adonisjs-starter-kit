@@ -186,7 +186,7 @@ test('non-owner cannot delete another user\'s post', async ({ client, db }) => {
 Rules of thumb:
 
 - Ownership tests use `.withInertia()` + `db.assertMissing` / `db.assertHas` to check the effect.
-- A refusal that redirects must leave an error, or Inertia calls it a success: `errorsAfter` in `app/core/tests/functional/errors/refused_mutation.spec.ts`.
+- A refusal that redirects names the field that shows it, or says it in a flash when there is none, and never brings a success: `toldAfter` in `app/core/tests/functional/errors/refused_mutation.spec.ts`.
 - Only assert status codes when the client cares about the exact number (422, `Location: /login`).
 
 ### Unit spec for an action
