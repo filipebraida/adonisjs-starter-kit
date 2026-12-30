@@ -1940,7 +1940,7 @@ export const SavingAfterTheSessionEnded: Story = {
           component: "auth/sign_in",
           url: "/login",
           props: {},
-          errors: { E_UNAUTHORIZED_ACCESS: "E_UNAUTHORIZED_ACCESS" },
+          flash: { error: "Sign in to continue." },
         }),
         "put",
       ),
@@ -1958,6 +1958,7 @@ export const SavingAfterTheSessionEnded: Story = {
     await changeName(userEvent);
     await userEvent.click(button("Save"));
     await screen.findByRole("heading", { name: "Sign in to your account" });
+    await expect(screen.getByText("Sign in to continue.")).toBeVisible();
     await expect(screen.queryByRole("dialog")).toBeNull();
 
     window.history.back();

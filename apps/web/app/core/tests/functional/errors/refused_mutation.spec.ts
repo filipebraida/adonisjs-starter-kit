@@ -4,6 +4,7 @@ import i18nManager from '@adonisjs/i18n/services/main'
 import limiter from '@adonisjs/limiter/services/main'
 import router from '@adonisjs/core/services/router'
 import type { ApiClient, ApiRequest, ApiResponse } from '@japa/api-client'
+import { assertToast } from 'adonis-inertia-notifications/testing'
 import { SessionMiddlewareFactory } from '@adonisjs/session/factories'
 import { test } from '@japa/runner'
 import type { Assert } from '@japa/assert'
@@ -19,6 +20,7 @@ import UnknownCapabilityException from '#auth/exceptions/unknown_capability_exce
 import User from '#auth/models/user'
 import { sessionIdentity } from '#auth/services/session_user_provider'
 import { refusedPageRedirectRoute } from '#config/app'
+import { afterAuthRedirectRoute } from '#config/auth'
 import UpdateUser from '#users/actions/update_user'
 import { delegate, withRole } from '#tests/helpers/rbac'
 
@@ -123,8 +125,11 @@ test.group('Refused mutation', (group) => {
     })
 
     assert.equal(new URL(response.header('location')!, 'http://app').pathname, '/login')
-    const { errors } = await toldAfter(client, response)
-    assert.isNotEmpty(errors)
+    assert.deepEqual(await toldAfter(client, response), {
+      errors: {},
+      error: 'Sign in to continue.',
+      success: undefined,
+    })
   })
 
   test('an impersonation that ended', async ({ client, assert }) => {
@@ -148,8 +153,16 @@ test.group('Refused mutation', (group) => {
 
     await target.refresh()
     assert.notEqual(target.fullName, 'Changed')
-    const { errors } = await toldAfter(client, response, target)
-    assert.isNotEmpty(errors)
+    assert.equal(response.header('location'), router.urlBuilder.urlFor(afterAuthRedirectRoute))
+    assertToast(assert, response, {
+      type: 'warning',
+      title: 'That account was closed or changed its password, so you are back in yours.',
+    })
+    assert.deepEqual(await toldAfter(client, response, target), {
+      errors: {},
+      error: undefined,
+      success: undefined,
+    })
   })
 
   test('a rule of the business with no field to name', async ({ client, assert }) => {
