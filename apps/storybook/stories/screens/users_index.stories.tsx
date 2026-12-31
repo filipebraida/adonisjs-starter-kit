@@ -720,11 +720,14 @@ export const NoAnswer: Story = {
     await waitFor(() => expect(sent).toHaveBeenCalledOnce());
     answer("no answer");
     await toldNoAnswer();
-    await expect(
-      screen.getByText(
-        "If you were saving or sending something, check whether it went through before trying again.",
-      ),
-    ).toBeVisible();
+    // The toast may still be fading in.
+    await waitFor(() =>
+      expect(
+        screen.getByText(
+          "If you were saving or sending something, check whether it went through before trying again.",
+        ),
+      ).toBeVisible(),
+    );
     await waitFor(() =>
       expect(saveButton()).not.toHaveAttribute("aria-disabled"),
     );
