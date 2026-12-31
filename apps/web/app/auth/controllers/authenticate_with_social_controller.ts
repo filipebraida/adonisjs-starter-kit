@@ -4,11 +4,11 @@ import { afterAuthRedirectRoute } from '#config/auth'
 
 import AuthenticateWithSocial from '#auth/actions/authenticate_with_social'
 import LinkIdentity from '#auth/actions/link_identity'
-import { currentImpersonation, IMPERSONATION_SESSION_KEY } from '#auth/enums/impersonation'
 import IdentityLinkException from '#auth/exceptions/identity_link_exception'
 import type User from '#auth/models/user'
 import IdentityLinkIntent from '#auth/services/identity_link_intent'
 
+import { currentImpersonation, IMPERSONATION_SESSION_KEY } from '#core/utils/impersonation'
 import { setUserLocaleCookie } from '#core/utils/user_locale'
 
 /**

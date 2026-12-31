@@ -12,7 +12,6 @@ import { UserFactory } from '#auth/database/factories/user'
 import { AUDIT_EVENTS } from '#auth/enums/audit_event'
 import User from '#auth/models/user'
 import UserIdentity from '#auth/models/user_identity'
-import { sessionIdentity } from '#auth/services/session_user_provider'
 import SendIdentityLinkWorkflow, {
   IDENTITY_LINK_PURPOSE,
 } from '#auth/workflows/send_identity_link_workflow'
@@ -60,7 +59,7 @@ test.group('An identity whose e-mail already has an account', (group) => {
     assert.isEmpty(await user.related('identities').query())
 
     const right = await finish(client, session, { currentPassword: PASSWORD })
-    assert.equal(right.session().auth_web, sessionIdentity(user))
+    assert.equal(right.session().auth_web, user.sessionIdentity())
     assert.isUndefined(right.session().identity_link)
     const [linked] = await user.related('identities').query()
     assert.equal(linked.providerUserId, `google-of-${user.id}`)
@@ -111,7 +110,7 @@ test.group('An identity whose e-mail already has an account', (group) => {
     assert.equal(opened.header('location'), '/link-account')
     assert.isEmpty(await user.related('identities').query())
     const done = await finish(client, opened.session())
-    assert.equal(done.session().auth_web, sessionIdentity(user))
+    assert.equal(done.session().auth_web, user.sessionIdentity())
     await db.assertHas('user_identities', { user_id: user.id }, 1)
   })
 

@@ -1,7 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 
+import { currentImpersonation } from '#core/utils/impersonation'
 import UpdatePassword from '#users/actions/update_password'
-import { currentImpersonation } from '#auth/enums/impersonation'
 import UserPolicy from '#users/policies/user_policy'
 import { updatePasswordValidator } from '#users/validators/users'
 

@@ -5,9 +5,9 @@ import { errors } from '@adonisjs/auth'
 
 import { afterAuthRedirectRoute } from '#config/auth'
 
-import { currentImpersonation, IMPERSONATION_SESSION_KEY } from '#auth/enums/impersonation'
 import ImpersonationSession from '#auth/services/impersonation_session'
 import Authorizer from '#core/authz/authorizer'
+import { currentImpersonation, IMPERSONATION_SESSION_KEY } from '#core/utils/impersonation'
 
 export default class AuthMiddleware {
   protected redirectTo = '/login'

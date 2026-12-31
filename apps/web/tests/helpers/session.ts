@@ -1,12 +1,11 @@
-import type { ImpersonationMark } from '#auth/enums/impersonation'
 import type User from '#auth/models/user'
-import { sessionIdentity } from '#auth/services/session_user_provider'
+import type { ImpersonationMark } from '#core/utils/impersonation'
 
 /** The mark `admin` leaves in a session while acting as `target`. */
 export function impersonationMark(admin: User, target: User): ImpersonationMark {
   return {
     originalUserId: admin.id,
-    originalSession: sessionIdentity(admin),
+    originalSession: admin.sessionIdentity(),
     targetUserId: target.id,
   }
 }

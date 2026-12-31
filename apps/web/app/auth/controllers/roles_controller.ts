@@ -5,8 +5,8 @@ import DeleteRole from '#auth/actions/delete_role'
 import UpdateRoleCapabilities from '#auth/actions/update_role_capabilities'
 import RolePolicy from '#auth/policies/role_policy'
 import RolesMatrix from '#auth/queries/roles_matrix'
-import { currentImpersonation } from '#auth/enums/impersonation'
 import { createRoleValidator, updateRoleCapabilitiesValidator } from '#auth/validators/roles'
+import { currentImpersonation } from '#core/utils/impersonation'
 
 /** The roles and what they grant: roles in code are shown, institutional ones are created, edited and deleted here. */
 export default class RolesController {

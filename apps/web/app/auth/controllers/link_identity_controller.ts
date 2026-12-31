@@ -3,11 +3,11 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { afterAuthRedirectRoute } from '#config/auth'
 
 import LinkIdentity from '#auth/actions/link_identity'
-import { IMPERSONATION_SESSION_KEY } from '#auth/enums/impersonation'
 import IdentityLinkException from '#auth/exceptions/identity_link_exception'
 import IdentityLinkIntent from '#auth/services/identity_link_intent'
 import { linkIdentityValidator } from '#auth/validators/auth'
 
+import { IMPERSONATION_SESSION_KEY } from '#core/utils/impersonation'
 import { setUserLocaleCookie } from '#core/utils/user_locale'
 
 /**

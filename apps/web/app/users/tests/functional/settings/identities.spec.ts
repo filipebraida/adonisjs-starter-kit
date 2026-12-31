@@ -10,7 +10,6 @@ import { UserFactory } from '#auth/database/factories/user'
 import { AUDIT_EVENTS } from '#auth/enums/audit_event'
 import { ROLES } from '#auth/enums/role'
 import User from '#auth/models/user'
-import { sessionIdentity } from '#auth/services/session_user_provider'
 import { assertForbiddenRedirect } from '#tests/helpers/http'
 import { marker, taggedEmail } from '#tests/helpers/marker'
 import { withRole } from '#tests/helpers/rbac'
@@ -53,7 +52,7 @@ test.group('Linked accounts in the settings', (group) => {
     const back = await comeBack(client, asked.session())
 
     assert.equal(back.header('location'), '/settings')
-    assert.equal(back.session().auth_web, sessionIdentity(user))
+    assert.equal(back.session().auth_web, user.sessionIdentity())
     const [linked] = await user.related('identities').query()
     assert.equal(linked.providerUserId, 'work')
     assert.isNull(await User.findBy('email', email))
@@ -102,7 +101,7 @@ test.group('Linked accounts in the settings', (group) => {
 
     for (const session of [
       { identity_link: intent.identity_link },
-      { ...intent, auth_web: sessionIdentity(other) },
+      { ...intent, auth_web: other.sessionIdentity() },
       { ...intent, ...impersonating(admin, user) },
       { ...intent, identity_link: { ...intent.identity_link, expiresAt: Date.now() - 1 } },
     ]) {

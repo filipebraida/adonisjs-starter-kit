@@ -1,9 +1,8 @@
 import type { HttpContext } from '@adonisjs/core/http'
 
 import { AUDIT_EVENTS } from '#auth/enums/audit_event'
-import { IMPERSONATION_SESSION_KEY, type ImpersonationMark } from '#auth/enums/impersonation'
 import type User from '#auth/models/user'
-import { sessionIdentity } from '#auth/services/session_user_provider'
+import { IMPERSONATION_SESSION_KEY, type ImpersonationMark } from '#core/utils/impersonation'
 
 export interface ImpersonateUserInput {
   impersonated: User
@@ -25,7 +24,7 @@ export default class ImpersonateUser {
 
     const mark: ImpersonationMark = {
       originalUserId: input.original.id,
-      originalSession: sessionIdentity(input.original),
+      originalSession: input.original.sessionIdentity(),
       targetUserId: input.impersonated.id,
     }
     input.session.put(IMPERSONATION_SESSION_KEY, mark)

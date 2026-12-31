@@ -2,7 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 
 import InviteUser from '#users/actions/invite_user'
 import { institutionalRoles } from '#auth/queries/roles_query'
-import { currentImpersonation } from '#auth/enums/impersonation'
+import { currentImpersonation } from '#core/utils/impersonation'
 import UserPolicy from '#users/policies/user_policy'
 import { inviteUserValidator } from '#users/validators/users'
 

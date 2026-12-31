@@ -1,9 +1,9 @@
 import type { HttpContext } from '@adonisjs/core/http'
 
 import { AUDIT_EVENTS } from '#auth/enums/audit_event'
-import { currentImpersonation, IMPERSONATION_SESSION_KEY } from '#auth/enums/impersonation'
 import type User from '#auth/models/user'
 import ImpersonationSession from '#auth/services/impersonation_session'
+import { currentImpersonation, IMPERSONATION_SESSION_KEY } from '#core/utils/impersonation'
 
 export interface StopImpersonationInput {
   session: HttpContext['session']

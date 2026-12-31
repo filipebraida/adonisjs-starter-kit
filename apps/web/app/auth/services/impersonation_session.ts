@@ -2,10 +2,9 @@ import type { HttpContext } from '@adonisjs/core/http'
 
 import { AUDIT_EVENTS } from '#auth/enums/audit_event'
 import { CAPABILITIES_AUTH } from '#auth/enums/capability'
-import { IMPERSONATION_SESSION_KEY, type ImpersonationMark } from '#auth/enums/impersonation'
 import User from '#auth/models/user'
-import { isCurrentIdentity } from '#auth/services/session_user_provider'
 import type Authorizer from '#core/authz/authorizer'
+import { IMPERSONATION_SESSION_KEY, type ImpersonationMark } from '#core/utils/impersonation'
 
 /** The admin's side of an impersonated session: whether it still stands, and the way back to it. */
 export default class ImpersonationSession {
@@ -16,7 +15,7 @@ export default class ImpersonationSession {
    */
   async adminBehind(mark: ImpersonationMark): Promise<User | null> {
     const admin = await User.find(mark.originalUserId)
-    return admin && isCurrentIdentity(admin, mark.originalSession) ? admin : null
+    return admin && admin.isCurrentIdentity(mark.originalSession) ? admin : null
   }
 
   /**

@@ -3,10 +3,10 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { afterAuthRedirectRoute } from '#config/auth'
 
 import SignIn from '#auth/actions/sign_in'
-import { IMPERSONATION_SESSION_KEY } from '#auth/enums/impersonation'
 import LoginLimiter from '#auth/services/login_limiter'
 import { signInValidator } from '#auth/validators/auth'
 
+import { IMPERSONATION_SESSION_KEY } from '#core/utils/impersonation'
 import { setUserLocaleCookie } from '#core/utils/user_locale'
 
 /**

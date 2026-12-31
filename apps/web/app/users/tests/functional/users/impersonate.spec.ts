@@ -13,7 +13,6 @@ import { UserFactory } from '#auth/database/factories/user'
 import { assertForbiddenRedirect } from '#tests/helpers/http'
 import { marker, taggedEmail } from '#tests/helpers/marker'
 import { delegate, withRole } from '#tests/helpers/rbac'
-import { sessionIdentity } from '#auth/services/session_user_provider'
 import { impersonating, impersonationMark } from '#tests/helpers/session'
 
 test.group('Endpoint /users/impersonate/:id', (group) => {
@@ -40,7 +39,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
       .redirects(0)
 
     assertForbiddenRedirect(response)
-    assert.equal(response.session().auth_web, sessionIdentity(user))
+    assert.equal(response.session().auth_web, user.sessionIdentity())
     assert.isUndefined(response.session().impersonation)
   })
 
@@ -55,7 +54,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
       .redirects(0)
 
     assertForbiddenRedirect(response)
-    assert.equal(response.session().auth_web, sessionIdentity(admin))
+    assert.equal(response.session().auth_web, admin.sessionIdentity())
     assert.isUndefined(response.session().impersonation)
   })
 
@@ -77,7 +76,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
     response.assertStatus(302)
     response.assertFlashMessage('success', `You are now signed in as ${alvo.email}`)
     assert.equal(response.header('location'), '/dashboard')
-    assert.equal(response.session().auth_web, sessionIdentity(alvo))
+    assert.equal(response.session().auth_web, alvo.sessionIdentity())
     assert.deepEqual(response.session().impersonation, impersonationMark(admin, alvo))
   })
 
@@ -164,7 +163,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
 
     response.assertStatus(302)
     assert.equal(response.header('location'), '/users')
-    assert.equal(response.session().auth_web, sessionIdentity(admin))
+    assert.equal(response.session().auth_web, admin.sessionIdentity())
     assert.isUndefined(response.session().impersonation)
     const audit = await target
       .audits()
@@ -192,7 +191,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
       .redirects(0)
 
     assertForbiddenRedirect(response)
-    assert.equal(response.session().auth_web, sessionIdentity(otherAdmin))
+    assert.equal(response.session().auth_web, otherAdmin.sessionIdentity())
     assert.deepEqual(response.session().impersonation, mark)
   })
 
@@ -206,7 +205,7 @@ test.group('Endpoint /users/impersonate/:id', (group) => {
       .redirects(0)
 
     assertForbiddenRedirect(response)
-    assert.equal(response.session().auth_web, sessionIdentity(user))
+    assert.equal(response.session().auth_web, user.sessionIdentity())
   })
 
   test('under impersonation the policies weigh the target, not the admin behind it', async ({

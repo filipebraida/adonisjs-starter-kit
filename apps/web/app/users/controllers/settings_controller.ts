@@ -2,7 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import inbox from 'adonis-inertia-notifications/services/main'
 
 import User from '#auth/models/user'
-import { currentImpersonation } from '#auth/enums/impersonation'
+import { currentImpersonation } from '#core/utils/impersonation'
 import UserPolicy from '#users/policies/user_policy'
 import TokenPolicy from '#users/policies/token_policy'
 import ListUserIdentities from '#users/queries/list_user_identities'

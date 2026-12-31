@@ -1,8 +1,8 @@
 import type { HttpContext } from '@adonisjs/core/http'
 
-import { currentImpersonation } from '#auth/enums/impersonation'
 import IdentityLinkIntent from '#auth/services/identity_link_intent'
 import PasswordConfirmation from '#auth/services/password_confirmation'
+import { currentImpersonation } from '#core/utils/impersonation'
 import UnlinkIdentity from '#users/actions/unlink_identity'
 import UserPolicy from '#users/policies/user_policy'
 import { identityValidator } from '#users/validators/users'

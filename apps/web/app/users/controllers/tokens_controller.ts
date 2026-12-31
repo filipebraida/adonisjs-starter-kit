@@ -1,8 +1,8 @@
 import type { HttpContext } from '@adonisjs/core/http'
 
+import { currentImpersonation } from '#core/utils/impersonation'
 import CreateToken from '#users/actions/create_token'
 import DeleteToken from '#users/actions/delete_token'
-import { currentImpersonation } from '#auth/enums/impersonation'
 import TokenPolicy from '#users/policies/token_policy'
 import { createTokenValidator } from '#users/validators/tokens'
 

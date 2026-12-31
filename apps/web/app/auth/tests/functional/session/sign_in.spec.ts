@@ -3,7 +3,6 @@ import { test } from '@japa/runner'
 import type { ApiClient } from '@japa/api-client'
 
 import { UserFactory } from '#auth/database/factories/user'
-import { sessionIdentity } from '#auth/services/session_user_provider'
 
 const email = 'alice@example.test'
 const password = 'senha-secreta-123'
@@ -33,7 +32,7 @@ test.group('Endpoint /login', (group) => {
     assert.equal(response.header('location'), '/dashboard')
 
     // Session key `auth_web` holds the user's session identity: that's what the guard reads on subsequent requests.
-    assert.equal(response.session().auth_web, sessionIdentity(user))
+    assert.equal(response.session().auth_web, user.sessionIdentity())
   })
 
   test('refused as often as it takes, a sign in still ends on the page that asked for it', async ({

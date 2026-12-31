@@ -183,6 +183,20 @@ export default class User extends compose(
     this.$original.authVersion = authVersion
   }
 
+  /**
+   * What a session keeps of who signed in: the user's id and the version of
+   * their account's access at that moment. It is no secret and proves nothing by
+   * itself: the framework seals the cookie that carries it.
+   */
+  sessionIdentity(): string {
+    return `${this.id}.${this.authVersion}`
+  }
+
+  /** Whether a session opened with this identity still stands: nothing ended the account's sessions since. */
+  isCurrentIdentity(identity: unknown): boolean {
+    return this.sessionIdentity() === identity
+  }
+
   /** Facteur's target per channel; the inbox channel also pushes the SSE event itself. */
   notificationTargets() {
     return { inbox: { notifiableId: String(this.id) }, mail: { email: this.email } }

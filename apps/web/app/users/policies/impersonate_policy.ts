@@ -3,10 +3,10 @@ import { type AuthorizerResponse } from '@adonisjs/bouncer/types'
 import { inject } from '@adonisjs/core'
 
 import Authorizer from '#core/authz/authorizer'
+import type { ImpersonationMark } from '#core/utils/impersonation'
 
 import { CAPABILITIES_AUTH } from '#auth/enums/capability'
 import type User from '#auth/models/user'
-import type { ImpersonationMark } from '#auth/enums/impersonation'
 
 @inject()
 export default class ImpersonatePolicy extends BasePolicy {

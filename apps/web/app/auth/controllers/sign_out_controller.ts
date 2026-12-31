@@ -2,7 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 
 import { afterAuthLogoutRedirectRoute } from '#config/auth'
 
-import { IMPERSONATION_SESSION_KEY } from '#auth/enums/impersonation'
+import { IMPERSONATION_SESSION_KEY } from '#core/utils/impersonation'
 
 /**
  * Signs the current user out. Public: signing out a guest is a no-op. Logout

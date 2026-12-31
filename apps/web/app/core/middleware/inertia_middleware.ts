@@ -9,7 +9,7 @@ import { flashToasts, shareInbox } from 'adonis-inertia-notifications'
 
 import User from '#auth/models/user'
 import UserTransformer from '#users/transformers/user_transformer'
-import { currentImpersonation } from '#auth/enums/impersonation'
+import { currentImpersonation } from '#core/utils/impersonation'
 import ListReadableHelpArticles from '#help/queries/list_readable_help_articles'
 
 export default class InertiaMiddleware extends BaseInertiaMiddleware {

@@ -6,7 +6,6 @@ import User from '#auth/models/user'
 import { UserFactory } from '#auth/database/factories/user'
 import { marker, taggedEmail } from '#tests/helpers/marker'
 import { providerAnswers } from '#tests/helpers/social'
-import { sessionIdentity } from '#auth/services/session_user_provider'
 
 test.group('Endpoint /:provider (social)', (group) => {
   group.each.setup(() => testUtils.db().wrapInGlobalTransaction())
@@ -84,7 +83,7 @@ test.group('Endpoint /:provider (social)', (group) => {
     const user = await User.findByOrFail('email', email)
     assert.isNull(user.password)
     await db.assertHas('user_identities', { user_id: user.id, provider: 'google' }, 1)
-    assert.equal(response.session().auth_web, sessionIdentity(user))
+    assert.equal(response.session().auth_web, user.sessionIdentity())
   })
 
   test('a linked identity opens its account, whatever the provider says of its e-mail', async ({
@@ -108,7 +107,7 @@ test.group('Endpoint /:provider (social)', (group) => {
       const response = await client.get('/google/callback').redirects(0)
 
       assert.equal(response.header('location'), '/dashboard')
-      assert.equal(response.session().auth_web, sessionIdentity(user))
+      assert.equal(response.session().auth_web, user.sessionIdentity())
     }
     const persisted = await User.findOrFail(user.id)
     assert.equal(persisted.email, user.email)

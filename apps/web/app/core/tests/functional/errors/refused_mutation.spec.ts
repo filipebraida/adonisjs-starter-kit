@@ -10,7 +10,6 @@ import { test } from '@japa/runner'
 import type { Assert } from '@japa/assert'
 
 import { UserFactory } from '#auth/database/factories/user'
-import { IMPERSONATION_SESSION_KEY } from '#auth/enums/impersonation'
 import { ROLES } from '#auth/enums/role'
 import LastAdminException from '#auth/exceptions/last_admin_exception'
 import RoleHasMembersException from '#auth/exceptions/role_has_members_exception'
@@ -18,9 +17,9 @@ import RoleNotFoundException from '#auth/exceptions/role_not_found_exception'
 import StructuralRoleException from '#auth/exceptions/structural_role_exception'
 import UnknownCapabilityException from '#auth/exceptions/unknown_capability_exception'
 import User from '#auth/models/user'
-import { sessionIdentity } from '#auth/services/session_user_provider'
 import { refusedPageRedirectRoute } from '#config/app'
 import { afterAuthRedirectRoute } from '#config/auth'
+import { IMPERSONATION_SESSION_KEY } from '#core/utils/impersonation'
 import UpdateUser from '#users/actions/update_user'
 import { delegate, withRole } from '#tests/helpers/rbac'
 
@@ -145,7 +144,7 @@ test.group('Refused mutation', (group) => {
           [IMPERSONATION_SESSION_KEY]: {
             originalUserId: impersonator.id,
             targetUserId: target.id,
-            originalSession: sessionIdentity(impersonator),
+            originalSession: impersonator.sessionIdentity(),
           },
         })
         .withCsrfToken()
