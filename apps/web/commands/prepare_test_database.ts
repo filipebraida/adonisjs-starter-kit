@@ -5,10 +5,10 @@ import type { PostgreConfig } from '@adonisjs/lucid/types/database'
 import { isPreparableTestDatabase } from '#core/utils/test_database'
 
 /**
- * Gives the Japa suite its own, freshly migrated database (`DB_DATABASE` from
- * `.env.test`), so tests never read or write the dev data. Creates the
- * database when the Postgres server does not have it (an existing compose
- * volume or a CI service), then wipes and migrates it.
+ * Gives the Japa suite its own, freshly migrated database (`DB_DATABASE` plus
+ * `_test`, see `config/database.ts`), so tests never read or write the dev
+ * data. Creates the database when the Postgres server does not have it (an
+ * existing compose volume or a CI service), then wipes and migrates it.
  *
  * Refuses outside `NODE_ENV=test` and for any database name without the
  * `_test` suffix: it wipes what it migrates.
@@ -29,7 +29,7 @@ export default class PrepareTestDatabase extends BaseCommand {
 
     if (!isPreparableTestDatabase(this.app.inTest, database)) {
       this.logger.error(
-        `Refusing to prepare "${database}": run with NODE_ENV=test and a DB_DATABASE ending in "_test" (see .env.test).`
+        `Refusing to prepare "${database}": run with NODE_ENV=test and a database name ending in "_test" (see config/database.ts).`
       )
       this.exitCode = 1
       return

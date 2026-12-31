@@ -13,7 +13,8 @@ const dbConfig = defineConfig({
         port: env.get('DB_PORT'),
         user: env.get('DB_USER'),
         password: env.get('DB_PASSWORD'),
-        database: env.get('DB_DATABASE'),
+        // The suite wipes its database, so each project and worktree tests on its own.
+        database: `${env.get('DB_DATABASE')}${app.inTest ? '_test' : ''}`,
       },
       migrations: {
         naturalSort: true,

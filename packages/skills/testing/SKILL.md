@@ -21,7 +21,7 @@ Two suites: **unit** for one module layer (action, query, policy, transformer, l
 
 ## Test database
 
-The suite runs on its own database, never the dev one. `.env.test` sets `DB_DATABASE=app_test`, and `.env.test` wins over `.env` under `NODE_ENV=test`. `pnpm test` (and `pnpm coverage`) first runs `pnpm test:prepare` = `NODE_ENV=test node ace db:prepare-test`, which creates the database if the Postgres server lacks it, then `db:wipe` + `migration:run`.
+The suite runs on its own database, never the dev one. Under `NODE_ENV=test`, `config/database.ts` appends `_test` to `DB_DATABASE` (`shop` → `shop_test`), so projects and worktrees with different names can share a Postgres server. `pnpm test` (and `pnpm coverage`) first runs `pnpm test:prepare` = `NODE_ENV=test node ace db:prepare-test`, which creates the database if the Postgres server lacks it, then `db:wipe` + `migration:run`.
 
 `db:prepare-test` refuses outside `NODE_ENV=test` or for a name not ending in `_test` (`#core/utils/test_database`): it wipes what it migrates, so a misconfigured env must never point it at dev data. Running `node ace test` directly skips the prepare step — fine while the schema hasn't changed, re-run `pnpm test:prepare` after editing a migration.
 
@@ -47,7 +47,7 @@ If it trips (exit `124`/`137`), rerun once with a longer timeout. Finishing then
 
 ## Assert what the test created
 
-Never assume a table is empty or holds only your rows (a developer may have seeded `app_test`, a spec may commit outside the transaction), so a total, a "first row" or a fixed name or e-mail depends on its state (the lint rejects table totals). Assert on the rows this test created: `db.assertHas('users', { id: user.id })`, `user.inbox().where('type', 'UserWelcomeNotification')`. Make natural keys unique with `marker()` / `taggedEmail()` from `#tests/helpers/marker` (`const email = taggedEmail(marker('invite'))`). Entities come from factories, never hand-built rows.
+Never assume a table is empty or holds only your rows (a developer may have seeded the test database, a spec may commit outside the transaction), so a total, a "first row" or a fixed name or e-mail depends on its state (the lint rejects table totals). Assert on the rows this test created: `db.assertHas('users', { id: user.id })`, `user.inbox().where('type', 'UserWelcomeNotification')`. Make natural keys unique with `marker()` / `taggedEmail()` from `#tests/helpers/marker` (`const email = taggedEmail(marker('invite'))`). Entities come from factories, never hand-built rows.
 
 ## Two requests at once
 
@@ -110,7 +110,7 @@ using fake = emitter.fake(['user:registered']) // ✅
 - Listener spec (the test engine in place of the app's): `app/users/tests/unit/listeners/send_welcome_listener.spec.ts`. Workflow spec (test engine + mail fake): `app/users/tests/unit/workflows/send_welcome_workflow.spec.ts`.
 - `using` drive fake, asserted and `_`-prefixed: `app/users/tests/functional/settings/profile.spec.ts`.
 - RBAC helper: `tests/helpers/rbac.ts`. Unique markers: `tests/helpers/marker.ts`. Forbidden-redirect assertion: `tests/helpers/http.ts`.
-- Test database: `commands/prepare_test_database.ts`, `.env.test`.
+- Test database: `config/database.ts`, `commands/prepare_test_database.ts`.
 
 ## Doc refs
 

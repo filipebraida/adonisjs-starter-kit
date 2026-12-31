@@ -2,8 +2,6 @@ import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { setTimeout } from 'node:timers/promises'
 
-import env from '#start/env'
-
 /**
  * Runs the calls at the same time, each on its own connection, while another
  * one holds `lock`; it is released once they all wait on it, so they really
@@ -31,6 +29,7 @@ export async function contend<T>(
 async function waiting(): Promise<number> {
   const sessions = await db
     .from('pg_stat_activity')
-    .where({ datname: env.get('DB_DATABASE'), wait_event_type: 'Lock' })
+    .whereRaw('datname = current_database()')
+    .where('wait_event_type', 'Lock')
   return sessions.length
 }

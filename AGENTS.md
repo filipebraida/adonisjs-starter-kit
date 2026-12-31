@@ -21,7 +21,7 @@ Run from the repo root.
 | Command                                         | What it does                                                                                                                                   |
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm dev`                                      | Dev server on `:3333` (hot reload + Vite HMR)                                                                                                  |
-| `pnpm test`                                     | Full Japa suite on its own `app_test` database, recreated and migrated first; needs the compose Redis (durable keys under `durable-test`)      |
+| `pnpm test`                                     | Full Japa suite on its own database (`DB_DATABASE` plus `_test`), wiped and migrated first; needs the compose Redis (keys: `durable-test`)     |
 | `pnpm typecheck` / `pnpm lint`                  | Required before saying done                                                                                                                    |
 | `pnpm verify:fast` / `pnpm verify`              | Typecheck + lint; full verification adds the Japa suite. CI runs `pnpm build` separately.                                                      |
 | `pnpm verify:module`                            | Generate four modules in a temporary copy and check codegen, types and lint. Add `--functional` with a migrated disposable DB and Redis.       |
