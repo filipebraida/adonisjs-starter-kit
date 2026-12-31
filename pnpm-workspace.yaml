@@ -9,6 +9,3 @@ allowBuilds:
   msgpackr-extract: false
   msw: true
   sharp: true
-minimumReleaseAgeExclude:
-  - "@filipebraida/eslint-config-adonis@0.11.0"
-  - "@filipebraida/adonis-auditing@2.1.0"
