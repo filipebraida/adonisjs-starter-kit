@@ -22,7 +22,7 @@ Start with the user intent, the rule that must hold, and what must roll back tog
 
 **Deletion test:** remove one caller mentally. Would the other callers still use the same rule unchanged? If removing a feature means untangling flags in a shared class, keep the orchestration separate. Never duplicate a security invariant just to keep a file local.
 
-**A calculation stays a function.** Export it from `services/` without a class; a class earns its place when a test must replace it (an integration, a domain operation that does I/O). Do not wrap one in a class to please the lint, nor take a green lint as proof that a function is pure.
+**A calculation needs no class, and `services/` is not where loose functions go.** Derived from an entity: a member of its model. Used by one action: a function in that action's file. No domain and used by several layers: `app/core/utils/`. A class earns its place when a test must replace it (an integration, a domain operation that does I/O). Do not wrap a calculation in a class to please the lint, nor take a green lint as proof that a function is pure.
 
 **When ESLint reports an `adonis/` rule**, move the code to where the message says, copying a file that already does it; the example of each rule is in the package ([Doc refs](#doc-refs)). A green lint is not the design: it cannot tell whether an extraction deserved to exist, whether a write joined the transaction, or what a lost effect costs.
 
