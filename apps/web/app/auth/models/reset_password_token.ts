@@ -1,15 +1,10 @@
-import { BaseModel, belongsTo, column } from '@adonisjs/lucid/orm'
+import { belongsTo, column } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
-import { DateTime } from 'luxon'
+
+import { ResetPasswordTokenSchema } from '#core/database/schema'
 import User from '#auth/models/user'
 
-export default class ResetPasswordToken extends BaseModel {
-  @column({ isPrimary: true })
-  declare id: number
-
-  @column()
-  declare userId: number
-
+export default class ResetPasswordToken extends ResetPasswordTokenSchema {
   /** Finds the row of the link someone opened. */
   @column({ serializeAs: null })
   declare tokenHash: string
@@ -17,12 +12,6 @@ export default class ResetPasswordToken extends BaseModel {
   /** What the mail step sends again; only `PasswordResetService` opens it. Elsewhere, refer to the row by id. */
   @column({ serializeAs: null })
   declare tokenEncrypted: string
-
-  @column.dateTime({ autoCreate: true, autoUpdate: true })
-  declare createdAt: DateTime
-
-  @column.dateTime()
-  declare expiresAt: DateTime
 
   @belongsTo(() => User)
   declare user: BelongsTo<typeof User>

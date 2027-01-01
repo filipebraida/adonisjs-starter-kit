@@ -64,10 +64,10 @@ Prerequisite: the module exists — see [[module-scaffolding]].
 
 Build in a **vertical slice**: wire `index` end-to-end first (policy → query → transformer → page) until the list renders and its spec is green, then widen to create/edit/delete. A thin working path surfaces wiring breakage before you've written seven validators and policies against it. The steps below are the layers each slice passes through, not a breadth-first "all validators, then all policies" order.
 
-### 1. Model + migration + factory
+### 1. Migration + model + factory
 
-- `app/<mod>/models/<entity>.ts` — Lucid `BaseModel` subclass with `@column()` declarations. Relationships and computed getters live here too.
-- `app/<mod>/database/migrations/<ts>_create_<entities>_table.ts` — see [[migrations]].
+- `app/<mod>/database/migrations/<ts>_create_<entities>_table.ts` — run it to generate the table's class. See [[migrations]].
+- `app/<mod>/models/<entity>.ts` — extends the generated `<Entity>Schema` of `#core/database/schema`. It adds relationships, hooks, methods and computed getters, and redeclares a column only for its own type or `serializeAs: null`.
 - `app/<mod>/database/factories/<entity>.ts` — `Factory.define(Model, ({ faker }) => ({...})).build()`.
 
 ### 2. Validators (one file per entity)

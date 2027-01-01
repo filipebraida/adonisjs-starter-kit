@@ -41,6 +41,7 @@ test.group('PasswordResetService', (group) => {
       'userId',
       'createdAt',
       'expiresAt',
+      'updatedAt',
     ])
   })
 

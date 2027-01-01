@@ -11,7 +11,7 @@ Standard Lucid migrations — `BaseSchema` subclasses in `app/<mod>/database/mig
 
 1. **Which repository is this?** The starter and a project started from it follow opposite rules. See the next section before touching a file.
 2. **Migration paths are explicit per module** in `apps/web/config/database.ts` → `connections.postgres.migrations.paths`. There is no autoloader. Add the module's path when it first gets a migration ([[module-scaffolding]]).
-3. **`apps/web/app/core/database/schema.ts` is auto-generated but committed** — models import their schemas from it, so `ace` cannot boot on a fresh checkout without the file. Regenerated on `migration:run` / `fresh`; commit the diff alongside the migration change. Framework-owned — never hand-edit or lint it.
+3. **`apps/web/app/core/database/schema.ts` is auto-generated but committed** — each model extends its table's class (`User extends compose(UserSchema, ...)`), so `ace` cannot boot on a fresh checkout without the file. Plain columns live there; the model keeps only relations, hooks, methods and the columns it redeclares for a narrower type or `serializeAs: null`. It is in `boundaries.composition`, so a generated type may come from any module. Regenerated on `migration:run` / `fresh`; commit the diff alongside the migration change. Framework-owned — never hand-edit it.
 
 ## The starter, or a project with a database
 
@@ -70,7 +70,7 @@ For a required field on populated rows, first allow old writers, backfill and ch
 1. Open `app/<mod>/database/migrations/<ts>_create_<table>_table.ts`.
 2. Insert the `table.<type>('column_name').nullable()` line in the appropriate section.
 3. Check `pnpm ace migration:status`. If pending, run `pnpm ace migration:run`. If already applied, rebuild only on the confirmed disposable database. Seeders require `--seed` with `migration:fresh`.
-4. Update the model to declare the new column.
+4. Redeclare the column in the model only for its own type or options: a secret needs `@column({ serializeAs: null })`, which the generator adds only to `password`.
 5. Commit the regenerated `app/core/database/schema.ts` alongside the migration.
 
 ### Add a wholly new table

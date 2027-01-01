@@ -19,7 +19,7 @@ import { hasPermissions } from '@adonis-agora/authz/mixins'
 import { attachment, type AttachmentRelation } from '@jrmc/adonis-attachment/lucid'
 import { withInbox } from 'adonis-inertia-notifications'
 
-import BaseModel from '#core/models/base_model'
+import { UserSchema } from '#core/database/schema'
 
 import { AUDITABLE_TYPES } from '#auth/enums/auditable_type'
 import { AUDIT_EVENTS } from '#auth/enums/audit_event'
@@ -35,7 +35,7 @@ const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
 })
 
 export default class User extends compose(
-  BaseModel,
+  UserSchema,
   AuthFinder,
   hasPermissions(),
   Auditable,
@@ -47,31 +47,13 @@ export default class User extends compose(
   // The session version says nothing the password or identity event beside it does not.
   static auditExclude = ['avatarUrl', 'authVersion']
 
-  @column({ isPrimary: true })
-  declare id: number
-
-  @column()
-  declare fullName: string | null
-
-  @column()
-  declare email: string
-
-  @column({ serializeAs: null })
-  declare password: string | null
-
   /** Which sessions still stand: one opened under an older version is closed. See `endSessions`. */
   @column({ serializeAs: null })
   declare authVersion: number
 
-  @column()
-  declare locale: string | null
-
+  /** Until a picture is uploaded, `avatarUrl` is the one a social login brought. */
   @attachment<User>({ folder: 'avatars', variants: ['thumbnail'], meta: false })
   declare avatar: AttachmentRelation
-
-  /** The picture a social login brought, used while no picture was uploaded. */
-  @column()
-  declare avatarUrl: string | null
 
   /** The uploaded picture's thumbnail URL, set by `preComputeUrls` before a screen reads it. */
   avatarThumbnailUrl: string | null = null
