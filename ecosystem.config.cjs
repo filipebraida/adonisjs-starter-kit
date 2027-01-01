@@ -6,26 +6,26 @@
  *   pm2 reload ecosystem.config.cjs --env production
  */
 
-const fs = require('node:fs')
-const path = require('node:path')
+const fs = require("node:fs");
+const path = require("node:path");
 
 // Locally it runs from the repo's build; on the server the cwd must be the
 // `current` symlink, so a reload picks up the new release.
-const local = fs.existsSync(path.join(__dirname, 'apps/web/build'))
-const cwd = local ? './apps/web/build' : path.join(__dirname, '../../current')
+const local = fs.existsSync(path.join(__dirname, "apps/web/build"));
+const cwd = local ? "./apps/web/build" : path.join(__dirname, "../../current");
 
 module.exports = {
   apps: [
     {
-      name: 'web',
+      name: "web",
       cwd,
-      script: 'bin/server.js',
+      script: "bin/server.js",
       instances: 1,
-      exec_mode: 'fork',
+      exec_mode: "fork",
       autorestart: true,
       watch: false,
-      max_memory_restart: '512M',
-      env: { NODE_ENV: 'production' },
+      max_memory_restart: "512M",
+      env: { NODE_ENV: "production" },
     },
   ],
-}
+};
