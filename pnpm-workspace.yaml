@@ -9,3 +9,6 @@ allowBuilds:
   msgpackr-extract: false
   msw: true
   sharp: true
+# Released on 2027-01-01; remove once the version is a day old.
+minimumReleaseAgeExclude:
+  - "@filipebraida/eslint-config-adonis@0.11.1"

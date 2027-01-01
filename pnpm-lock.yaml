@@ -497,8 +497,8 @@ importers:
         specifier: ^10.6.0
         version: 10.6.0
       '@filipebraida/eslint-config-adonis':
-        specifier: ^0.11.0
-        version: 0.11.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.3)(supports-color@10.2.2)(typescript@6.0.3)
+        specifier: ^0.11.1
+        version: 0.11.1(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.3)(supports-color@10.2.2)(typescript@6.0.3)
       '@japa/api-client':
         specifier: ^3.2.1
         version: 3.2.1(@japa/assert@4.2.0(@japa/runner@5.4.0))(@japa/runner@5.4.0)(supports-color@10.2.2)
@@ -1889,8 +1889,8 @@ packages:
       '@adonisjs/assembler':
         optional: true
 
-  '@filipebraida/eslint-config-adonis@0.11.0':
-    resolution: {integrity: sha512-R09ziBrGhE120t0qB31ErMDQ/xnFDpngoElwMOwR64dK58fkDBsg8o8xFPyJ1Vf/pRF55frLyXXl2ropqKl+ag==}
+  '@filipebraida/eslint-config-adonis@0.11.1':
+    resolution: {integrity: sha512-yVT7Lre/5Hg5JTAn1FLLEotE6ZFAjhOrMbBG1a2qadW6tl17l/vm8AxLFidSsHPNlouMbV9tAGBCsc0c94uhsw==}
     engines: {node: '>=24'}
     peerDependencies:
       eslint: '>=10'
@@ -10276,7 +10276,7 @@ snapshots:
     optionalDependencies:
       '@adonisjs/assembler': 8.6.2(typescript@6.0.3)
 
-  '@filipebraida/eslint-config-adonis@0.11.0(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.3)(supports-color@10.2.2)(typescript@6.0.3)':
+  '@filipebraida/eslint-config-adonis@0.11.1(@typescript-eslint/parser@8.77.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.3)(supports-color@10.2.2)(typescript@6.0.3)':
     dependencies:
       '@adonisjs/eslint-ast-grep': 1.0.0(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))
       '@adonisjs/eslint-config': 3.1.0(eslint-plugin-react-hooks@7.1.1(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(supports-color@10.2.2))(eslint-plugin-react@7.37.5(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2)))(eslint@10.17.0(jiti@2.7.0)(supports-color@10.2.2))(prettier@3.10.3)(supports-color@10.2.2)(typescript@6.0.3)

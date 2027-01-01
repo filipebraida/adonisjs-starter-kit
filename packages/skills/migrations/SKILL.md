@@ -11,7 +11,7 @@ Standard Lucid migrations — `BaseSchema` subclasses in `app/<mod>/database/mig
 
 1. **Which repository is this?** The starter and a project started from it follow opposite rules. See the next section before touching a file.
 2. **Migration paths are explicit per module** in `apps/web/config/database.ts` → `connections.postgres.migrations.paths`. There is no autoloader. Add the module's path when it first gets a migration ([[module-scaffolding]]).
-3. **`apps/web/app/core/database/schema.ts` is auto-generated but committed** — each model extends its table's class (`User extends compose(UserSchema, ...)`), so `ace` cannot boot on a fresh checkout without the file. Plain columns live there; the model keeps only relations, hooks, methods and the columns it redeclares for a narrower type or `serializeAs: null`. It is in `boundaries.composition`, so a generated type may come from any module. Regenerated on `migration:run` / `fresh`; commit the diff alongside the migration change. Framework-owned — never hand-edit it.
+3. **`apps/web/app/core/database/schema.ts` is auto-generated but committed** — each model extends its table's class (`User extends compose(UserSchema, ...)`), so `ace` cannot boot on a fresh checkout without the file. Plain columns live there; the model keeps only relations, hooks, methods and the columns it redeclares for a narrower type or `serializeAs: null`. A generated type may come from any module. Regenerated on `migration:run` / `fresh`; commit the diff alongside the migration change. Framework-owned — never hand-edit it.
 
 ## The starter, or a project with a database
 

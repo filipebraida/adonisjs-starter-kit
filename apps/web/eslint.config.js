@@ -13,8 +13,6 @@ export default configApp(
       dependencies,
       layers: true,
       composition: [
-        // Generated: a column may take its type from the module that owns the table.
-        'app/core/database/schema.ts',
         'app/core/middleware/inertia_middleware.ts',
         'app/core/ui/app/navigation.ts',
         // Core's specs build fixtures with auth's factories.
