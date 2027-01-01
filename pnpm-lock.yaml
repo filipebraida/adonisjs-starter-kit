@@ -216,8 +216,8 @@ importers:
         specifier: ^1.2.3
         version: 1.2.3(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/inertia@5.0.6(b3d016a8dc35aefc0aab81890de201de))(@inertiajs/react@3.12.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(axios@1.23.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       adonis-inertia-notifications:
-        specifier: ^0.13.1
-        version: 0.13.1(908a2c63c8855518a1ad48377c9c8efa)
+        specifier: ^0.13.2
+        version: 0.13.2(908a2c63c8855518a1ad48377c9c8efa)
       i18next:
         specifier: ^27.2.16
         version: 27.2.16(typescript@6.0.3)
@@ -394,8 +394,8 @@ importers:
         specifier: ^1.2.3
         version: 1.2.3(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))(@adonisjs/inertia@5.0.6(b3d016a8dc35aefc0aab81890de201de))(@inertiajs/react@3.12.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(axios@1.23.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       adonis-inertia-notifications:
-        specifier: ^0.13.1
-        version: 0.13.1(908a2c63c8855518a1ad48377c9c8efa)
+        specifier: ^0.13.2
+        version: 0.13.2(908a2c63c8855518a1ad48377c9c8efa)
       axios:
         specifier: ^1.23.0
         version: 1.23.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
@@ -4653,8 +4653,8 @@ packages:
       vue:
         optional: true
 
-  adonis-inertia-notifications@0.13.1:
-    resolution: {integrity: sha512-OqZ6LbuLUzsP6bISFy7FVnd8cSVFJyd+H1wa4BJUbPC97NoNP90pvMcx5i+UkGSbOdXHJDYaVi+fgYocNsti6w==}
+  adonis-inertia-notifications@0.13.2:
+    resolution: {integrity: sha512-yPNQMa9fkqplo81w4kSXYSfQafi1iUtQH4UyA/m5bIeaD1OfXMfGQ1+v/DM6pv+0ur8bMO4uaN4dEhXVXhLlRg==}
     engines: {node: '>=24.0.0'}
     peerDependencies:
       '@adonisjs/assembler': ^8.0.0
@@ -12728,7 +12728,7 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  adonis-inertia-notifications@0.13.1(908a2c63c8855518a1ad48377c9c8efa):
+  adonis-inertia-notifications@0.13.2(908a2c63c8855518a1ad48377c9c8efa):
     dependencies:
       '@adonisjs/core': 7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(edge.js@6.5.3)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1)
       '@adonisjs/inertia': 5.0.6(b3d016a8dc35aefc0aab81890de201de)
