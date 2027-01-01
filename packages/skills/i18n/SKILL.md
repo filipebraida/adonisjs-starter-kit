@@ -20,7 +20,7 @@ Locales are declared in `config/i18n.ts` (`supportedLocales`, `defaultLocale`); 
 - **Frontend**: `useTranslation()` returns `{ t, changeLanguage, language }`. `t(key, params?)` supports ICU interpolation. The browser downloads only the current locale (and the fallback); `changeLanguage` loads a new one before switching. SSR bundles every locale.
 - **Backend**: `ctx.i18n.t('key', params?)`. The i18n instance is bound to `HttpContext` by the locale-detection middleware. Use in controllers, actions (if `i18n` was in the input), and mail classes.
 - **ICU interpolation**: `{name}` in the string, `t('key', { name: 'Alice' })` at the call site. Also supports plurals and selectors.
-- **Validation messages**: VineJS uses the request's i18n instance through the messages provider bound in the locale-detection middleware. Localize by adding keys under `<field>.<rule>` in `<mod>/resources/lang/<locale>/validator.json`.
+- **Validation messages**: VineJS uses the request's i18n instance through the messages provider bound in the locale-detection middleware. Localize in `<mod>/resources/lang/<locale>/validator.json`: messages under `shared.messages` (`<rule>`, or `<field>.<rule>` for one field), field names under `shared.fields`. A field's name holds for the whole app: the modules' `validator.json` files merge and the last one wins without warning, so a field with another meaning takes another name.
 - **User preference**: `User.locale` is a nullable column. When authenticated, the switch endpoint updates both the cookie and `user.locale`. Login flows sync `user-locale` cookie from `user.locale` if set. Pre-login (marketing/auth pages) uses cookie / `Accept-Language`, never DB.
 - **Enum labels are keys, not code.** Each enum value has a `<mod>.<enum>.<value>` key in every locale (`users.roles.admin.name`, `users.activity.events.roles_synced`); transformers ship the raw value and the screen translates it. The enum file never holds display text.
 - **Server-built text is translated before it leaves the request**: mails get their strings in the action (see [[mail]]); a flash message uses `ctx.i18n.t(...)`.
@@ -76,7 +76,7 @@ Plural / selector:
 Add to `app/<mod>/resources/lang/<locale>/validator.json`:
 
 ```json
-{ "required": "This field is required" }
+{ "shared": { "messages": { "required": "This field is required" } } }
 ```
 
 VineJS looks these up automatically because the messages provider is bound in the locale-detection middleware.

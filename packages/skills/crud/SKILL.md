@@ -32,7 +32,7 @@ Authentication is the middleware's job — controllers never call `authenticate(
 - **Action** — one class per write in `<mod>/actions/<verb_entity>.ts`. `Input` is a plain interface; the class has one `async handle(input)` method. Never takes `HttpContext`. Side effects go through domain events — see [[actions-events]].
 - **Transformer** — `BaseTransformer<Model>` with `toObject()` as the base + variants (`forList`, `forEdit`, `forSharedProps`, `forProfile`). Call `Transformer.transform(model).useVariant('forEdit')` or `Transformer.paginate(rows, meta).useVariant('forList')`. Never send raw Lucid instances to Inertia — the shape leaks and the response type drifts.
 - **Query** — read-only, `<mod>/queries/list_<entities>.ts`. Full patterns (list queries + read models for aggregate screens) live in [[queries]].
-- **Inertia pages** — under `<mod>/ui/pages/<entity>/`. Index is a full page. Create/edit are page-modals over it when they are a short task, as in `users`; with long writing, attachments or something to compare, they are pages. See [[inertia]].
+- **Inertia pages** — under `<mod>/ui/pages/<entity>/`. Index is a full page. Create/edit are page-modals over it only for a short task, as in `users`; a complex entity (several sections, long text, attachments, several relations or something to compare) is edited on a page, and so is anything in doubt. See [[inertia]].
 
 ### Conventions every layer relies on
 
@@ -207,7 +207,7 @@ See [[routes]] for verb vs. resource, numeric matchers, nested resources.
   - **Past the last page** the query gives the last one (`list_users.ts`): deleting the only row of a page must not show an empty list.
   - **Columns:** the first says which record it is. Add one only for what people compare down the list; the rest goes under the name or stays in the record. Amounts and counts take `meta.numeric`. On a narrow table a column hides and its datum drops under the name.
   - **Empty:** pass `empty` to the `DataTable`. Filtered: say nothing matches and offer "Clear filters" (`core.table.filters.clear`). Never had rows: offer the action that fills the list, as `outline` (the header holds the primary); to someone who may not add, say who does and offer nothing.
-- `<mod>/ui/pages/<entities>/create.tsx` + `edit.tsx` — page-modals launched by controller `create`/`edit` methods (`inertia.modal(...)`). Copy `app/users/ui/pages/create.tsx`: `<Form guard>`, `<SubmitButton>` and `onSuccess={close}`; the controller flashes the success. One short field takes no `guard` (`app/auth/ui/pages/roles/create.tsx`).
+- `<mod>/ui/pages/<entities>/create.tsx` + `edit.tsx` — pages (`inertia.render(...)`) or, for a short task, page-modals (`inertia.modal(...)`), launched by controller `create`/`edit` methods. For a modal, copy `app/users/ui/pages/create.tsx`: `<Form guard>`, `<SubmitButton>` and `onSuccess={close}`; the controller flashes the success. One short field takes no `guard` (`app/auth/ui/pages/roles/create.tsx`).
 - A full page renders `<Head title={t('...')} />`; a modal page keeps the title of the page under it.
 
 See [[inertia]] for `<Form>`, which protection a form needs, `useForm`, `usePageProps`, `urlFor`, and modal wiring.

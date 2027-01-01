@@ -15,6 +15,8 @@ allowed-tools: Read, Edit, Write, Bash, Grep, Glob
 - Wrong recipient or missing mail: run the workflow on the test engine and inspect the fake mailer. If the claim is only that an unknown address schedules nothing, a dispatch stub suffices.
 - Broken screen interaction: exercise the relevant state in a Storybook `play` (a form held at the server, then accepted, refused or unanswered: `apps/storybook/src/form_server.ts`). HTTP assertions alone cannot show what the browser renders. Esc on a page-modal is `pressEscape()` (`apps/storybook/src/press_escape.ts`): a native `<dialog>` ignores a simulated key.
 
+Once a test that guards a permission, a filter or a lock passes, remove the protection once, see the test fail, and put it back.
+
 For coupled writes, force a failure after an earlier write and reload the affected records. Check assignments, audit rows and emitted events, not just the exception. See `app/users/tests/unit/actions/update_user.spec.ts` and [transactions and effects](../actions-events/references/transactions-and-effects.md).
 
 Two suites: **unit** for one module layer (action, query, policy, transformer, listener, workflow, model) called directly, on the real Postgres in a per-test transaction when it reads or writes; **functional** for HTTP endpoints hit through `client`. A spec with no test using `client` is a unit spec. Every spec matches the shape of the nearest existing spec — same imports, same setup/teardown order, same helpers. Anything that reaches out (mail, drive, emitter, durable workflows, transmit, third-party HTTP) must be faked, and there is no global fake in `tests/bootstrap.ts`: each test creates the fakes it needs with `using`.
